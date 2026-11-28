@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dongbaek (동백) Privacy Policy</title>
+  <link rel="alternate" hreflang="ko" href="privacy.html">
+  <style>
+    :root {
+      color-scheme: light;
+      --text: #1c1917;
+      --muted: #57534e;
+      --line: #e7e5e4;
+      --bg: #f5f5f4;
+      --card: #ffffff;
+      --link: #1d4ed8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, "Segoe UI", sans-serif;
+      font-size: 1rem;
+      line-height: 1.7;
+      color: var(--text);
+      background: var(--bg);
+    }
+    main {
+      max-width: 42rem;
+      margin: 0 auto;
+      padding: 1.25rem 1rem 3rem;
+      background: var(--card);
+    }
+    h1 { font-size: 1.55rem; line-height: 1.35; margin: 0 0 0.75rem; }
+    h2 { font-size: 1.2rem; line-height: 1.4; margin: 2rem 0 0.6rem; }
+    h3 { font-size: 1.05rem; line-height: 1.4; margin: 1.4rem 0 0.4rem; }
+    p, li { overflow-wrap: anywhere; }
+    .lang { margin: 0 0 1rem; }
+    .meta { color: var(--muted); margin: 0.2rem 0; }
+    a { color: var(--link); }
+    .table-wrap { overflow-x: auto; margin: 0.75rem 0 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th, td { border: 1px solid var(--line); padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; }
+    th { background: #fafaf9; }
+    @media (min-width: 48rem) {
+      main {
+        margin: 1.5rem auto;
+        padding: 2rem 2.25rem 3rem;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="lang"><a href="privacy.html" hreflang="ko" lang="ko">한국어</a></p>
+    <h1>Dongbaek (동백) Privacy Policy (Draft)</h1>
+    <p class="meta">Last updated (draft): 29 November 2026</p>
+    <p class="meta">Controller: Dongtan Marathon Club (동탄마라톤클럽) (“the Club”)</p>
+    <p class="meta">Service: Dongbaek — a web/PWA for 100-day season attendance and weekly mileage ahead of the Dong-A Seoul Marathon</p>
+    <p class="meta">Intended public URL: <a href="https://dmc-attendance.web.app/dongbaek/privacy.html">https://dmc-attendance.web.app/dongbaek/privacy.html</a></p>
+    <p class="meta">Korean version: <a href="privacy.html" hreflang="ko" lang="ko">https://dmc-attendance.web.app/dongbaek/privacy.html</a> (same site; Korean text is the version prepared for members in Korea)</p>
+    <p>The Club processes personal information in Dongbaek in line with Korea’s Personal Information Protection Act (PIPA) and the terms of any wearable-platform program we join. This notice describes what we collect, why, how long we keep it, who helps us process it, international transfers, your rights, and how to contact us.</p>
+
+    <h2>1. Purposes</h2>
+    <p>We use personal information only to:</p>
+    <ol>
+      <li>Identify members, sign them in, and administer season participation;</li>
+      <li>Record training attendance and weekly scores (attendance is an in-app action; connecting a watch does not, at launch, mark attendance by itself);</li>
+      <li>If a member opts in, import activity summaries from Garmin or COROS to calculate <strong>weekly running mileage</strong>;</li>
+      <li>Operate the season (exception requests, race results, awards);</li>
+      <li>Answer questions, fix errors, maintain security, and send service notices.</li>
+    </ol>
+    <p>We do <strong>not</strong> use Garmin or COROS data for advertising, sale, data brokerage, credit, insurance, or employment decisions, medical interpretation, or <strong>training or processing by artificial intelligence systems</strong>. Figures derived from watch data are for fitness and performance only and are not medical advice.</p>
+
+    <h2>2. Information we process</h2>
+    <h3>2.1 Account and attendance</h3>
+    <ul>
+      <li>Identifiers: the name or nickname used in the club, sign-in identifiers, and an email address if the member gives us one;</li>
+      <li>Season profile: join and leave dates, goal time, and other information the member enters;</li>
+      <li>Attendance: dates, scores, and exception categories (injury, illness, leave, family event, schedule, other). Detailed exception notes are visible only to organizers for review, not on public screens;</li>
+      <li>Race results the member submits;</li>
+      <li>Limited technical logs (time of access, browser type) needed for security and debugging.</li>
+    </ul>
+    <h3>2.2 Garmin and COROS (optional, only after the member authorizes the link)</h3>
+    <p>We receive data only after the member signs in with Garmin or COROS (OAuth) and grants access.</p>
+    <ul>
+      <li><strong>We store:</strong> activity date, start time, distance, duration, activity type, a provider activity ID for deduplication, and the access/refresh tokens needed to keep the connection.</li>
+      <li><strong>We do not store:</strong> location, routes, GPS tracks, maps, heart rate, sleep, stress, women’s health data, daily health summaries, or other health metrics. If a payload includes those fields, we discard location, route, and health fields and keep only the mileage fields above.</li>
+    </ul>
+    <p>The watch link is separate from attendance. Members can use attendance without connecting a watch.</p>
+
+    <h2>3. Retention</h2>
+    <ul>
+      <li><strong>Season data</strong> (attendance, profile, race results, and mileage while the watch remains connected): retained for 90 days after the season’s results deadline (7 days after the Dong-A Seoul Marathon on 21 March 2027, i.e. 28 March 2027), and deleted by 26 June 2027. If we must keep data longer for awards close-out or a legal obligation, we will state the reason and period here.</li>
+      <li><strong>Garmin- or COROS-sourced activity data and connection tokens:</strong> if the member disconnects or withdraws consent, we delete or de-identify that data <strong>within 24 hours</strong>, unless a legal obligation requires a longer hold. (COROS partner terms require deletion within 24 hours of revocation. We apply the same rule to Garmin-sourced data.)</li>
+      <li><strong>Security and dispute logs:</strong> kept only as long as reasonably needed for those purposes.</li>
+    </ul>
+    <p>Season data, including mileage for members who remain connected, is deleted by <strong>26 June 2027</strong>.</p>
+
+    <h2>4. No sale or unrelated third-party sharing</h2>
+    <p>We do not sell personal information and we do not share it with third parties for their own purposes.</p>
+    <p>If a member chooses to connect Garmin or COROS, the authorization takes place on that company’s screens and is covered by that company’s privacy policy. We do not hand member data to Garmin or COROS as a commercial share; we receive activity summaries only in the scope the member authorized.</p>
+    <p>A club-visible mileage view (other members seeing a member’s distance) is <strong>off unless that member gives a separate, explicit consent</strong>. Without that consent, only the member and organizers who need it to run the season can see the figures.</p>
+
+    <h2>5. Processors (service providers)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Provider</th>
+            <th>Role</th>
+            <th>Location</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Google (Firebase Authentication, Cloud Firestore, Cloud Functions, Firebase Hosting)</td>
+            <td>Sign-in, data storage, server logic, website hosting</td>
+            <td>Primary region <code>asia-northeast3</code> (Seoul, Republic of Korea)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Garmin- and COROS-sourced fields are stored only in this Firebase environment. We do not send that data to advertising networks, data brokers, or AI providers. We will update this policy if our processors change.</p>
+
+    <h2>6. International transfers</h2>
+    <ul>
+      <li>Our primary Firebase storage and functions are in the Republic of Korea.</li>
+      <li>When a member connects Garmin or COROS, that company processes authentication and transmission on its own systems. Garmin services are operated by Garmin affiliates (the developer agreement is with Garmin China Shanghai RHQ Co., Ltd. and affiliates). COROS Wearables Inc. is a California corporation (41 Corporate Park, Suite 205, Irvine, California 92606). The data involved are the activity-related fields the member authorizes. Transfer happens at connection time and when later activities are synced, via API (OAuth and activity delivery).</li>
+      <li>A member can refuse or stop this transfer by not connecting, or by disconnecting later. After disconnect, we delete our copy of the watch data as described in section 3. Deleting or closing the Garmin or COROS account itself must be requested from that company.</li>
+    </ul>
+
+    <h2>7. Deletion</h2>
+    <p>When a retention period ends or consent is withdrawn, we delete personal information so that it cannot reasonably be restored (secure deletion of electronic files; shredding of any paper). If another law requires a longer hold, we use the data only for that purpose and delete it when the period ends.</p>
+
+    <h2>8. Your rights</h2>
+    <p>Members may request access, correction, deletion, or suspension of processing; withdraw consent; disconnect Garmin or COROS; and withdraw consent to club-visible mileage. Use the contact below or the in-app disconnect control. We will respond within the time required by law. Watch-data deletion after disconnect follows the 24-hour rule in section 3. You may act through a representative where the law allows.</p>
+    <p>We do not intend to collect personal information from children under 14 and do not offer membership of this app to that age group.</p>
+
+    <h2>9. Security</h2>
+    <p>We limit administrative access to authorized organizers, use HTTPS, restrict access to connection tokens, do not store location or health fields we do not need, and keep access logs. If a security incident occurs, we will follow applicable law and any notice duties in our Garmin or COROS agreements (including Garmin’s 24-hour notice channel at <a href="mailto:security@garmin.com">security@garmin.com</a> where required).</p>
+
+    <h2>10. Contact / privacy officer</h2>
+    <ul>
+      <li>Organization: Dongtan Marathon Club</li>
+      <li>Privacy officer (or person in charge): Kwangmyeong Mun, Organizer</li>
+      <li>Email: <a href="mailto:mkm8421@gmail.com">mkm8421@gmail.com</a> <!-- pragma: allowlist secret --></li>
+      <li>You may also reach organizers through the club’s usual operations channel.</li>
+    </ul>
+    <p>COROS lists <a href="mailto:privacy@coros.com">privacy@coros.com</a> and <a href="mailto:security@coros.com">security@coros.com</a> in its API agreement for certain notices.</p>
+
+    <h2>11. Complaints in Korea</h2>
+    <p>You may also contact:</p>
+    <ul>
+      <li>Personal Information Dispute Mediation Committee — <a href="https://www.kopico.go.kr">https://www.kopico.go.kr</a></li>
+      <li>Personal Information Infringement Report Center — <a href="https://privacy.kisa.or.kr">https://privacy.kisa.or.kr</a>, 118</li>
+      <li>Personal Information Protection Commission — <a href="https://www.pipc.go.kr">https://www.pipc.go.kr</a></li>
+      <li>Supreme Prosecutors’ Office Cybercrime Investigation — <a href="https://www.spo.go.kr">https://www.spo.go.kr</a>, 1301</li>
+      <li>Korean National Police Agency Cyber Bureau — <a href="https://ecrm.cyber.go.kr">https://ecrm.cyber.go.kr</a>, 182</li>
+    </ul>
+
+    <h2>12. Attribution and fitness-only labeling</h2>
+    <p>When we display distance, time, or other figures that come from Garmin or COROS, we will include the source attribution required by that company’s brand guidelines. Insights or totals based on watch data are for fitness and performance purposes only and are not medical advice, diagnosis, or a health assessment.</p>
+
+    <h2>13. Changes</h2>
+    <p>If we change this policy, we will post the update and its effective date on this page or in the app. If we change the purposes or the scope of watch data we use, we will obtain any additional consent the law requires.</p>
+    <p>Effective date (draft): the date this page is first published.</p>
+  </main>
+</body>
+</html>
