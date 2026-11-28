@@ -13,6 +13,7 @@
 | [03-nice-to-have-features.md](03-nice-to-have-features.md) | 있으면 좋은 기능. 없어도 시즌은 열 수 있음 |
 | [04-new-feature-proposals.md](04-new-feature-proposals.md) | 새 제안과 우선순위. JTBD, 카노, MoSCoW를 같이 씀 |
 | [05-PRD.md](05-PRD.md) | 제품 요구사항. 목표, 아닌 것, 사람, 데이터, 권한, 시상, 일정, 위험, 열린 질문 |
+| [06-garmin-strava-integration.md](06-garmin-strava-integration.md) | Garmin·Strava 연동 비교. 출석은 연동 없이 가능해야 함 |
 
 ## 정해진 것
 
