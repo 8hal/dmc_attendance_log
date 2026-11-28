@@ -68,6 +68,8 @@ Must. 중도 합류의 출석률이 시즌 전체 분모가 되지 않게 합니
 
 ## 7. 하지 않는 제안
 
-회원용 실시간 순위, 일일 스트릭, 예외 사유 공개, 시상 숫자를 투표 득표와 섞는 것, 마일리지. MoSCoW의 Won't have this time입니다. 조용히 빼지 않고 여기 적습니다.
+회원용 실시간 순위, 일일 스트릭, 예외 사유 공개, 시상 숫자를 투표 득표와 섞는 것, 출석 슬롯에 km를 넣는 마일리지. MoSCoW의 Won't have this time입니다. 조용히 빼지 않고 여기 적습니다.
+
+워치 연동은 별도 문서입니다. 기본은 FIT/GPX이고, 자동 수신은 Garmin Starter, COROS는 API가 되면 API, Strava는 후순위입니다. 주간 거리와 리더보드는 Strava 원본이 아니라 동백에 확정된 기록으로만 계산합니다. [06-watch-integration.md](06-watch-integration.md).
 
 주 스트릭과 같이 뛴 날은 Could입니다. 첫 배포 Must가 60%를 넘으면 넣지 않습니다.
