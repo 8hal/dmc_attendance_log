@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>동백 내 기록</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; background: #f5f5f5; }
+    .card { background: #fff; border-radius: 8px; padding: 14px; margin-bottom: 10px; }
+    .card h2 { font-size: 1rem; margin: 0 0 6px; }
+    .stat-line { display: flex; justify-content: space-between; font-size: .85rem; padding: 6px 0; border-bottom: 1px solid #f0f0f0; }
+    .stat-line:last-child { border-bottom: none; }
+    .val { font-weight: 600; color: #2563eb; }
+    .week-bar { display: flex; gap: 3px; margin-top: 6px; }
+    .week-dot { width: 18px; height: 18px; border-radius: 50%; }
+    .week-dot.attend { background: #2563eb; }
+    .week-dot.exception { background: #f59e0b; }
+    .week-dot.miss { background: #e5e7eb; border: 1px solid #ddd; }
+    .week-dot.future { background: #f9f9f9; border: 1px dashed #ddd; }
+    label { display: block; font-size: .8rem; color: #555; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+    .note { font-size: .8rem; color: #999; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: .75rem; }
+    .badge.attend-b { background: #dbeafe; color: #2563eb; }
+    .badge.exception-b { background: #fef3c7; color: #d97706; }
+    .badge.miss-b { background: #f0f0f0; color: #999; }
+    .btn { padding: 8px 16px; border: none; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; font-size: .9rem; }
+    .btn:disabled { opacity: .5; }
+    .foot { text-align: center; font-size: .75rem; color: #999; margin-top: 20px; }
+    .exception-form { display: none; }
+    .exception-form.open { display: block; }
+    #history { max-height: 300px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:8px">
+      <h1 style="font-size:1.1rem;margin:0">동백</h1>
+      <span id="nicknameDisplay" style="font-size:.9rem;color:#666"></span>
+      <a href="index.html" style="font-size:.8rem;color:#2563eb;margin-left:auto">홈</a>
+    </div>
+  </div>
+
+  <div id="loginCard" class="card">
+    <h2>내 기록 보기</h2>
+    <label>닉네임</label>
+    <input id="myNick" maxlength="40" placeholder="닉네임 입력">
+    <div style="margin-top:6px"><button class="btn" id="loadBtn">조회</button></div>
+  </div>
+
+  <div id="myDashboard" style="display:none">
+    <div class="card">
+      <h2>출석 요약</h2>
+      <div id="summaryStats"></div>
+    </div>
+
+    <div class="card" id="exceptionCard">
+      <h2>예외 신청</h2>
+      <div id="exceptionStatus"></div>
+      <div style="margin-top:6px">
+        <button class="btn" id="showExcBtn" onclick="toggleExceptionForm()">예외 신청하기</button>
+      </div>
+      <div class="exception-form" id="excForm">
+        <div style="margin-bottom:6px">
+          <label>종류 <select id="excKind">
+            <option value="부상">부상</option>
+            <option value="질병">질병</option>
+            <option value="휴가">휴가</option>
+            <option value="경조사">경조사</option>
+            <option value="일정">일정</option>
+            <option value="기타">기타</option>
+          </select></label>
+        </div>
+        <div style="margin-bottom:6px">
+          <label>날짜</label>
+          <div id="excDateOptions"></div>
+        </div>
+        <div style="margin-bottom:6px">
+          <label>사유 (선택)</label>
+          <input id="excReason" maxlength="200" placeholder="예: 개인 사정">
+        </div>
+        <div id="excError" style="color:#c33;font-size:.8rem;display:none"></div>
+        <button class="btn" id="excSubmitBtn" onclick="submitException()">예외 제출</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>이번 주 출석</h2>
+      <div id="currentWeekBar"></div>
+      <p id="currentWeekLabel" class="note"></p>
+    </div>
+
+    <div class="card">
+      <h2>시즌 출석 기록</h2>
+      <div id="history"></div>
+    </div>
+  </div>
+
+  <p class="foot">동백 · <a href="https://github.com/8hal/dmc_attendance_log">저장소</a></p>
+
+  <script>
+  const API = "/api/dongbaek";
+  const CONFIG = { id: "dongbaek-2027", day1: "2026-12-11", raceDate: "2027-03-21", weeklyGoal: 3 };
+
+  // date helpers
+  const WEEKDAYS = ["일","월","화","수","목","금","토"];
+  function parseKey(k) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k);
+    return m ? Date.UTC(Number(m[1]), Number(m[2])-1, Number(m[3])) : 0;
+  }
+  function fmt(ms) {
+    const d = new Date(ms);
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}-${String(d.getUTCDate()).padStart(2,"0")}`;
+  }
+  function addDays(k, n) { return fmt(parseKey(k) + n * 86400000); }
+  function todayKST() {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date());
+  }
+  function weekKo(k) { return WEEKDAYS[new Date(parseKey(k)).getUTCDay()]; }
+  function fmtKo(k) {
+    const [,m,d] = k.split("-");
+    return `${Number(m)}/${Number(d)}(${weekKo(k)})`;
+  }
+
+  function deriveSeason(c) {
+    const w0s = addDays(c.day1, -7), w0e = addDays(c.day1, -1);
+    const last = addDays(c.raceDate, -1);
+    const w0d = []; for (let k = w0s; k <= w0e; k = addDays(k,1)) w0d.push(k);
+    const td = []; for (let k = c.day1; k <= last; k = addDays(k,1)) td.push(k);
+    const weeks = [{ n:0, s:w0s, e:w0e, d:w0d }];
+    for (let i = 0; i < td.length; i += 7) {
+      const d = td.slice(i, i+7);
+      weeks.push({ n: weeks.length, s: d[0], e: d[d.length-1], d });
+    }
+    return { weeks, td: new Set(td), raceDate: c.raceDate };
+  }
+
+  function weekContaining(weeks, key) {
+    return weeks.find(w => key >= w.s && key <= w.e) || null;
+  }
+
+  let currentNick = "";
+  let allExc = [];
+
+  document.getElementById("loadBtn").addEventListener("click", loadMyPage);
+  document.getElementById("myNick").addEventListener("keydown", e => { if (e.key === "Enter") loadMyPage(); });
+
+  async function loadMyPage() {
+    const nick = document.getElementById("myNick").value.trim();
+    if (!nick) return;
+    currentNick = nick;
+    document.getElementById("nicknameDisplay").textContent = `${nick} 님`;
+    document.getElementById("loginCard").style.display = "none";
+    document.getElementById("myDashboard").style.display = "block";
+
+    // 참가 확인
+    const pr = await fetch(`${API}?action=my-status&nickname=${encodeURIComponent(nick)}`);
+    const pd = await pr.json();
+    if (!pd.ok || !pd.registered) {
+      document.getElementById("summaryStats").innerHTML = `<p style="color:#c33">${nick} 님은 아직 동백에 참가하지 않았습니다. <a href="index.html">참가 신청</a> 먼저 해 주세요.</p>`;
+      return;
+    }
+
+    // 예외 목록
+    const er = await fetch(`${API}?action=list-exceptions&nickname=${encodeURIComponent(nick)}`);
+    const ed = await er.json();
+    allExc = ed.ok ? ed.exceptions : [];
+
+    renderSummary();
+    renderCurrentWeek();
+    renderHistory();
+    setupExceptionForm();
+  }
+
+  function renderSummary() {
+    const totalExc = allExc.reduce((s, e) => s + e.dates.length, 0);
+    document.getElementById("summaryStats").innerHTML = `
+      <div class="stat-line"><span>시즌 출석</span><span class="val">- 일</span></div>
+      <div class="stat-line"><span>예외</span><span class="val">${totalExc}건 (${totalExc * 0.5}점)</span></div>
+      <div class="stat-line"><span>시즌 상태</span><span class="val">준비 중</span></div>
+    `;
+  }
+
+  function renderCurrentWeek() {
+    const now = todayKST();
+    const derived = deriveSeason(CONFIG);
+    const week = weekContaining(derived.weeks, now);
+    const bar = document.getElementById("currentWeekBar");
+    const label = document.getElementById("currentWeekLabel");
+    if (!week || week.n === 0) {
+      bar.innerHTML = "<p class='note'>훈련 기간이 아닙니다.</p>";
+      label.textContent = now < CONFIG.day1 ? `0주차 준비 기간 (${fmtKo(CONFIG.day1)} 시작)` : "시즌 후";
+      return;
+    }
+
+    const todayExc = allExc.filter(e => e.dates.includes(now));
+    const isExcused = todayExc.length > 0;
+    const dots = week.d.map(d => {
+      if (d > now) return `<div class="week-dot future" title="${fmtKo(d)}: 예정"></div>`;
+      return `<div class="week-dot attend" title="${fmtKo(d)}: 출석"></div>`;
+    });
+    bar.innerHTML = dots.join("");
+    const goal = Math.min(CONFIG.weeklyGoal, week.d.length);
+    label.textContent = `${week.n}주차 · 목표 ${goal}점 · ${fmtKo(week.s)}~${fmtKo(week.e)}`;
+  }
+
+  function renderHistory() {
+    const el = document.getElementById("history");
+    const weeks = deriveSeason(CONFIG).weeks.filter(w => w.n > 0);
+    const rows = weeks.map(w => {
+      const excDates = new Set();
+      allExc.forEach(e => e.dates.forEach(d => excDates.add(d)));
+      const attend = w.d.filter(d => d <= todayKST()).length;
+      const exc = w.d.filter(d => excDates.has(d)).length;
+      const goal = Math.min(CONFIG.weeklyGoal, w.d.length);
+      const pct = attend > 0 || exc > 0 ? Math.round((attend + exc * 0.5) / goal * 100) : 0;
+      return `<div class="stat-line"><span>${w.n}주차</span><span class="val">${attend}회 출석${exc > 0 ? ` + ${exc}회 예외` : ""} · ${pct}%</span></div>`;
+    });
+    el.innerHTML = rows.join("");
+  }
+
+  function toggleExceptionForm() {
+    const f = document.getElementById("excForm");
+    f.className = f.className.includes("open") ? "exception-form" : "exception-form open";
+  }
+
+  function setupExceptionForm() {
+    const now = todayKST();
+    const derived = deriveSeason(CONFIG);
+    const week = weekContaining(derived.weeks, now);
+    if (!week || week.n === 0) {
+      document.getElementById("excDateOptions").innerHTML = "<p class='note'>현재 훈련 기간이 아닙니다.</p>";
+      return;
+    }
+    const past = week.d.filter(d => d < now);
+    const html = past.map(d => {
+      const exc = allExc.some(e => e.dates.includes(d));
+      return `<label style="display:flex;align-items:center;gap:6px;font-size:.85rem">
+        <input type="checkbox" value="${d}" ${exc ? "disabled" : ""}>
+        ${fmtKo(d)} ${exc ? '(이미 예외)' : ''}
+      </label>`;
+    }).join("");
+    document.getElementById("excDateOptions").innerHTML = html || "<p class='note'>이번 주 예외 가능한 날짜가 없습니다.</p>";
+  }
+
+  window.submitException = async function() {
+    const checked = [...document.querySelectorAll("#excDateOptions input[type=checkbox]:checked")].map(cb => cb.value);
+    if (checked.length === 0) { showExcError("날짜를 선택해 주세요."); return; }
+    const kind = document.getElementById("excKind").value;
+    const reason = document.getElementById("excReason").value.trim();
+    document.getElementById("excSubmitBtn").disabled = true;
+    const data = await api("submit-exception", { nickname: currentNick, kind, dates: checked, reason });
+    document.getElementById("excSubmitBtn").disabled = false;
+    if (!data.ok) { showExcError(data.error); return; }
+    document.getElementById("exceptionStatus").innerHTML = `<p style="color:#059669">✅ 예외가 제출됐습니다 (${checked.length}일, ${checked.length * 0.5}점)</p>`;
+    document.getElementById("excForm").className = "exception-form";
+    // Reload
+    const er = await fetch(`${API}?action=list-exceptions&nickname=${encodeURIComponent(currentNick)}`);
+    const ed = await er.json();
+    allExc = ed.ok ? ed.exceptions : [];
+    renderSummary();
+    renderCurrentWeek();
+    renderHistory();
+    setupExceptionForm();
+  };
+
+  function showExcError(msg) {
+    document.getElementById("excError").textContent = msg;
+    document.getElementById("excError").style.display = "";
+  }
+
+  async function api(action, body = {}) {
+    const res = await fetch(`${API}?action=${action}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return await res.json();
+  }
+
+  // init with remembered nickname from check-in
+  try {
+    const device = JSON.parse(localStorage.getItem("dongbaek-device") || "null");
+    if (device?.nickname) {
+      document.getElementById("myNick").value = device.nickname;
+      loadMyPage();
+    }
+  } catch (_) {}
+  </script>
+</body>
+</html>
