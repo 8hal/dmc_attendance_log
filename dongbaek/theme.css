@@ -1,79 +1,6 @@
-/* 동백 색. 이 파일만 고치면 팔레트가 바뀐다. 아직 고르지 않았다. */
+/* 동백 색. 동마클 검·백·시안. 이 파일만 고치면 팔레트가 바뀐다. */
 
-:root,
-[data-theme="a"] {
-  --bg: #f7f1ea;
-  --surface: #fffdfb;
-  --text: #241c1a;
-  --accent: #9b1d36;
-  --muted: #6e625c;
-  --header: #1e4a38;
-  --on-header: #f7f1ea;
-  --line: #e6ddd4;
-  --highlight: #f8e8ea;
-}
-
-[data-theme="b"] {
-  --bg: #f3f5f8;
-  --surface: #ffffff;
-  --text: #1a2330;
-  --accent: #1d4e89;
-  --muted: #5e6b78;
-  --header: #1a2330;
-  --on-header: #f3f5f8;
-  --line: #d9e0e8;
-  --highlight: #e7eef6;
-}
-
-[data-theme="c"] {
-  --bg: #141210;
-  --surface: #221e1b;
-  --text: #f6f1ea;
-  --accent: #e07a45;
-  --muted: #b3a79e;
-  --header: #0d0c0b;
-  --on-header: #f6f1ea;
-  --line: #3a342f;
-  --highlight: #3a2a22;
-}
-
-[data-theme="d"] {
-  --bg: #fff5f3;
-  --surface: #fffcfb;
-  --text: #212121;
-  --accent: #fb6b4d;
-  --muted: #525465;
-  --header: #30347a;
-  --on-header: #ffffff;
-  --line: #fee4df;
-  --highlight: #feeae6;
-}
-
-/* 2027 키 비주얼의 코랄-네이비 띠. 코랄은 글자색으로 쓰지 않는다. */
-[data-theme="d"] .status,
-[data-theme="d"] .themes a,
-[data-theme="d"] li.current {
-  color: var(--header);
-}
-
-[data-theme="d"] .bar {
-  background:
-    linear-gradient(
-      90deg,
-      #fb6b4d 0 11.111%,
-      #f2624e 11.111% 22.222%,
-      #e95950 22.222% 33.333%,
-      #df5052 33.333% 44.444%,
-      #d64753 44.444% 55.555%,
-      #ad425d 55.555% 66.666%,
-      #833e67 66.666% 77.777%,
-      #5a3970 77.777% 88.888%,
-      #30347a 88.888% 100%
-    ) bottom / 100% 4px no-repeat,
-    var(--header);
-}
-
-[data-theme="e"] {
+:root {
   --bg: #f7feff;
   --surface: #ffffff;
   --text: #1d1d1d;
@@ -85,8 +12,8 @@
   --highlight: #e6fffe;
 }
 
-/* 밝은 시안은 검은 헤더 위 3px 줄에만 둔다. */
-[data-theme="e"] .bar {
+/* 밝은 시안은 검은 헤더 아래 3px 줄에만 둔다. */
+.bar {
   background:
     linear-gradient(#00f9ff, #00f9ff) bottom / 100% 3px no-repeat,
     var(--header);

@@ -3,9 +3,6 @@ import { buildHomeModel, formatKoreanDate, kstDateKey } from "./season.js";
 
 const params = new URLSearchParams(location.search);
 const todayKey = params.get("today") || kstDateKey();
-const theme = ["a", "b", "c", "d", "e"].includes(params.get("theme")) ? params.get("theme") : "a";
-document.documentElement.dataset.theme = theme;
-
 const model = buildHomeModel(DONGBAEK_SEASON, todayKey);
 
 document.querySelector("#status-line").textContent = `${model.statusLine} · ${model.ddayLabel}`;
@@ -27,18 +24,6 @@ if (model.phase === "race") {
   const goal = current.counted ? `목표 ${current.goal}점` : "집계 제외";
   card.querySelector("h2").textContent = `${current.number}주차`;
   card.querySelector("p").textContent = `${formatKoreanDate(current.start)} – ${formatKoreanDate(current.end)} · ${goal}`;
-}
-
-const themes = document.querySelector("#themes");
-for (const id of ["a", "b", "c", "d", "e"]) {
-  const link = document.createElement("a");
-  const next = new URLSearchParams(params);
-  next.set("theme", id);
-  if (!next.get("today")) next.set("today", todayKey);
-  link.href = `?${next.toString()}`;
-  link.textContent = id.toUpperCase();
-  if (id === theme) link.setAttribute("aria-current", "true");
-  themes.append(link);
 }
 
 const list = document.querySelector("#weeks");
