@@ -1,0 +1,44 @@
+# 동백 기획 문서
+
+동백은 2027 서울마라톤(제97회 동아마라톤)을 향한 100일 출석부입니다. 춘백 시즌3를 닫은 뒤, 그 출석부를 고쳐서 쓰지 않고 새로 만듭니다.
+
+이 폴더는 기획 문서만 담습니다. 앱, 규칙, 함수는 바꾸지 않습니다.
+
+## 문서
+
+| 문서 | 내용 |
+|---|---|
+| [01-chunbaek-timeline.md](01-chunbaek-timeline.md) | 2026-07-12 개발 시작부터 2026-11-27 쫑파티까지, 무엇을 언제 만들었고 무엇이 깨졌는지 |
+| [02-must-have-features.md](02-must-have-features.md) | 동백이 없으면 출석부가 아닌 기능. 이유, 춘백 근거, 인수 조건 |
+| [03-nice-to-have-features.md](03-nice-to-have-features.md) | 있으면 좋은 기능. 없어도 시즌은 열 수 있음 |
+| [04-new-feature-proposals.md](04-new-feature-proposals.md) | 새 제안과 우선순위. JTBD, 카노, MoSCoW를 같이 씀 |
+| [05-PRD.md](05-PRD.md) | 제품 요구사항. 목표, 아닌 것, 사람, 데이터, 권한, 시상, 일정, 위험, 열린 질문 |
+| [06-watch-integration.md](06-watch-integration.md) | 워치 연동. 출석과 분리. 가민은 주간 거리, COROS는 파트너 신청, FIT가 공통 대안 |
+
+## 정해진 것
+
+대회일은 2027년 3월 21일(일)로 확정합니다. 기록 마감은 대회일 + 7일, 2027년 3월 28일 24:00 KST입니다. 그 시각이 지나면 회원 수정은 잠급니다. 카페인상은 집계하되 공식 점수가 아니고, 데이터는 앱에서 나옵니다. 출석 일수 동점은 예외가 적은 사람이 위입니다. 감독 계정은 만들지 않고 운영진이 봅니다. 춘백 공개 읽기는 닫지 않습니다. 동백의 예외 사유는 새 컬렉션에서만 비공개입니다.
+
+0주차는 둡니다. 출석 일수, 주간 미달, 시상에서는 뺍니다. 1주차가 시작되면 0주차 화면은 사라집니다. 날짜는 시즌 설정의 1일째에서 계산합니다.
+
+1일째는 아직 정하지 않았습니다. 설정에는 자리표시로 2026-12-11을 넣습니다. 이 값 하나만 바꾸면 0주차, 주차, 100일 수가 같이 바뀝니다. 대회 당일 2027-03-21에는 훈련 슬롯을 만들지 않고 D-day만 보여 줍니다. 출석은 워치와 별개입니다. 가민 연동은 주간 거리부터 엽니다. 자세한 기록은 [05-PRD.md](05-PRD.md)의 결정 기록입니다.
+
+## 대회일
+
+2027년 3월 21일(일), 2027 서울마라톤 겸 제97회 동아마라톤입니다. 집결 장소와 코스는 아직 "예정"이라는 안내가 있습니다. 날짜는 확정했고, 시작일만 남아 있습니다.
+
+- [무브노트 정리](https://movenote.co.kr/marathon/2027-%EC%84%9C%EC%9A%B8%EB%A7%88%EB%9D%BC%ED%86%A4/)
+- [에브리트레일 정리](https://www.everytrail.co.kr/marathon/seoul-marathon-2027)
+- [생활스포츠타임, 공식 개요와 서울시 재검토](https://onstori.com/sportslife/blog/1)
+
+## 우선순위를 정한 방법
+
+1. 회원과 운영진이 그 일로 무엇을 끝내려 하는지 적습니다. Jobs-to-be-Done입니다. [Christensen 소개](https://www.christenseninstitute.org/jobs-to-be-done/), [Ulwick의 Outcome-Driven Innovation](https://jobs-to-be-done.com/outcome-driven-innovation-odi-is-jobs-to-be-done-theory-in-practice-c66d0b47b6d1).
+2. 없으면 화가 나는 것, 더 좋을수록 만족이 느는 것, 있으면 반가운 것을 나눕니다. [Kano 모델](https://en.wikipedia.org/wiki/Kano_model). 원문은 Noriaki Kano 외, Attractive Quality and Must-Be Quality, 1984입니다.
+3. 이번 시즌에 넣을지 적습니다. Must는 전체 노력의 60%를 넘기지 않습니다. [DSDM MoSCoW](https://www.agilebusiness.org/dsdm-project-framework/moscow-prioritisation.html).
+
+문제 정의는 [Lenny Rachitsky의 1-pager](https://www.lennysnewsletter.com/p/my-favorite-templates-issue-37)와 [Atlassian PRD](https://www.atlassian.com/software/confluence/templates/product-requirements)를 따릅니다. 출시 문장과 자주 묻는 질문은 [Amazon Working Backwards PR/FAQ](https://workingbackwards.com/resources/working-backwards-pr-faq/)를 줄여 05번 앞에 둡니다.
+
+## 읽기 순서
+
+운영진은 05번 PRD의 결정 기록과 남은 질문부터 보면 됩니다. 개발은 01번으로 춘백을 상기한 뒤 02번 인수 조건을 봅니다.
