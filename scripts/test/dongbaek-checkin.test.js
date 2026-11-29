@@ -4,7 +4,7 @@ const path = require("path");
 
 describe("dongbaek check-in", async () => {
   const { DONGBAEK_SEASON } = await import(path.join(__dirname, "../../dongbaek/season-config.js"));
-  const { summarizeCheckIn, buildAttendanceRecord } = await import(path.join(__dirname, "../../dongbaek/checkin.js"));
+  const { summarizeCheckIn, buildAttendanceRecord, checkInDateError } = await import(path.join(__dirname, "../../dongbaek/checkin.js"));
 
   it("blocks week 0 and allows a counted training day", () => {
     const prep = summarizeCheckIn(DONGBAEK_SEASON, "2026-12-10", []);
@@ -39,6 +39,20 @@ describe("dongbaek check-in", async () => {
       score: 1,
     });
     assert.equal(DONGBAEK_SEASON.mileageVisibility, "private");
+  });
+
+  it("rejects a check-in date that is not server today", () => {
+    assert.equal(checkInDateError("2026-12-15", "2026-11-29"), "출석은 오늘만 남길 수 있습니다.");
+    assert.equal(checkInDateError("2026-11-29", "2026-11-29"), "");
+  });
+
+  it("keeps the function copy inside the functions package", () => {
+    const fs = require("node:fs");
+    for (const name of ["season-config.js", "season.js", "checkin.js"]) {
+      const hosted = fs.readFileSync(path.join(__dirname, "../../dongbaek", name));
+      const deployed = fs.readFileSync(path.join(__dirname, "../../functions/lib/dongbaek", name));
+      assert.equal(hosted.equals(deployed), true, name);
+    }
   });
 
   it("refuses race day", () => {

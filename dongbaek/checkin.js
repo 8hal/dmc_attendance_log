@@ -8,6 +8,11 @@ export function normalizeNickname(value) {
   return String(value || "").trim().replace(/\s+/g, " ");
 }
 
+export function checkInDateError(requestedDate, serverToday) {
+  if (requestedDate !== serverToday) return "출석은 오늘만 남길 수 있습니다.";
+  return "";
+}
+
 export function checkInBlockReason(model) {
   if (model.phase === "prep") return "0주차는 출석 집계에 넣지 않습니다.";
   if (model.phase === "race") return "대회 당일에는 훈련 출석이 없습니다.";

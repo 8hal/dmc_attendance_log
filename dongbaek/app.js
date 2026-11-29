@@ -27,52 +27,81 @@ if (model.phase === "race") {
   card.querySelector("p").textContent = `${formatKoreanDate(current.start)} – ${formatKoreanDate(current.end)} · ${goal}`;
 }
 
-const records = [];
+const realToday = kstDateKey();
+const preview = todayKey !== realToday;
+let ticket = 0;
 let savedSummary = null;
-function paintCheckIn() {
-  const summary = savedSummary || summarizeCheckIn(DONGBAEK_SEASON, todayKey, records);
-  document.querySelector("#checkin-status").textContent = summary.reason || "오늘 훈련을 남길 수 있습니다.";
-  document.querySelector("#checkin-button").disabled = !summary.canCheckIn;
+let savedFor = "";
+
+function currentNickname() {
+  return normalizeNickname(document.querySelector("#checkin-name").value);
+}
+
+function paintCheckIn(note) {
+  const summary = savedSummary && savedFor === currentNickname()
+    ? savedSummary
+    : summarizeCheckIn(DONGBAEK_SEASON, todayKey, []);
+  const status = document.querySelector("#checkin-status");
+  const button = document.querySelector("#checkin-button");
+  if (note) status.textContent = note;
+  else if (preview) status.textContent = "미리보기는 저장하지 않습니다.";
+  else status.textContent = summary.reason || "오늘 훈련을 남길 수 있습니다.";
+  button.disabled = preview || !summary.canCheckIn;
   const goal = summary.weekGoal == null ? "집계 없음" : `${summary.weekScore} / ${summary.weekGoal}점`;
   document.querySelector("#checkin-score").textContent = `이번 주 ${goal} · 시즌 출석 ${summary.seasonDays}일`;
 }
+
 async function loadSaved(nickname) {
+  const mine = ++ticket;
   const response = await fetch(`/api/dongbaek?action=summary&nickname=${encodeURIComponent(nickname)}&date=${todayKey}`);
+  if (mine !== ticket) return;
   if (!response.ok) return;
   const data = await response.json();
-  if (!data.ok) return;
+  if (mine !== ticket || !data.ok) return;
+  savedFor = nickname;
   savedSummary = data;
   paintCheckIn();
 }
+
 paintCheckIn();
 document.querySelector("#checkin-name").addEventListener("change", () => {
-  const nickname = normalizeNickname(document.querySelector("#checkin-name").value);
+  const nickname = currentNickname();
   savedSummary = null;
-  if (nickname) loadSaved(nickname).catch(() => {});
+  savedFor = "";
+  if (nickname) loadSaved(nickname).catch(() => paintCheckIn());
   else paintCheckIn();
 });
 document.querySelector("#checkin-button").addEventListener("click", async () => {
-  const nickname = normalizeNickname(document.querySelector("#checkin-name").value);
+  const nickname = currentNickname();
   if (!nickname) {
-    document.querySelector("#checkin-status").textContent = "닉네임을 입력해 주세요.";
+    paintCheckIn("닉네임을 입력해 주세요.");
     return;
   }
-  records.push({ date: todayKey, kind: "attend", nickname });
-  savedSummary = null;
-  paintCheckIn();
+  if (preview) return;
+  const mine = ++ticket;
+  document.querySelector("#checkin-button").disabled = true;
+  paintCheckIn("저장하는 중…");
+  document.querySelector("#checkin-button").disabled = true;
   try {
     const response = await fetch("/api/dongbaek?action=check-in", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nickname, date: todayKey }),
+      body: JSON.stringify({ nickname }),
     });
     const data = await response.json();
-    if (data.ok) {
-      savedSummary = data;
-      paintCheckIn();
+    if (mine !== ticket) return;
+    if (!response.ok || !data.ok) {
+      savedSummary = null;
+      paintCheckIn(data.error || "저장하지 못했습니다.");
+      return;
     }
+    savedFor = nickname;
+    savedSummary = data;
+    paintCheckIn();
   } catch (_) {
-    // 화면 점수는 남겨 두고, 서버가 없을 때는 다음 입력에서 다시 맞춘다.
+    if (mine !== ticket) return;
+    savedSummary = null;
+    paintCheckIn("저장하지 못했습니다.");
   }
 });
 
