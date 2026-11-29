@@ -91,7 +91,6 @@ document.querySelector("#checkin-button").addEventListener("click", async () => 
     const data = await response.json();
     if (mine !== ticket) return;
     if (!response.ok || !data.ok) {
-      savedSummary = null;
       paintCheckIn(data.error || "저장하지 못했습니다.");
       return;
     }
@@ -100,7 +99,6 @@ document.querySelector("#checkin-button").addEventListener("click", async () => 
     paintCheckIn();
   } catch (_) {
     if (mine !== ticket) return;
-    savedSummary = null;
     paintCheckIn("저장하지 못했습니다.");
   }
 });
