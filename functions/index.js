@@ -28,6 +28,7 @@ const {
 } = require("./lib/member-team");
 const { handleChunbaekRequest } = require("./lib/chunbaek-handlers");
 const { handleDongbaekRequest } = require("./lib/dongbaek-http");
+const { handleGarminRequest } = require("./lib/garmin-http");
 const {
   resolveDefaultMeeting,
   assertSelfDeleteAllowed,
@@ -5022,6 +5023,22 @@ exports.dongbaek = onRequest(
       return await handleDongbaekRequest(req, res);
     } catch (e) {
       console.error("[dongbaek]", e);
+      return res.status(500).json({ ok: false, error: e.message || "server error" });
+    }
+  }
+);
+
+exports.garmin = onRequest(
+  { cors: true, timeoutSeconds: 30, memory: "256MiB", region: "asia-northeast3" },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "*");
+    res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.set("Access-Control-Allow-Headers", "Content-Type");
+    if (req.method === "OPTIONS") return res.status(204).send("");
+    try {
+      return await handleGarminRequest(req, res);
+    } catch (e) {
+      console.error("[garmin]", e);
       return res.status(500).json({ ok: false, error: e.message || "server error" });
     }
   }

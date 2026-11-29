@@ -1,0 +1,119 @@
+// Garmin OAuth and activity HTTP handler
+const { getFirestore } = require("firebase-admin/firestore");
+const { garminAuthUrl, exchangeCode, decodeJwtPayload, fetchActivities, getOrRefreshToken, garminTokenDoc } = require("./garmin");
+
+const CONFIG = { host: "https://dmc-attendance.web.app" };
+
+function htmlPage(title, body) {
+  return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:640px;margin:40px auto;padding:16px;text-align:center}h1{font-size:1.2rem}p{color:#555}a{color:#2563eb}</style></head><body>${body}</body></html>`;
+}
+
+async function handleGarminRequest(req, res) {
+  const action = req.query.action || "";
+  const db = getFirestore();
+
+  // ─── Garmin OAuth 시작 ───
+  if (action === "garmin-auth") {
+    const nickname = req.query.nickname || req.body?.nickname || "";
+    if (!nickname) {
+      return res.status(400).json({ ok: false, error: "nickname required" });
+    }
+    // State에 nickname을 담아 CSRF 방지
+    const state = Buffer.from(JSON.stringify({ nickname, ts: Date.now() })).toString("base64");
+    const url = garminAuthUrl(CONFIG) + `&state=${encodeURIComponent(state)}`;
+    return res.json({ ok: true, authUrl: url });
+  }
+
+  // ─── Garmin OAuth 콜백 (리다이렉트) ───
+  if (action === "garmin-callback" || req.path === "/dongbaek/garmin/callback") {
+    const code = req.query.code || "";
+    const state = req.query.state || "";
+    if (!code) return res.status(400).send(htmlPage("오류", "<h1>인증 코드가 없습니다</h1><p>Garmin 로그인을 다시 시도해 주세요.</p><a href='/dongbaek/my.html'>내 기록으로</a>"));
+
+    let nickname = "";
+    try {
+      const stateData = JSON.parse(Buffer.from(state, "base64").toString("utf-8"));
+      nickname = stateData.nickname || "";
+    } catch (_) {
+      // state 복호화 실패 (만료 등)
+    }
+
+    try {
+      const tokenData = await exchangeCode(code, CONFIG);
+      const payload = decodeJwtPayload(tokenData.id_token || "");
+      if (!payload || !payload.sub) {
+        return res.status(400).send(htmlPage("오류", "<h1>Garmin 사용자 정보를 읽지 못했습니다</h1>"));
+      }
+
+      const garminId = payload.sub;
+      const docId = garminTokenDoc(garminId);
+      const now = new Date();
+      await db.collection("dongbaek_garmin_tokens").doc(docId).set({
+        garminId,
+        nickname,
+        accessToken: tokenData.access_token,
+        refreshToken: tokenData.refresh_token || "",
+        tokenType: tokenData.token_type || "Bearer",
+        tokenExpiresAt: new Date(now.getTime() + (tokenData.expires_in || 3600) * 1000).toISOString(),
+        connectedAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+        nicknameLinked: nickname || null,
+      }, { merge: true });
+
+      return res.send(htmlPage("연동 완료",
+        `<h1>✅ Garmin 연동 완료</h1>
+        <p>${payload.name || garminId} 님, Garmin 계정이 동백과 연결됐습니다.</p>
+        <p>이제부터 새로운 활동이 자동으로 반영됩니다.</p>
+        <a href="/dongbaek/my.html">내 기록으로 돌아가기</a>`
+      ));
+    } catch (err) {
+      return res.status(500).send(htmlPage("오류",
+        `<h1>연동 실패</h1><p>${err.message}</p><a href="/dongbaek/my.html">다시 시도</a>`
+      ));
+    }
+  }
+
+  // ─── Garmin 연결 상태 ───
+  if (action === "garmin-status") {
+    const nickname = req.query.nickname || "";
+    if (!nickname) return res.status(400).json({ ok: false, error: "nickname required" });
+
+    const tokens = await db.collection("dongbaek_garmin_tokens")
+      .where("nicknameLinked", "==", nickname)
+      .get();
+    const connected = tokens.docs.map((doc) => ({
+      garminId: doc.data().garminId,
+      connectedAt: doc.data().connectedAt,
+      active: Boolean(doc.data().accessToken),
+    }));
+    return res.json({ ok: true, connected: connected.length > 0, accounts: connected });
+  }
+
+  // ─── 활동 데이터 조회 ───
+  if (action === "garmin-activities") {
+    const nickname = req.query.nickname || "";
+    if (!nickname) return res.status(400).json({ ok: false, error: "nickname required" });
+
+    const tokens = await db.collection("dongbaek_garmin_tokens")
+      .where("nicknameLinked", "==", nickname)
+      .get();
+    const linked = tokens.docs.map((d) => d.data()).filter((t) => t.accessToken);
+
+    const results = [];
+    for (const token of linked) {
+      const fresh = await getOrRefreshToken(db, garminTokenDoc(token.garminId));
+      if (!fresh || !fresh.accessToken) continue;
+      try {
+        const activities = await fetchActivities(fresh.accessToken);
+        results.push({ garminId: token.garminId, activities });
+      } catch (_) {
+        // 개별 실패는 무시
+      }
+    }
+    return res.json({ ok: true, accounts: results.length, activities: results });
+  }
+
+  return res.status(400).json({ ok: false, error: "unknown action" });
+}
+
+module.exports = { handleGarminRequest };

@@ -264,7 +264,25 @@
     renderCurrentWeek();
     renderHistory();
     setupExceptionForm();
+    if (typeof checkGarmin === "function") checkGarmin(currentNick);
   };
+
+  // ─── Garmin ───
+  async function checkGarmin(nickname) {
+    if (!nickname) return;
+    try {
+      const res = await fetch(`/api/garmin?action=garmin-status&nickname=${encodeURIComponent(nickname)}`);
+      const data = await res.json();
+      const el = document.getElementById("garminStatus");
+      if (el) {
+        if (data.ok && data.connected) {
+          el.innerHTML = `<span style="color:#059669">✅ Garmin 연동됨</span> · <a href="/api/garmin?action=garmin-auth&nickname=${encodeURIComponent(nickname)}" target="_blank">재연동</a>`;
+        } else {
+          el.innerHTML = `<a href="/api/garmin?action=garmin-auth&nickname=${encodeURIComponent(nickname)}" target="_blank">Garmin 연동하기</a>`;
+        }
+      }
+    } catch (_) {}
+  }
 
   function showExcError(msg) {
     document.getElementById("excError").textContent = msg;
