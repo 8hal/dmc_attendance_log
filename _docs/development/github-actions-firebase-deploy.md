@@ -84,7 +84,9 @@ Repo → **Settings** → **Secrets and variables** → **Actions** → **New re
 ## 4. 모바일에서 배포 — 춘백만
 
 1. **Deploy Chunbaek (Firebase)**
-2. `hosting` / `functions-chunbaek` / `hosting-and-chunbaek` / `storage` (Storage rules만, `firebase deploy --only storage`)
+2. `hosting` / `functions-chunbaek` / `hosting-and-chunbaek` / `functions-dongbaek` / `hosting-and-dongbaek` / `storage` / `firestore-rules`
+
+`functions-dongbaek`는 `functions:dongbaek`만 올린다. `hosting-and-dongbaek`는 그다음 Hosting이다. 스케줄 함수는 포함하지 않는다. `firestore-rules`는 `firestore:rules`만 올린다.
 
 확인: https://dmc-attendance.web.app/chunbaek/
 
