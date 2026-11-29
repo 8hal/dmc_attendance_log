@@ -1,12 +1,12 @@
 import { DONGBAEK_SEASON } from "./season-config.js";
 import { summarizeCheckIn, normalizeNickname } from "./checkin.js";
-import { buildHomeModel, formatKoreanDate, kstDateKey } from "./season.js";
+import { buildHomeModel, formatKoreanDate, formatStatus, kstDateKey } from "./season.js";
 
 const params = new URLSearchParams(location.search);
 const todayKey = params.get("today") || kstDateKey();
 const model = buildHomeModel(DONGBAEK_SEASON, todayKey);
 
-document.querySelector("#status-line").textContent = `${model.statusLine} · ${model.ddayLabel}`;
+document.querySelector("#status-line").textContent = formatStatus(model);
 
 const day1Note = document.querySelector("#day1-note");
 day1Note.textContent = model.day1IsPlaceholder
