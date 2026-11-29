@@ -59,6 +59,10 @@
       {
         "source": "/chunbaek/**/*.html",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
+        "source": "/dongbaek/*.html",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
     ],
     "ignore": [

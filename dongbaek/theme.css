@@ -1,0 +1,20 @@
+/* 동백 색. 동마클 검·백·시안. 이 파일만 고치면 팔레트가 바뀐다. */
+
+:root {
+  --bg: #f7feff;
+  --surface: #ffffff;
+  --text: #1d1d1d;
+  --accent: #007a7d;
+  --muted: #4a5164;
+  --header: #000000;
+  --on-header: #fafafa;
+  --line: #ccfeff;
+  --highlight: #e6fffe;
+}
+
+/* 밝은 시안은 검은 헤더 아래 3px 줄에만 둔다. */
+.bar {
+  background:
+    linear-gradient(#00f9ff, #00f9ff) bottom / 100% 3px no-repeat,
+    var(--header);
+}

@@ -1,0 +1,24 @@
+{
+  "name": "동백",
+  "short_name": "동백",
+  "description": "동마클 동아마라톤 100일 준비",
+  "start_url": "/dongbaek/",
+  "scope": "/dongbaek/",
+  "display": "standalone",
+  "background_color": "#f7feff",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/dongbaek/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/dongbaek/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
