@@ -99,6 +99,10 @@ export function showWeek0(todayKey, day1) {
   return todayKey < day1;
 }
 
+export function daysUntil(fromKey, toKey) {
+  return Math.round((parseDateKey(toKey) - parseDateKey(fromKey)) / 86400000);
+}
+
 export function toPublicAttendanceRow(row) {
   return {
     nickname: row.nickname,
@@ -108,8 +112,34 @@ export function toPublicAttendanceRow(row) {
   };
 }
 
+function weekContaining(weeks, todayKey) {
+  return weeks.find((week) => todayKey >= week.start && todayKey <= week.end) || null;
+}
+
 export function buildHomeModel(config, todayKey) {
   const derived = deriveSeason(config);
+  const weeks = derived.weeks.map((week) => ({
+    number: week.number,
+    start: week.start,
+    end: week.end,
+    dates: week.dates,
+    counted: week.number > 0,
+    goal: weekGoal(config, week),
+  }));
+  const untilRace = daysUntil(todayKey, config.raceDate);
+  const ddayLabel = untilRace > 0 ? `D-${untilRace}` : untilRace === 0 ? "D-day" : `D+${-untilRace}`;
+  const inTraining = derived.trainingDates.indexOf(todayKey);
+  let statusLine = "대회 이후";
+  let currentWeek = null;
+  if (todayKey < config.day1) {
+    statusLine = "0주차 준비 기간";
+    currentWeek = weeks[0];
+  } else if (todayKey === config.raceDate) {
+    statusLine = "D-day";
+  } else if (inTraining >= 0) {
+    currentWeek = weekContaining(weeks, todayKey);
+    statusLine = `${currentWeek.number}주차 · ${derived.trainingDates.length}일 중 ${inTraining + 1}일째`;
+  }
   return {
     name: config.name,
     raceName: config.raceName,
@@ -121,14 +151,10 @@ export function buildHomeModel(config, todayKey) {
     trainingDayCount: derived.trainingDates.length,
     showWeek0: showWeek0(todayKey, config.day1),
     week0: derived.week0,
-    weeks: derived.weeks.map((week) => ({
-      number: week.number,
-      start: week.start,
-      end: week.end,
-      dates: week.dates,
-      counted: week.number > 0,
-      goal: weekGoal(config, week),
-    })),
+    weeks,
+    currentWeek,
+    statusLine,
+    ddayLabel,
     dday: { date: config.raceDate, kind: "dday" },
     trainingDates: derived.trainingDates,
   };

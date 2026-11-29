@@ -3,34 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#9b2335">
+  <meta name="theme-color" content="#9b1d36">
   <title>동백</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <main>
-    <p class="kicker">동탄마라톤클럽</p>
-    <h1>동백</h1>
-    <p id="race-name"></p>
-    <p id="today-label" class="meta"></p>
-    <p id="day1-note"></p>
-    <section id="dday" class="card dday">
-      <h2>D-day</h2>
-      <strong></strong>
-      <p></p>
-    </section>
-    <section id="week0" class="card week0" hidden>
-      <h2>0주차</h2>
-      <p></p>
-    </section>
-    <section>
-      <h2>주차</h2>
-      <ol id="weeks"></ol>
-    </section>
-    <p class="note">출석은 회원이 남기는 기록입니다. 워치 활동만으로 출석이 되지 않습니다. 출석 버튼은 아직 열리지 않았습니다.</p>
-  </main>
+  <div class="app">
+    <header class="bar">
+      <strong>동백</strong>
+      <span>시즌 달력</span>
+    </header>
+    <main class="main">
+      <h1>동백</h1>
+      <p class="status" id="status-line"></p>
+      <p class="note" id="day1-note"></p>
+      <section class="card" id="current-week">
+        <h2></h2>
+        <p></p>
+      </section>
+      <p class="themes" id="themes"></p>
+      <details class="fold" open>
+        <summary>전체 주차</summary>
+        <ol id="weeks"></ol>
+      </details>
+      <p class="foot">출석은 회원이 남기는 기록입니다. 워치 활동만으로 출석이 되지 않습니다. 출석 버튼은 아직 열리지 않았습니다.</p>
+    </main>
+  </div>
   <script type="module" src="app.js"></script>
 </body>
 </html>

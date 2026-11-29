@@ -1,48 +1,49 @@
-:root {
-  color-scheme: light;
-  --text: #1c1917;
-  --muted: #57534e;
-  --line: #e7e5e4;
-  --bg: #fbf7f4;
-  --card: #ffffff;
-  --accent: #9b2335;
-}
+/* 레이아웃만. 색은 theme.css 변수를 쓴다. */
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  font-family: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  line-height: 1.6;
-  color: var(--text);
+  font-family: "Noto Sans KR", system-ui, sans-serif;
   background: var(--bg);
+  color: var(--text);
 }
-main {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 1.25rem 1rem 3rem;
+.app { max-width: 480px; margin: 0 auto; min-height: 100dvh; background: var(--surface); }
+.bar {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--header);
+  color: var(--on-header);
 }
-h1 { font-size: 1.8rem; line-height: 1.2; margin: 0 0 0.25rem; }
-h2 { font-size: 1rem; margin: 0 0 0.35rem; }
-.kicker { margin: 0; color: var(--accent); font-weight: 700; }
-.meta, .note { color: var(--muted); }
+.bar strong { font-size: 17px; }
+.bar span { margin-left: auto; font-size: 12px; }
+.main { padding: 16px 16px 32px; }
+h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+.status { margin: 4px 0 0; font-size: 16px; font-weight: 800; color: var(--accent); }
+.note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
 .card {
-  margin: 1rem 0;
-  padding: 0.9rem 1rem;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  background: var(--highlight);
 }
-.dday { border-color: var(--accent); }
-.dday strong { display: block; font-size: 1.25rem; }
-.week0 { background: #f5f5f4; }
+.card h2 { margin: 0 0 4px; font-size: 16px; }
+.card p { margin: 0; color: var(--muted); font-size: 14px; }
+.themes { display: flex; gap: 8px; margin-top: 12px; font-size: 13px; }
+.themes a { color: var(--accent); }
+.themes a[aria-current="true"] { font-weight: 800; }
+.fold { margin-top: 16px; border-top: 1px solid var(--line); }
+.fold summary { padding: 12px 0; font-weight: 800; cursor: pointer; }
 ol { list-style: none; margin: 0; padding: 0; }
 li {
   display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  padding: 0.7rem 0;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
   border-bottom: 1px solid var(--line);
+  font-size: 14px;
 }
-li span { color: var(--muted); }
-@media (min-width: 48rem) {
-  main { padding-top: 2rem; }
-}
+li.current { color: var(--accent); font-weight: 800; }
+li span { color: var(--muted); font-weight: 500; }
+.foot { margin: 16px 0 0; font-size: 12px; color: var(--muted); }

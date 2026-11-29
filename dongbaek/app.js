@@ -3,35 +3,50 @@ import { buildHomeModel, formatKoreanDate, kstDateKey } from "./season.js";
 
 const params = new URLSearchParams(location.search);
 const todayKey = params.get("today") || kstDateKey();
+const theme = ["a", "b", "c"].includes(params.get("theme")) ? params.get("theme") : "a";
+document.documentElement.dataset.theme = theme;
+
 const model = buildHomeModel(DONGBAEK_SEASON, todayKey);
 
-document.querySelector("#race-name").textContent = model.raceName;
-document.querySelector("#today-label").textContent = `오늘 ${formatKoreanDate(todayKey)}`;
+document.querySelector("#status-line").textContent = `${model.statusLine} · ${model.ddayLabel}`;
 
 const day1Note = document.querySelector("#day1-note");
 day1Note.textContent = model.day1IsPlaceholder
-  ? `1일째는 아직 정해지지 않았습니다. 자리표시는 ${formatKoreanDate(model.day1)}이고, 이 값에서 0주차와 훈련일 ${model.trainingDayCount}일이 계산됩니다.`
-  : `1일째는 ${formatKoreanDate(model.day1)}입니다. 훈련일은 ${model.trainingDayCount}일입니다.`;
+  ? `1일째는 미정. 자리표시 ${formatKoreanDate(model.day1)}에서 날짜를 계산합니다.`
+  : `1일째 ${formatKoreanDate(model.day1)}`;
 
-const dday = document.querySelector("#dday");
-dday.querySelector("strong").textContent = formatKoreanDate(model.dday.date);
-dday.querySelector("p").textContent = `기록 마감은 ${model.recordDeadline} ${model.recordDeadlineTime}입니다. 이 날은 훈련 슬롯이 없습니다.`;
+const card = document.querySelector("#current-week");
+const current = model.currentWeek;
+if (current) {
+  const goal = current.counted ? `목표 ${current.goal}점` : "집계 제외";
+  card.querySelector("h2").textContent = `${current.number}주차`;
+  card.querySelector("p").textContent = `${formatKoreanDate(current.start)} – ${formatKoreanDate(current.end)} · ${goal}`;
+} else {
+  card.querySelector("h2").textContent = "D-day";
+  card.querySelector("p").textContent = `${formatKoreanDate(model.raceDate)} · 훈련 없음`;
+}
 
-const week0 = document.querySelector("#week0");
-if (model.showWeek0) {
-  week0.hidden = false;
-  week0.querySelector("p").textContent = `${formatKoreanDate(model.week0.start)} – ${formatKoreanDate(model.week0.end)}. 출석 일수, 주간 미달, 시상에 넣지 않습니다. 1주차가 시작되면 이 칸은 사라집니다.`;
+const themes = document.querySelector("#themes");
+for (const id of ["a", "b", "c"]) {
+  const link = document.createElement("a");
+  const next = new URLSearchParams(params);
+  next.set("theme", id);
+  if (!next.get("today")) next.set("today", todayKey);
+  link.href = `?${next.toString()}`;
+  link.textContent = id.toUpperCase();
+  if (id === theme) link.setAttribute("aria-current", "true");
+  themes.append(link);
 }
 
 const list = document.querySelector("#weeks");
 for (const week of model.weeks) {
-  if (week.number === 0) continue;
+  if (week.number === 0 && !model.showWeek0) continue;
   const item = document.createElement("li");
+  if (current && week.number === current.number) item.className = "current";
   const title = document.createElement("strong");
   title.textContent = `${week.number}주차`;
   const range = document.createElement("span");
-  const goal = week.counted ? ` · 목표 ${week.goal}점` : " · 집계 제외";
-  range.textContent = `${formatKoreanDate(week.start)} – ${formatKoreanDate(week.end)}${goal}`;
+  range.textContent = week.counted ? `목표 ${week.goal}점` : "집계 제외";
   item.append(title, range);
   list.append(item);
 }

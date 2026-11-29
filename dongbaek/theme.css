@@ -1,0 +1,38 @@
+/* 동백 색. 이 파일만 고치면 팔레트가 바뀐다. 아직 고르지 않았다. */
+
+:root,
+[data-theme="a"] {
+  --bg: #f7f1ea;
+  --surface: #fffdfb;
+  --text: #241c1a;
+  --accent: #9b1d36;
+  --muted: #6e625c;
+  --header: #1e4a38;
+  --on-header: #f7f1ea;
+  --line: #e6ddd4;
+  --highlight: #f8e8ea;
+}
+
+[data-theme="b"] {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --text: #1a2330;
+  --accent: #1d4e89;
+  --muted: #5e6b78;
+  --header: #1a2330;
+  --on-header: #f3f5f8;
+  --line: #d9e0e8;
+  --highlight: #e7eef6;
+}
+
+[data-theme="c"] {
+  --bg: #141210;
+  --surface: #221e1b;
+  --text: #f6f1ea;
+  --accent: #e07a45;
+  --muted: #b3a79e;
+  --header: #0d0c0b;
+  --on-header: #f6f1ea;
+  --line: #3a342f;
+  --highlight: #3a2a22;
+}

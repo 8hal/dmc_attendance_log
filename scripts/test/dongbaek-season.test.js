@@ -55,6 +55,20 @@ describe("dongbaek season", async () => {
     assert.equal(after.weeks.some((week) => week.dates.includes(DONGBAEK_SEASON.raceDate)), false);
   });
 
+  it("states today as prep week or as a counted training day", () => {
+    const prep = season.buildHomeModel(DONGBAEK_SEASON, "2026-12-10");
+    assert.equal(prep.statusLine, "0주차 준비 기간");
+    assert.equal(prep.ddayLabel, "D-101");
+    assert.equal(prep.currentWeek.number, 0);
+    assert.equal(prep.showWeek0, true);
+
+    const running = season.buildHomeModel(DONGBAEK_SEASON, "2026-12-15");
+    assert.equal(running.statusLine, "1주차 · 100일 중 5일째");
+    assert.equal(running.ddayLabel, "D-96");
+    assert.equal(running.currentWeek.number, 1);
+    assert.equal(running.showWeek0, false);
+  });
+
   it("lowers a short week goal to the number of training days", () => {
     const model = season.buildHomeModel(DONGBAEK_SEASON, "2026-12-01");
     const last = model.weeks.at(-1);
