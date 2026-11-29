@@ -2,6 +2,61 @@ import { DONGBAEK_SEASON } from "./season-config.js";
 import { summarizeCheckIn, normalizeNickname } from "./checkin.js";
 import { buildHomeModel, formatKoreanDate, formatStatus, kstDateKey } from "./season.js";
 
+// ─── 참가 신청 ───
+const API = "/api/dongbaek";
+
+async function checkRegistration(nickname) {
+  if (!nickname) return;
+  const res = await fetch(`${API}?action=my-status&nickname=${encodeURIComponent(nickname)}`);
+  const data = await res.json();
+  const form = document.querySelector("#signup-form");
+  const active = document.querySelector("#signup-active");
+  const status = document.querySelector("#signup-status");
+  if (data.ok && data.registered) {
+    form.hidden = true;
+    active.hidden = false;
+    status.textContent = `${nickname} 님, 환영합니다!`;
+  } else {
+    form.hidden = false;
+    active.hidden = true;
+    status.textContent = "동백 시즌에 참가하려면 신청해 주세요.";
+  }
+}
+
+document.querySelector("#signup-button")?.addEventListener("click", async () => {
+  const nickname = normalizeNickname(document.querySelector("#signup-name")?.value);
+  if (!nickname) { document.querySelector("#signup-status").textContent = "닉네임을 입력해 주세요."; return; }
+  const button = document.querySelector("#signup-button");
+  button.disabled = true;
+  button.textContent = "처리 중…";
+  try {
+    const res = await fetch(`${API}?action=add-participant`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nickname, joinDate: kstDateKey() }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      document.querySelector("#signup-status").textContent = `${nickname} 님, 동백 참가가 등록됐습니다!`;
+      document.querySelector("#signup-form").hidden = true;
+      document.querySelector("#signup-active").hidden = false;
+    } else {
+      document.querySelector("#signup-status").textContent = data.error || "등록하지 못했습니다.";
+    }
+  } catch (_) {
+    document.querySelector("#signup-status").textContent = "등록하지 못했습니다.";
+  }
+  button.disabled = false;
+  button.textContent = "참가 신청";
+});
+
+// 페이지 로드 시 이미 등록된 닉네임 확인
+const remembered = readDevice();
+if (remembered?.nickname) {
+  document.querySelector("#signup-name").value = remembered.nickname;
+  checkRegistration(remembered.nickname);
+}
+
 const params = new URLSearchParams(location.search);
 const todayKey = params.get("today") || kstDateKey();
 const model = buildHomeModel(DONGBAEK_SEASON, todayKey);
