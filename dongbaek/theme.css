@@ -72,3 +72,22 @@
     ) bottom / 100% 4px no-repeat,
     var(--header);
 }
+
+[data-theme="e"] {
+  --bg: #f7feff;
+  --surface: #ffffff;
+  --text: #1d1d1d;
+  --accent: #007a7d;
+  --muted: #4a5164;
+  --header: #000000;
+  --on-header: #fafafa;
+  --line: #ccfeff;
+  --highlight: #e6fffe;
+}
+
+/* 밝은 시안은 검은 헤더 위 3px 줄에만 둔다. */
+[data-theme="e"] .bar {
+  background:
+    linear-gradient(#00f9ff, #00f9ff) bottom / 100% 3px no-repeat,
+    var(--header);
+}
