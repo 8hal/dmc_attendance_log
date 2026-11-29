@@ -13,4 +13,5 @@ export const DONGBAEK_SEASON = {
   recordDeadlineTime: "24:00",
   recordDeadlineZone: "Asia/Seoul",
   status: "preparing",
+  mileageVisibility: "private",
 };
