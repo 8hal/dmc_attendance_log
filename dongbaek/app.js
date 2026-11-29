@@ -3,7 +3,7 @@ import { buildHomeModel, formatKoreanDate, kstDateKey } from "./season.js";
 
 const params = new URLSearchParams(location.search);
 const todayKey = params.get("today") || kstDateKey();
-const theme = ["a", "b", "c"].includes(params.get("theme")) ? params.get("theme") : "a";
+const theme = ["a", "b", "c", "d"].includes(params.get("theme")) ? params.get("theme") : "a";
 document.documentElement.dataset.theme = theme;
 
 const model = buildHomeModel(DONGBAEK_SEASON, todayKey);
@@ -30,7 +30,7 @@ if (model.phase === "race") {
 }
 
 const themes = document.querySelector("#themes");
-for (const id of ["a", "b", "c"]) {
+for (const id of ["a", "b", "c", "d"]) {
   const link = document.createElement("a");
   const next = new URLSearchParams(params);
   next.set("theme", id);
