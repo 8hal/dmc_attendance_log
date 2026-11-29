@@ -8,6 +8,8 @@ async function loadDongbaek() {
   const participantMod = await import("./dongbaek/participant.js");
   const exceptionMod = await import("./dongbaek/exception.js");
   const slotMod = await import("./dongbaek/slot.js");
+  const recordMod = await import("./dongbaek/record.js");
+  const snapshotMod = await import("./dongbaek/snapshot.js");
   return {
     config: configMod.DONGBAEK_SEASON,
     kstDateKey: seasonMod.kstDateKey,
@@ -16,6 +18,8 @@ async function loadDongbaek() {
     ...participantMod,
     ...exceptionMod,
     ...slotMod,
+    ...recordMod,
+    ...snapshotMod,
   };
 }
 
@@ -236,6 +240,77 @@ async function handleDongbaekRequest(req, res) {
     }
     await batch.commit();
     return res.json({ ok: true, count: results.length, slots: results });
+  }
+
+  // ─── 대회 기록 (#6) ───
+  const records = db.collection("dongbaek_records");
+
+  if (action === "save-record") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const validation = validateRecord({
+      nickname: body.nickname,
+      status: body.status,
+      netTime: body.netTime,
+      goalTime: body.goalTime,
+      adminPw: body.adminPw,
+      todayKey: serverToday,
+    });
+    if (!validation.ok) return res.status(400).json({ ok: false, error: validation.error });
+    const { nickname: vNick, status: vStatus, netTime: vNet, goalTime: vGoal } = validation;
+    const rec = buildRecord(config, { nickname: vNick, status: vStatus, netTime: vNet, goalTime: vGoal, adminPw: body.adminPw });
+    const docId = recordDocId(config.id, vNick);
+    await records.doc(docId).set(rec, { merge: true });
+    return res.json({ ok: true, record: publicRecord({ ...rec, netTimeDisplay: formatTime(vNet) }) });
+  }
+
+  if (action === "list-records") {
+    const nickname = normalizeNickname(body.nickname || req.query.nickname || "");
+    let query = records.where("seasonId", "==", config.id);
+    if (nickname) query = query.where("nickname", "==", nickname);
+    const snapshot = await query.get();
+    const list = snapshot.docs.map((doc) => publicRecord(doc.data()));
+    return res.json({ ok: true, records: list });
+  }
+
+  if (action === "records-status") {
+    // 전체 기록 현황 (운영진용)
+    const auth = adminAuth(body.adminPw);
+    if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+    const snapshot = await records.get();
+    const all = snapshot.docs.filter((doc) => doc.data().seasonId === config.id).map((doc) => doc.data());
+    const statusCounts = {};
+    for (const r of all) {
+      statusCounts[r.status] = (statusCounts[r.status] || 0) + 1;
+    }
+    return res.json({ ok: true, total: all.length, byStatus: statusCounts, records: all.map(publicRecord) });
+  }
+
+  // ─── 마감 스냅샷 (#7) ───
+  if (action === "snapshot") {
+    const auth = adminAuth(body.adminPw);
+    if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+    const partSnap = await participants.get();
+    const attSnap = await db.collection("dongbaek_attendance").get();
+    const excSnap = await db.collection("dongbaek_exceptions").get();
+    const recSnap = await db.collection("dongbaek_records").get();
+    const allParts = partSnap.docs.map((d) => d.data()).filter((d) => d.seasonId === config.id);
+    const allAtts = attSnap.docs.map((d) => d.data()).filter((d) => d.seasonId === config.id);
+    const allExcs = excSnap.docs.map((d) => d.data()).filter((d) => d.seasonId === config.id);
+    const allRecs = recSnap.docs.map((d) => d.data()).filter((d) => d.seasonId === config.id);
+    const snap = computeSnapshot(config, allParts, allAtts, allExcs, allRecs);
+    const docId = snapshotDocId(config.id);
+    await db.collection("dongbaek_snapshots").doc(docId).set(snap, { merge: true });
+    if (body.format === "csv") {
+      const csv = snapshotToCsv(snap);
+      return res.json({ ok: true, csv: csv.map((r) => r.join(",")).join("\n") });
+    }
+    return res.json({ ok: true, snapshot: publicSnapshot(snap) });
+  }
+
+  if (action === "get-snapshot") {
+    const snapDoc = await db.collection("dongbaek_snapshots").doc(snapshotDocId(config.id)).get();
+    if (!snapDoc.exists) return res.json({ ok: false, error: "스냅샷이 없습니다." });
+    return res.json({ ok: true, snapshot: publicSnapshot(snapDoc.data()) });
   }
 
   // ─── PIN 관리 ───
