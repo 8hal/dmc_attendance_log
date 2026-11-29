@@ -111,6 +111,7 @@ if (pinScreen) {
   if (pinScreen === "setup") document.querySelector("#checkin-pin2").value = "1357";
 }
 paintCheckIn();
+if (remembered && !pinScreen) loadSaved(remembered.nickname).catch(() => paintCheckIn());
 document.querySelector("#checkin-name").addEventListener("change", () => {
   const nickname = currentNickname();
   savedSummary = null;

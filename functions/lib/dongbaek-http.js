@@ -84,19 +84,6 @@ async function handleDongbaekRequest(req, res) {
     return res.json({ ok: true });
   }
 
-  const date = action === "check-in" ? serverToday : requested;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return res.status(400).json({ ok: false, error: "nickname and date are required" });
-  }
-  const attendance = await db.collection("dongbaek_attendance")
-    .where("nickname", "==", nickname)
-    .get();
-  const records = attendance.docs.map((doc) => doc.data()).filter((row) => row.seasonId === config.id);
-
-  if (action === "summary") {
-    return res.json(publicSummary(summarizeCheckIn(config, date, records), pin, now));
-  }
-
   if (action === "set-pin") {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
     if (pin) return res.status(409).json({ ok: false, error: "이미 PIN이 있습니다." });
@@ -112,6 +99,19 @@ async function handleDongbaekRequest(req, res) {
     const { ok, error, ...stored } = secret;
     await pinRef.set(stored);
     return res.json({ ok: true, needsSetup: false, rememberToken });
+  }
+
+  const date = action === "check-in" ? serverToday : requested;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({ ok: false, error: "nickname and date are required" });
+  }
+  const attendance = await db.collection("dongbaek_attendance")
+    .where("nickname", "==", nickname)
+    .get();
+  const records = attendance.docs.map((doc) => doc.data()).filter((row) => row.seasonId === config.id);
+
+  if (action === "summary") {
+    return res.json(publicSummary(summarizeCheckIn(config, date, records), pin, now));
   }
 
   if (action === "check-in") {
