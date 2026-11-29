@@ -7,6 +7,7 @@ async function loadDongbaek() {
   const pinMod = await import("./dongbaek/pin.js");
   const participantMod = await import("./dongbaek/participant.js");
   const exceptionMod = await import("./dongbaek/exception.js");
+  const slotMod = await import("./dongbaek/slot.js");
   return {
     config: configMod.DONGBAEK_SEASON,
     kstDateKey: seasonMod.kstDateKey,
@@ -14,6 +15,7 @@ async function loadDongbaek() {
     ...pinMod,
     ...participantMod,
     ...exceptionMod,
+    ...slotMod,
   };
 }
 
@@ -175,6 +177,65 @@ async function handleDongbaekRequest(req, res) {
       return body.adminPw ? adminException(data) : publicException(data);
     });
     return res.json({ ok: true, exceptions: list });
+  }
+
+  // ─── 훈련표 (슬롯) ───
+  const slots = db.collection("dongbaek_slots");
+
+  if (action === "list-slots") {
+    const dates = (req.query.dates || "").split(",").filter(Boolean);
+    let query = slots.where("seasonId", "==", config.id);
+    if (dates.length > 0) query = query.where("date", "in", dates.slice(0, 30));
+    const snapshot = await query.get();
+    const list = {};
+    for (const doc of snapshot.docs) {
+      list[doc.data().date] = publicSlot(doc.data());
+    }
+    return res.json({ ok: true, slots: list });
+  }
+
+  if (action === "update-slot") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const auth = adminAuth(body.adminPw);
+    if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+    if (!body.date || !/^\d{4}-\d{2}-\d{2}$/.test(body.date)) {
+      return res.status(400).json({ ok: false, error: "date (YYYY-MM-DD) required" });
+    }
+    const record = buildSlotRecord(config.id, {
+      date: body.date,
+      isRestDay: body.isRestDay || false,
+      title: body.title || "",
+      content: body.content || "",
+    });
+    const docId = slotDocId(config.id, body.date);
+    await slots.doc(docId).set(record, { merge: true });
+    return res.json({ ok: true, slot: publicSlot(record) });
+  }
+
+  if (action === "bulk-slots") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const auth = adminAuth(body.adminPw);
+    if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+    const entries = body.slots || [];
+    if (!Array.isArray(entries) || entries.length === 0) {
+      return res.status(400).json({ ok: false, error: "slots array required" });
+    }
+    const batch = db.batch();
+    const results = [];
+    for (const entry of entries) {
+      if (!entry.date || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) continue;
+      const record = buildSlotRecord(config.id, {
+        date: entry.date,
+        isRestDay: entry.isRestDay || false,
+        title: entry.title || "",
+        content: entry.content || "",
+      });
+      const docId = slotDocId(config.id, entry.date);
+      batch.set(slots.doc(docId), record, { merge: true });
+      results.push(publicSlot(record));
+    }
+    await batch.commit();
+    return res.json({ ok: true, count: results.length, slots: results });
   }
 
   // ─── PIN 관리 ───

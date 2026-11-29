@@ -65,6 +65,7 @@
       <button class="active" data-tab="dashboard">대시보드</button>
       <button data-tab="participants">참가자</button>
       <button data-tab="attendance">출석</button>
+      <button data-tab="slots">훈련표</button>
       <button data-tab="exceptions">예외</button>
     </nav>
 
@@ -111,6 +112,29 @@
             <button onclick="searchDate()">조회</button>
           </div>
           <div id="dateResult"><p style="color:#999;font-size:.85rem">날짜를 선택하고 조회하세요.</p></div>
+        </div>
+      </section>
+
+      <!-- ─── 훈련표 ─── -->
+      <section class="panel" id="panel-slots">
+        <div class="card">
+          <h2>휴무일 설정</h2>
+          <p style="font-size:.85rem;color:#666">날짜를 선택하고 휴무로 표시하거나 제목을 바꿀 수 있습니다.</p>
+          <div class="toolbar">
+            <input type="date" id="slotDate">
+            <label style="font-size:.85rem"><input type="checkbox" id="slotRestDay"> 휴무</label>
+            <input id="slotTitle" placeholder="제목 (선택)" style="width:120px;padding:6px;border:1px solid #ccc;border-radius:6px">
+            <button onclick="updateSlot()">저장</button>
+          </div>
+          <div id="slotResult" style="margin-top:6px;font-size:.85rem;color:#666"></div>
+        </div>
+        <div class="card">
+          <h2>주차별 훈련일</h2>
+          <div style="display:flex;gap:6px;margin-bottom:8px">
+            <input type="week" id="slotWeek" style="padding:6px;border:1px solid #ccc;border-radius:6px">
+            <button onclick="loadWeekSlots()">조회</button>
+          </div>
+          <div id="weekSlotsResult"><p class="note">조회할 주차를 선택하세요.</p></div>
         </div>
       </section>
 
@@ -302,6 +326,46 @@
         <td>${reason}</td>
       </tr>`;
     }).join("");
+  };
+
+  // ─── 훈련표 ───
+  window.updateSlot = async function() {
+    const date = document.getElementById("slotDate").value;
+    if (!date) { document.getElementById("slotResult").textContent = "날짜를 선택해 주세요."; return; }
+    const isRestDay = document.getElementById("slotRestDay").checked;
+    const title = document.getElementById("slotTitle").value.trim();
+    const data = await api("update-slot", { date, isRestDay, title });
+    if (data.ok) document.getElementById("slotResult").textContent = `${date} 저장됨` + (title ? ` (${title})` : "");
+    else document.getElementById("slotResult").textContent = "오류: " + (data.error || "");
+  };
+
+  window.loadWeekSlots = async function() {
+    const weekVal = document.getElementById("slotWeek").value;
+    if (!weekVal) return;
+    // Convert HTML week "2026-W51" to dates
+    const [year, weekNum] = weekVal.split("-W").map(Number);
+    const jan4 = new Date(year, 0, 4);
+    const dayOffset = (weekNum - 1) * 7 + (1 - jan4.getDay()); // Monday
+    const monday = new Date(year, 0, 4 + dayOffset);
+    const dates = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      dates.push(d.toISOString().slice(0, 10));
+    }
+    const res = await fetch(`${API}?action=list-slots&dates=${dates.join(",")}`);
+    const data = await res.json();
+    const slotMap = data.ok ? data.slots : {};
+    document.getElementById("weekSlotsResult").innerHTML = 
+      '<table><thead><tr><th>날짜</th><th>요일</th><th>상태</th><th>제목</th></tr></thead><tbody>' +
+      dates.map(d => {
+        const wd = ["일","월","화","수","목","금","토"][new Date(d).getDay()];
+        const s = slotMap[d];
+        const status = s ? (s.isRestDay ? "<span class='badge inactive'>휴무</span>" : "<span class='badge ok'>훈련</span>") : "<span class='badge ok'>훈련</span>";
+        const title = s ? (s.title || "") : "";
+        return `<tr><td>${d}</td><td>${wd}</td><td>${status}</td><td>${title}</td></tr>`;
+      }).join("") +
+      '</tbody></table>';
   };
 
   // ─── 탭 ───
