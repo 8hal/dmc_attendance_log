@@ -13,7 +13,7 @@
 | [03-nice-to-have-features.md](03-nice-to-have-features.md) | 있으면 좋은 기능. 없어도 시즌은 열 수 있음 |
 | [04-new-feature-proposals.md](04-new-feature-proposals.md) | 새 제안과 우선순위. JTBD, 카노, MoSCoW를 같이 씀 |
 | [05-PRD.md](05-PRD.md) | 제품 요구사항. 목표, 아닌 것, 사람, 데이터, 권한, 시상, 일정, 위험, 열린 질문 |
-| [06-watch-integration.md](06-watch-integration.md) | 워치 연동. 출석과 분리. 가민은 주간 거리, COROS는 파트너 신청, FIT가 공통 대안 |
+| [06-watch-integration.md](06-watch-integration.md) | 워치 연동. 출석과 분리. 가민 Starter 승인됨, 주간 거리는 다음 단계. COROS는 파트너 신청, FIT가 공통 대안 |
 
 ## 정해진 것
 
