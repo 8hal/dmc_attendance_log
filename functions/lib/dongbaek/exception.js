@@ -9,6 +9,7 @@ import { deriveSeason, kstDateKey } from "./season.js";
 export const EXCEPTION_KINDS = ["부상", "질병", "휴가", "경조사", "일정", "기타"];
 export const EXCEPTION_MAX_SPAN = 14;
 export const EXCEPTION_MAX_REASON = 200;
+export const EXCEPTION_LOOKBACK = 7;
 
 export function exceptionDocId(seasonId, nickname, date) {
   const name = normalizeNickname(nickname);
@@ -41,15 +42,20 @@ export function validateExceptionRequest(config, { nickname, kind, dates, reason
   const sorted = [...new Set(dates)].filter((d) => iso.test(d)).sort();
   if (sorted.length === 0) return { ok: false, error: "유효한 날짜가 없습니다." };
 
-  // 모든 날짜가 오늘 이전인지 (7일 전까지만 허용. 오늘(-6) 포함 7일)
-  const minDate = calendarDays(sorted[0], today);
-  if (minDate < -6) {
-    return { ok: false, error: "예외는 오늘부터 7일 전까지만 신청할 수 있습니다." };
-  }
-
   // 최대 14일 범위
   const span = calendarDays(sorted[0], sorted[sorted.length - 1]);
   if (span > EXCEPTION_MAX_SPAN) return { ok: false, error: `예외 기간은 최대 ${EXCEPTION_MAX_SPAN}일입니다.` };
+
+  // 모든 날짜가 오늘 이전 (미래 날짜 불가)
+  if (sorted.some((d) => d > today)) {
+    return { ok: false, error: "예외 날짜는 오늘 이후로 할 수 없습니다." };
+  }
+
+  // 7일 전까지만 허용 (오늘 포함)
+  const oldest = calendarDays(sorted[0], today);
+  if (oldest > EXCEPTION_LOOKBACK - 1) {
+    return { ok: false, error: `예외는 오늘부터 ${EXCEPTION_LOOKBACK}일 전까지만 신청할 수 있습니다.` };
+  }
 
   // 사유 길이
   const rsn = String(reason || "").trim();
