@@ -27,6 +27,7 @@ const {
   shouldBackfillMemberTeam,
 } = require("./lib/member-team");
 const { handleChunbaekRequest } = require("./lib/chunbaek-handlers");
+const { handleDongbaekRequest } = require("./lib/dongbaek-http");
 const {
   resolveDefaultMeeting,
   assertSelfDeleteAllowed,
@@ -5010,6 +5011,22 @@ exports.scrapeProxy = onRequest(
 /**
  * Chunbaek API — 춘백 시즌3 100일 출석
  */
+exports.dongbaek = onRequest(
+  { cors: true, timeoutSeconds: 60, memory: "256MiB", region: "asia-northeast3" },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "*");
+    res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.set("Access-Control-Allow-Headers", "Content-Type");
+    if (req.method === "OPTIONS") return res.status(204).send("");
+    try {
+      return await handleDongbaekRequest(req, res);
+    } catch (e) {
+      console.error("[dongbaek]", e);
+      return res.status(500).json({ ok: false, error: e.message || "server error" });
+    }
+  }
+);
+
 exports.chunbaek = onRequest(
   { cors: true, timeoutSeconds: 120, memory: "256MiB", region: "asia-northeast3" },
   async (req, res) => {

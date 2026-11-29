@@ -73,6 +73,7 @@ describe("dongbaek season", async () => {
     const race = season.buildHomeModel(DONGBAEK_SEASON, "2027-03-21");
     assert.equal(race.phase, "race");
     assert.equal(race.statusLine, "D-day");
+    assert.equal(season.formatStatus(race), "D-day");
     assert.equal(race.currentWeek, null);
 
     const after = season.buildHomeModel(DONGBAEK_SEASON, "2027-03-22");

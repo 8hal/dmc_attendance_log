@@ -68,5 +68,15 @@ service cloud.firestore {
       allow read: if false;
       allow write: if false;
     }
+
+    match /dongbaek_attendance/{docId} {
+      allow read: if false;
+      allow write: if false;
+    }
+
+    match /dongbaek_pins/{docId} {
+      allow read: if false;
+      allow write: if false;
+    }
   }
 }

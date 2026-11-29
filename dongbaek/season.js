@@ -116,6 +116,11 @@ function weekContaining(weeks, todayKey) {
   return weeks.find((week) => todayKey >= week.start && todayKey <= week.end) || null;
 }
 
+export function formatStatus(model) {
+  if (model.statusLine === model.ddayLabel) return model.statusLine;
+  return `${model.statusLine} · ${model.ddayLabel}`;
+}
+
 export function buildHomeModel(config, todayKey) {
   const derived = deriveSeason(config);
   const weeks = derived.weeks.map((week) => ({

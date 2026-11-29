@@ -24,6 +24,22 @@
         <h2></h2>
         <p></p>
       </section>
+      <section class="checkin" id="checkin">
+        <h2>오늘 출석</h2>
+        <p id="checkin-status"></p>
+        <label class="checkin-label">닉네임
+          <input id="checkin-name" maxlength="40" autocomplete="nickname">
+        </label>
+        <label class="checkin-label" id="checkin-pin-label">PIN
+          <input id="checkin-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-describedby="checkin-status">
+        </label>
+        <label class="checkin-label" id="checkin-pin2-label">PIN 확인
+          <input id="checkin-pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        </label>
+        <label class="checkin-remember"><input id="checkin-remember" type="checkbox"> 이 기기에 기억</label>
+        <button type="button" id="checkin-button">출석하기</button>
+        <p id="checkin-score"></p>
+      </section>
       <details class="fold" open>
         <summary>전체 주차</summary>
         <ol id="weeks"></ol>
