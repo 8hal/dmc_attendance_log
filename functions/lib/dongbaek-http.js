@@ -6,12 +6,14 @@ async function loadDongbaek() {
   const checkinMod = await import("./dongbaek/checkin.js");
   const pinMod = await import("./dongbaek/pin.js");
   const participantMod = await import("./dongbaek/participant.js");
+  const exceptionMod = await import("./dongbaek/exception.js");
   return {
     config: configMod.DONGBAEK_SEASON,
     kstDateKey: seasonMod.kstDateKey,
     ...checkinMod,
     ...pinMod,
     ...participantMod,
+    ...exceptionMod,
   };
 }
 
@@ -135,6 +137,44 @@ async function handleDongbaekRequest(req, res) {
     }
     const data = snap.data();
     return res.json({ ok: true, registered: true, participant: publicParticipant(data) });
+  }
+
+  // ─── 예외 관리 ───
+  const exceptions = db.collection("dongbaek_exceptions");
+
+  if (action === "submit-exception") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const validation = validateExceptionRequest(config, {
+      nickname: body.nickname,
+      kind: body.kind,
+      dates: body.dates,
+      reason: body.reason,
+      todayKey: serverToday,
+    });
+    if (!validation.ok) return res.status(400).json({ ok: false, error: validation.error });
+    const { nickname: vNick, kind: vKind, dates: vDates, reason: vReason } = validation;
+    const record = buildExceptionRecord(config, { nickname: vNick, kind: vKind, dates: vDates, reason: vReason });
+    // 각 날짜별 문서 저장 (중복 방지용 merge)
+    const batch = db.batch();
+    for (const date of vDates) {
+      const docId = exceptionDocId(config.id, vNick, date);
+      batch.set(exceptions.doc(docId), record, { merge: true });
+    }
+    await batch.commit();
+    return res.json({ ok: true, exception: publicException(record), dateCount: vDates.length });
+  }
+
+  if (action === "list-exceptions") {
+    const nickname = normalizeNickname(body.nickname || req.query.nickname || "");
+    let query = exceptions.where("seasonId", "==", config.id);
+    if (nickname) query = query.where("nickname", "==", nickname);
+    const snapshot = await query.get();
+    const list = snapshot.docs.map((doc) => {
+      const data = doc.data();
+      data.id = doc.id;
+      return body.adminPw ? adminException(data) : publicException(data);
+    });
+    return res.json({ ok: true, exceptions: list });
   }
 
   // ─── PIN 관리 ───
