@@ -1,5 +1,6 @@
 /* 레이아웃만. 색은 theme.css 변수를 쓴다. */
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0;
   font-family: "Noto Sans KR", system-ui, sans-serif;
@@ -56,6 +57,7 @@ li span { color: var(--muted); font-weight: 500; }
   color: var(--text);
   background: var(--surface);
 }
+.checkin-remember { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; }
 #checkin-button {
   margin-top: 12px;
   width: 100%;

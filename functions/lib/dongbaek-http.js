@@ -4,10 +4,12 @@ async function loadDongbaek() {
   const configMod = await import("./dongbaek/season-config.js");
   const seasonMod = await import("./dongbaek/season.js");
   const checkinMod = await import("./dongbaek/checkin.js");
+  const pinMod = await import("./dongbaek/pin.js");
   return {
     config: configMod.DONGBAEK_SEASON,
     kstDateKey: seasonMod.kstDateKey,
     ...checkinMod,
+    ...pinMod,
   };
 }
 
@@ -23,6 +25,28 @@ function readBody(req) {
   return body;
 }
 
+function adminAuth(adminPw) {
+  if (!adminPw) return { ok: false, status: 401, error: "운영진 비밀번호가 필요합니다." };
+  const ownerPw = process.env.DMC_OWNER_PW;
+  const expected = process.env.DMC_ADMIN_PW || "dmc2008";
+  if (ownerPw && adminPw === ownerPw) return { ok: true, role: "owner" };
+  if (adminPw === expected) return { ok: true, role: "operator" };
+  return { ok: false, status: 401, error: "운영진 비밀번호가 맞지 않습니다." };
+}
+
+function pinDocId(seasonId, nickname) {
+  return `${seasonId}_${encodeURIComponent(nickname)}`;
+}
+
+function publicSummary(summary, pin, now) {
+  return {
+    ok: true,
+    ...summary,
+    needsSetup: !pin,
+    locked: Boolean(pin && pin.lockedUntil && now < pin.lockedUntil),
+  };
+}
+
 async function handleDongbaekRequest(req, res) {
   const {
     config,
@@ -31,30 +55,91 @@ async function handleDongbaekRequest(req, res) {
     summarizeCheckIn,
     buildAttendanceRecord,
     checkInDateError,
+    confirmPinError,
+    createPinSecret,
+    verifyPin,
+    newRememberToken,
+    hashRememberToken,
+    rememberMatches,
   } = await loadDongbaek();
   const action = String(req.query.action || "");
   const body = readBody(req);
   const nickname = normalizeNickname(body.nickname || req.query.nickname);
   const requested = String(body.date || req.query.date || "");
   const serverToday = kstDateKey();
+  const now = Date.now();
+  if (!nickname) return res.status(400).json({ ok: false, error: "닉네임을 입력해 주세요." });
+
+  const db = getFirestore();
+  const pins = db.collection("dongbaek_pins");
+  const pinRef = pins.doc(pinDocId(config.id, nickname));
+  const pinSnap = await pinRef.get();
+  const pin = pinSnap.exists ? pinSnap.data() : null;
+
+  if (action === "reset-pin") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const auth = adminAuth(body.adminPw);
+    if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+    await pinRef.delete();
+    return res.json({ ok: true });
+  }
+
   const date = action === "check-in" ? serverToday : requested;
-  if (!nickname || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return res.status(400).json({ ok: false, error: "nickname and date are required" });
   }
-  if (action === "check-in") {
-    const dateError = checkInDateError(requested || serverToday, serverToday);
-    if (dateError) return res.status(400).json({ ok: false, error: dateError });
-    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
-  }
-  const db = getFirestore();
-  const snap = await db.collection("dongbaek_attendance")
+  const attendance = await db.collection("dongbaek_attendance")
     .where("nickname", "==", nickname)
     .get();
-  const records = snap.docs.map((doc) => doc.data()).filter((row) => row.seasonId === config.id);
+  const records = attendance.docs.map((doc) => doc.data()).filter((row) => row.seasonId === config.id);
+
   if (action === "summary") {
-    return res.json({ ok: true, ...summarizeCheckIn(config, date, records) });
+    return res.json(publicSummary(summarizeCheckIn(config, date, records), pin, now));
   }
+
+  if (action === "set-pin") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    if (pin) return res.status(409).json({ ok: false, error: "이미 PIN이 있습니다." });
+    const confirmError = confirmPinError(body.pin, body.pinConfirm);
+    if (confirmError) return res.status(400).json({ ok: false, error: confirmError });
+    const secret = createPinSecret(body.pin);
+    if (!secret.ok) return res.status(400).json({ ok: false, error: secret.error });
+    let rememberToken = "";
+    if (body.remember === true) {
+      rememberToken = newRememberToken();
+      secret.rememberHash = hashRememberToken(rememberToken);
+    }
+    const { ok, error, ...stored } = secret;
+    await pinRef.set(stored);
+    return res.json({ ok: true, needsSetup: false, rememberToken });
+  }
+
   if (action === "check-in") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const dateError = checkInDateError(requested || serverToday, serverToday);
+    if (dateError) return res.status(400).json({ ok: false, error: dateError });
+    if (!pin) {
+      return res.status(400).json({ ok: false, error: "처음 출석입니다. PIN을 두 번 입력해 주세요.", needsSetup: true });
+    }
+    let nextPin = pin;
+    let issuedToken = "";
+    if (body.rememberToken) {
+      if (!rememberMatches(pin, body.rememberToken)) {
+        return res.status(401).json({ ok: false, error: "이 기기의 기억이 맞지 않습니다. PIN을 다시 입력해 주세요." });
+      }
+    } else {
+      const verdict = verifyPin(pin, body.pin, now);
+      nextPin = verdict.record;
+      if (!verdict.ok) {
+        await pinRef.set(nextPin);
+        return res.status(401).json({ ok: false, error: verdict.error, locked: Boolean(nextPin.lockedUntil && now < nextPin.lockedUntil) });
+      }
+      if (body.remember === true && !nextPin.rememberHash) {
+        issuedToken = newRememberToken();
+        nextPin = { ...nextPin, rememberHash: hashRememberToken(issuedToken) };
+      }
+      await pinRef.set(nextPin);
+    }
     let record;
     try {
       record = buildAttendanceRecord(config, nickname, serverToday);
@@ -64,8 +149,11 @@ async function handleDongbaekRequest(req, res) {
     const id = `${config.id}_${encodeURIComponent(nickname)}_${serverToday}`;
     await db.collection("dongbaek_attendance").doc(id).set(record, { merge: true });
     const next = records.filter((row) => row.date !== serverToday).concat([record]);
-    return res.json({ ok: true, ...summarizeCheckIn(config, serverToday, next) });
+    const payload = publicSummary(summarizeCheckIn(config, serverToday, next), nextPin, now);
+    if (issuedToken) payload.rememberToken = issuedToken;
+    return res.json(payload);
   }
+
   return res.status(400).json({ ok: false, error: "unknown action" });
 }
 

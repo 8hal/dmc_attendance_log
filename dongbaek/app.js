@@ -29,12 +29,41 @@ if (model.phase === "race") {
 
 const realToday = kstDateKey();
 const preview = todayKey !== realToday;
+const pinScreen = params.get("pinScreen") || "";
+const DEVICE_KEY = "dongbaek-device";
 let ticket = 0;
 let savedSummary = null;
 let savedFor = "";
+let needsSetup = pinScreen === "setup";
+let useRemembered = false;
 
 function currentNickname() {
   return normalizeNickname(document.querySelector("#checkin-name").value);
+}
+
+function readDevice() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(DEVICE_KEY) || "null");
+    if (!parsed || !parsed.nickname || !parsed.token) return null;
+    return { nickname: parsed.nickname, token: parsed.token };
+  } catch (_) {
+    return null;
+  }
+}
+
+function writeDevice(value) {
+  if (!value) localStorage.removeItem(DEVICE_KEY);
+  else localStorage.setItem(DEVICE_KEY, JSON.stringify({ nickname: value.nickname, token: value.token }));
+}
+
+function showPinFields() {
+  const remembered = useRemembered && !needsSetup && pinScreen !== "setup" && pinScreen !== "enter" && pinScreen !== "wrong";
+  document.querySelector("#checkin-pin-label").hidden = remembered;
+  document.querySelector("#checkin-pin2-label").hidden = !needsSetup && pinScreen !== "setup";
+  document.querySelector("#checkin-remember").parentElement.hidden = remembered;
+  document.querySelector("#checkin-button").textContent = needsSetup || pinScreen === "setup"
+    ? "PIN 설정하고 출석하기"
+    : "출석하기";
 }
 
 function paintCheckIn(note) {
@@ -44,9 +73,13 @@ function paintCheckIn(note) {
   const status = document.querySelector("#checkin-status");
   const button = document.querySelector("#checkin-button");
   if (note) status.textContent = note;
+  else if (pinScreen === "wrong") status.textContent = "PIN이 맞지 않습니다.";
+  else if (pinScreen === "setup" || needsSetup) status.textContent = "처음 출석입니다. PIN을 두 번 입력해 주세요.";
   else if (preview) status.textContent = "미리보기는 저장하지 않습니다.";
-  else status.textContent = summary.reason || "오늘 훈련을 남길 수 있습니다.";
+  else if (useRemembered) status.textContent = "이 기기에 기억된 출석입니다.";
+  else status.textContent = summary.reason || "PIN을 입력해 출석해 주세요.";
   button.disabled = preview || !summary.canCheckIn;
+  showPinFields();
   const goal = summary.weekGoal == null ? "집계 없음" : `${summary.weekScore} / ${summary.weekGoal}점`;
   document.querySelector("#checkin-score").textContent = `이번 주 ${goal} · 시즌 출석 ${summary.seasonDays}일`;
 }
@@ -54,21 +87,37 @@ function paintCheckIn(note) {
 async function loadSaved(nickname) {
   const mine = ++ticket;
   const response = await fetch(`/api/dongbaek?action=summary&nickname=${encodeURIComponent(nickname)}&date=${todayKey}`);
-  if (mine !== ticket) return;
-  if (!response.ok) return;
+  if (mine !== ticket || !response.ok) return;
   const data = await response.json();
   if (mine !== ticket || !data.ok) return;
   savedFor = nickname;
   savedSummary = data;
+  needsSetup = data.needsSetup === true;
+  const device = readDevice();
+  useRemembered = Boolean(device && device.nickname === nickname && device.token && !needsSetup);
   paintCheckIn();
 }
 
+const remembered = readDevice();
+if (remembered && !pinScreen) {
+  document.querySelector("#checkin-name").value = remembered.nickname;
+  useRemembered = true;
+}
+if (pinScreen === "setup") needsSetup = true;
+if (pinScreen === "enter" || pinScreen === "wrong") needsSetup = false;
+if (pinScreen) {
+  document.querySelector("#checkin-name").value = "러너";
+  document.querySelector("#checkin-pin").value = pinScreen === "wrong" ? "0000" : "1357";
+  if (pinScreen === "setup") document.querySelector("#checkin-pin2").value = "1357";
+}
 paintCheckIn();
 document.querySelector("#checkin-name").addEventListener("change", () => {
   const nickname = currentNickname();
   savedSummary = null;
   savedFor = "";
-  if (nickname) loadSaved(nickname).catch(() => paintCheckIn());
+  needsSetup = false;
+  useRemembered = false;
+  if (nickname && !pinScreen) loadSaved(nickname).catch(() => paintCheckIn());
   else paintCheckIn();
 });
 document.querySelector("#checkin-button").addEventListener("click", async () => {
@@ -77,26 +126,60 @@ document.querySelector("#checkin-button").addEventListener("click", async () => 
     paintCheckIn("닉네임을 입력해 주세요.");
     return;
   }
-  if (preview) return;
+  if (preview || pinScreen) return;
   const mine = ++ticket;
-  document.querySelector("#checkin-button").disabled = true;
+  const button = document.querySelector("#checkin-button");
+  button.disabled = true;
+  const pin = document.querySelector("#checkin-pin").value;
+  const pinConfirm = document.querySelector("#checkin-pin2").value;
+  const remember = document.querySelector("#checkin-remember").checked;
+  const device = readDevice();
   paintCheckIn("저장하는 중…");
-  document.querySelector("#checkin-button").disabled = true;
+  button.disabled = true;
   try {
+    if (needsSetup) {
+      const setup = await fetch("/api/dongbaek?action=set-pin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nickname, pin, pinConfirm, remember }),
+      });
+      const setupData = await setup.json();
+      if (mine !== ticket) return;
+      if (!setup.ok || !setupData.ok) {
+        paintCheckIn(setupData.error || "PIN을 저장하지 못했습니다.");
+        return;
+      }
+      needsSetup = false;
+      if (setupData.rememberToken) writeDevice({ nickname, token: setupData.rememberToken });
+    }
+    const token = readDevice();
+    const payload = { nickname };
+    if (!needsSetup && token && token.nickname === nickname && token.token && useRemembered) payload.rememberToken = token.token;
+    else payload.pin = pin;
+    if (remember) payload.remember = true;
     const response = await fetch("/api/dongbaek?action=check-in", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nickname }),
+      body: JSON.stringify(payload),
     });
     const data = await response.json();
     if (mine !== ticket) return;
     if (!response.ok || !data.ok) {
+      if (data.needsSetup) needsSetup = true;
+      if (payload.rememberToken) {
+        writeDevice(null);
+        useRemembered = false;
+      }
       paintCheckIn(data.error || "저장하지 못했습니다.");
       return;
     }
+    if (data.rememberToken) writeDevice({ nickname, token: data.rememberToken });
     savedFor = nickname;
     savedSummary = data;
+    useRemembered = Boolean(readDevice());
     paintCheckIn();
+    document.querySelector("#checkin-pin").value = "";
+    document.querySelector("#checkin-pin2").value = "";
   } catch (_) {
     if (mine !== ticket) return;
     paintCheckIn("저장하지 못했습니다.");
