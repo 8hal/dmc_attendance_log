@@ -130,15 +130,19 @@ export function buildHomeModel(config, todayKey) {
   const ddayLabel = untilRace > 0 ? `D-${untilRace}` : untilRace === 0 ? "D-day" : `D+${-untilRace}`;
   const inTraining = derived.trainingDates.indexOf(todayKey);
   let statusLine = "대회 이후";
+  let phase = "after";
   let currentWeek = null;
   if (todayKey < config.day1) {
     statusLine = "0주차 준비 기간";
+    phase = "prep";
     currentWeek = weeks[0];
   } else if (todayKey === config.raceDate) {
     statusLine = "D-day";
+    phase = "race";
   } else if (inTraining >= 0) {
     currentWeek = weekContaining(weeks, todayKey);
     statusLine = `${currentWeek.number}주차 · ${derived.trainingDates.length}일 중 ${inTraining + 1}일째`;
+    phase = "training";
   }
   return {
     name: config.name,
@@ -153,6 +157,7 @@ export function buildHomeModel(config, todayKey) {
     week0: derived.week0,
     weeks,
     currentWeek,
+    phase,
     statusLine,
     ddayLabel,
     dday: { date: config.raceDate, kind: "dday" },

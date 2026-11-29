@@ -17,13 +17,16 @@ day1Note.textContent = model.day1IsPlaceholder
 
 const card = document.querySelector("#current-week");
 const current = model.currentWeek;
-if (current) {
+if (model.phase === "race") {
+  card.querySelector("h2").textContent = "D-day";
+  card.querySelector("p").textContent = `${formatKoreanDate(model.raceDate)} · 훈련 없음`;
+} else if (model.phase === "after") {
+  card.querySelector("h2").textContent = "대회 이후";
+  card.querySelector("p").textContent = `대회는 ${formatKoreanDate(model.raceDate)}이었습니다. 기록 마감은 ${model.recordDeadline} ${model.recordDeadlineTime}입니다.`;
+} else {
   const goal = current.counted ? `목표 ${current.goal}점` : "집계 제외";
   card.querySelector("h2").textContent = `${current.number}주차`;
   card.querySelector("p").textContent = `${formatKoreanDate(current.start)} – ${formatKoreanDate(current.end)} · ${goal}`;
-} else {
-  card.querySelector("h2").textContent = "D-day";
-  card.querySelector("p").textContent = `${formatKoreanDate(model.raceDate)} · 훈련 없음`;
 }
 
 const themes = document.querySelector("#themes");

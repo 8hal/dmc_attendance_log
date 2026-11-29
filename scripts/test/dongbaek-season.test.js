@@ -69,6 +69,19 @@ describe("dongbaek season", async () => {
     assert.equal(running.showWeek0, false);
   });
 
+  it("calls only race day D-day, and the next day after the race", () => {
+    const race = season.buildHomeModel(DONGBAEK_SEASON, "2027-03-21");
+    assert.equal(race.phase, "race");
+    assert.equal(race.statusLine, "D-day");
+    assert.equal(race.currentWeek, null);
+
+    const after = season.buildHomeModel(DONGBAEK_SEASON, "2027-03-22");
+    assert.equal(after.phase, "after");
+    assert.equal(after.statusLine, "대회 이후");
+    assert.equal(after.ddayLabel, "D+1");
+    assert.equal(after.phase === "race", false);
+  });
+
   it("lowers a short week goal to the number of training days", () => {
     const model = season.buildHomeModel(DONGBAEK_SEASON, "2026-12-01");
     const last = model.weeks.at(-1);
