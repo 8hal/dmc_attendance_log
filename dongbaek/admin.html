@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>동백 운영</title>
+  <link rel="stylesheet" href="app.css">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; background: #f5f5f5; }
+    h1 { font-size: 1.2rem; margin: 0 0 8px; }
+    .card { background: #fff; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th, td { padding: 6px 8px; border-bottom: 1px solid #ddd; text-align: left; }
+    th { background: #f0f0f0; font-weight: 600; }
+    .active { color: #2563eb; font-weight: 600; }
+    .inactive { color: #999; }
+    .badge { display: inline-block; background: #e8f0ff; border-radius: 12px; padding: 2px 10px; font-size: .8rem; color: #2563eb; }
+    input, select { padding: 6px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: .9rem; width: 100%; box-sizing: border-box; }
+    button { padding: 8px 16px; border: none; border-radius: 6px; background: #2563eb; color: #fff; font-size: .9rem; cursor: pointer; }
+    button.danger { background: #e53e3e; }
+    .form-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .form-row input { flex: 1; }
+    .form-row select { flex: 1; }
+    #status { padding: 8px; margin-bottom: 8px; border-radius: 6px; }
+    #status.error { background: #fee; color: #c33; }
+    #status.ok { background: #e8ffe8; color: #2563eb; }
+    #status.info { background: #e8f0ff; color: #2563eb; }
+    .inline-form { display: flex; gap: 6px; align-items: center; }
+    .inline-form input { flex: 1; }
+    .search-box { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 8px; }
+    .count { font-size: .85rem; color: #666; margin-bottom: 4px; }
+    details { margin-top: 16px; }
+    details summary { cursor: pointer; color: #2563eb; font-weight: 600; }
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; z-index: 100; }
+    .modal { background: #fff; border-radius: 12px; padding: 20px; max-width: 400px; width: 90%; }
+    .modal h3 { margin: 0 0 12px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+    .modal-actions button { min-width: 80px; }
+    .btn-secondary { background: #e0e0e0; color: #333; }
+  </style>
+</head>
+<body>
+  <h1>동백 운영</h1>
+  <div id="status"></div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>참가자 <span id="count" class="badge">0</span></strong>
+      <button onclick="showAddForm()">+ 추가</button>
+    </div>
+    <input class="search-box" type="search" id="search" placeholder="닉네임 검색…" oninput="renderTable()">
+    <div id="table-wrap"><table><thead><tr><th>닉네임</th><th>팀</th><th>합류일</th><th>상태</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+  </div>
+
+  <div id="add-modal" style="display:none" class="modal-overlay">
+    <div class="modal">
+      <h3 id="modal-title">참가자 추가</h3>
+      <div class="form-row">
+        <input id="add-nickname" placeholder="닉네임" list="member-list">
+        <datalist id="member-list"></datalist>
+      </div>
+      <div class="form-row">
+        <input id="add-joindate" type="date" placeholder="합류일">
+        <select id="add-team"><option value="">팀 없음</option><option value="T1">1팀</option><option value="T2">2팀</option><option value="T3">3팀</option><option value="T4">4팀</option><option value="T5">5팀</option><option value="S">S팀</option></select>
+      </div>
+      <div id="add-error" style="color:#c33; font-size:.85rem; margin-bottom:8px; display:none"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="hideAddForm()">취소</button>
+        <button onclick="addParticipant()" id="add-btn">추가</button>
+      </div>
+    </div>
+  </div>
+
+  <details>
+    <summary>일괄 추가</summary>
+    <div class="card">
+      <p style="font-size:.85rem; color:#666">닉네임을 줄바꿈으로 구분해서 붙여넣으세요. 합류일은 오늘, 팀은 지정하지 않습니다.</p>
+      <textarea id="bulk-names" rows="4" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box" placeholder="러너A&#10;러너B&#10;러너C"></textarea>
+      <button onclick="bulkAdd()" style="margin-top:6px">일괄 추가</button>
+    </div>
+  </details>
+
+  <script>
+    const API = "/api/dongbaek";
+    let participants = [];
+    let password = sessionStorage.getItem("dongbaek-admin-pw") || "";
+
+    function status(msg, type) {
+      const el = document.querySelector("#status");
+      el.textContent = msg;
+      el.className = type || "info";
+    }
+
+    async function api(action, body = {}) {
+      if (password) body.adminPw = password;
+      const res = await fetch(`${API}?action=${action}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!data.ok && res.status === 401 && action !== "list-participants") {
+        const pw = prompt("운영진 비밀번호를 입력해 주세요.");
+        if (pw) { password = pw; sessionStorage.setItem("dongbaek-admin-pw", pw); return api(action, body); }
+      }
+      if (!data.ok && res.status === 401) {
+        password = prompt("운영진 비밀번호를 입력해 주세요.") || "";
+        if (password) { sessionStorage.setItem("dongbaek-admin-pw", password); return api(action, body); }
+      }
+      return data;
+    }
+
+    async function load() {
+      const res = await fetch(`${API}?action=list-participants`);
+      const data = await res.json();
+      if (!data.ok) { status("불러오지 못했습니다.", "error"); return; }
+      participants = (data.participants || []).sort((a, b) => a.nickname.localeCompare(b.nickname));
+      renderTable();
+      // 회원 목록 불러오기 (datalist)
+      try {
+        const members = await fetch("/api/chunbaek?action=members-roster");
+        const mData = await members.json();
+        if (mData.ok && mData.members) {
+          document.querySelector("#member-list").innerHTML = mData.members.map(m => `<option value="${m.nickname}">`).join("");
+        }
+      } catch (_) {}
+    }
+
+    window.renderTable = function() {
+      const q = document.querySelector("#search").value.trim().toLowerCase();
+      const filtered = q ? participants.filter(p => p.nickname.toLowerCase().includes(q)) : participants;
+      const active = filtered.filter(p => p.active);
+      document.querySelector("#count").textContent = `${active.length} / ${participants.length}`;
+      document.querySelector("#tbody").innerHTML = filtered.map(p => {
+        const statusClass = p.active ? "active" : "inactive";
+        const label = p.active ? "참가" : "이탈";
+        const teamLabel = p.team ? p.team.replace("T", "").replace("S", "S") : "-";
+        return `<tr class="${statusClass}"><td>${esc(p.nickname)}</td><td>${teamLabel}</td><td>${p.joinDate}</td><td>${label}</td><td><button class="btn-secondary" style="padding:2px 8px;font-size:.8rem" onclick="confirmRemove('${esc(p.nickname)}')">제외</button></td></tr>`;
+      }).join("");
+    };
+
+    function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+    window.showAddForm = function() {
+      document.querySelector("#add-modal").style.display = "flex";
+      document.querySelector("#modal-title").textContent = "참가자 추가";
+      document.querySelector("#add-nickname").value = "";
+      document.querySelector("#add-joindate").value = new Date().toISOString().slice(0, 10);
+      document.querySelector("#add-team").value = "";
+      document.querySelector("#add-btn").textContent = "추가";
+      document.querySelector("#add-error").style.display = "none";
+    };
+
+    window.hideAddForm = function() {
+      document.querySelector("#add-modal").style.display = "none";
+    };
+
+    window.addParticipant = async function() {
+      const nickname = document.querySelector("#add-nickname").value.trim();
+      if (!nickname) { document.querySelector("#add-error").textContent = "닉네임을 입력해 주세요."; document.querySelector("#add-error").style.display = ""; return; }
+      document.querySelector("#add-btn").disabled = true;
+      const data = await api("add-participant", {
+        nickname,
+        joinDate: document.querySelector("#add-joindate").value || undefined,
+        team: document.querySelector("#add-team").value || undefined,
+      });
+      document.querySelector("#add-btn").disabled = false;
+      if (!data.ok) { document.querySelector("#add-error").textContent = data.error; document.querySelector("#add-error").style.display = ""; return; }
+      status(`${nickname} 님이 참가 목록에 추가됐습니다.`, "ok");
+      hideAddForm();
+      await load();
+    };
+
+    window.confirmRemove = function(nickname) {
+      document.querySelector("#add-modal").style.display = "flex";
+      document.querySelector("#modal-title").textContent = `${nickname} 님 제외`;
+      document.querySelector("#add-nickname").value = nickname;
+      document.querySelector("#add-nickname").disabled = true;
+      document.querySelector("#add-joindate").style.display = "none";
+      document.querySelector("#add-team").style.display = "none";
+      document.querySelector("#add-btn").textContent = "이탈 처리";
+      document.querySelector("#add-error").style.display = "none";
+      // Override addParticipant for this flow
+      window._removeTarget = nickname;
+    };
+
+    // bulk add
+    window.bulkAdd = async function() {
+      const text = document.querySelector("#bulk-names").value.trim();
+      if (!text) { status("닉네임을 입력해 주세요.", "error"); return; }
+      const names = text.split("\n").map(s => s.trim()).filter(Boolean);
+      const today = new Date().toISOString().slice(0, 10);
+      let added = 0, failed = 0;
+      for (const nickname of names) {
+        const data = await api("add-participant", { nickname, joinDate: today });
+        if (data.ok) added++; else failed++;
+      }
+      status(`${added}명 추가, ${failed}명 실패`, failed ? "error" : "ok");
+      document.querySelector("#bulk-names").value = "";
+      await load();
+    };
+
+    load();
+  </script>
+</body>
+</html>

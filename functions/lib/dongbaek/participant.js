@@ -1,0 +1,48 @@
+// 동백 참가 관리
+// 참가 문서는 seasonId, 닉네임, 합류일, 이탈일(선택), 팀을 가진다.
+// 출석률 분모와 주간 미달 주는 합류 다음 훈련일부터 이탈 전날까지다.
+
+import { normalizeNickname } from "./checkin.js";
+
+export function participantDocId(seasonId, nickname) {
+  const name = normalizeNickname(nickname);
+  if (!name) throw new Error("nickname required");
+  return `${seasonId}_${encodeURIComponent(name)}`;
+}
+
+export function buildParticipantRecord(config, { nickname, joinDate, team, leaveDate }) {
+  const name = normalizeNickname(nickname);
+  if (!name) throw new Error("nickname required");
+  if (!joinDate) throw new Error("joinDate required");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(joinDate)) throw new Error("joinDate must be YYYY-MM-DD");
+  if (leaveDate && !/^\d{4}-\d{2}-\d{2}$/.test(leaveDate)) throw new Error("leaveDate must be YYYY-MM-DD");
+  if (leaveDate && leaveDate < joinDate) throw new Error("leaveDate must be on or after joinDate");
+  const validTeams = ["T1", "T2", "T3", "T4", "T5", "S"];
+  if (team && !validTeams.includes(team)) throw new Error(`team must be one of ${validTeams.join(", ")}`);
+  return {
+    seasonId: config.id,
+    nickname: name,
+    joinDate,
+    team: team || null,
+    leaveDate: leaveDate || null,
+    joinedAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function isActiveParticipant(participant, referenceDate) {
+  if (!participant) return false;
+  if (participant.leaveDate && participant.leaveDate <= referenceDate) return false;
+  if (participant.joinDate > referenceDate) return false;
+  return true;
+}
+
+export function publicParticipant(record) {
+  return {
+    nickname: record.nickname,
+    team: record.team || null,
+    joinDate: record.joinDate,
+    leaveDate: record.leaveDate || null,
+    active: !record.leaveDate || record.leaveDate >= record.joinDate,
+  };
+}

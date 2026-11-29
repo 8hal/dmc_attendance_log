@@ -5,11 +5,13 @@ async function loadDongbaek() {
   const seasonMod = await import("./dongbaek/season.js");
   const checkinMod = await import("./dongbaek/checkin.js");
   const pinMod = await import("./dongbaek/pin.js");
+  const participantMod = await import("./dongbaek/participant.js");
   return {
     config: configMod.DONGBAEK_SEASON,
     kstDateKey: seasonMod.kstDateKey,
     ...checkinMod,
     ...pinMod,
+    ...participantMod,
   };
 }
 
@@ -75,6 +77,67 @@ async function handleDongbaekRequest(req, res) {
   const pinRef = pins.doc(pinDocId(config.id, nickname));
   const pinSnap = await pinRef.get();
   const pin = pinSnap.exists ? pinSnap.data() : null;
+
+  // ─── 참가 관리 ───
+  const participants = db.collection("dongbaek_participants");
+
+  if (action === "list-participants") {
+    const snapshot = await participants.get();
+    const list = snapshot.docs
+      .map((doc) => doc.data())
+      .filter((row) => row.seasonId === config.id)
+      .map(publicParticipant)
+      .sort((a, b) => a.nickname.localeCompare(b.nickname));
+    return res.json({ ok: true, participants: list });
+  }
+
+  if (action === "add-participant") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const auth = adminAuth(body.adminPw);
+    if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+    try {
+      const record = buildParticipantRecord(config, {
+        nickname: body.nickname,
+        joinDate: body.joinDate || serverToday,
+        team: body.team || null,
+        leaveDate: body.leaveDate || null,
+      });
+      const docId = participantDocId(config.id, record.nickname);
+      await participants.doc(docId).set(record, { merge: true });
+      return res.json({ ok: true, participant: publicParticipant(record) });
+    } catch (err) {
+      return res.status(400).json({ ok: false, error: err.message });
+    }
+  }
+
+  if (action === "remove-participant") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const auth = adminAuth(body.adminPw);
+    if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+    const docId = participantDocId(config.id, nickname);
+    const existing = await participants.doc(docId).get();
+    if (!existing.exists) return res.status(404).json({ ok: false, error: `${nickname} 님은 참가 목록에 없습니다.` });
+    if (body.leaveDate) {
+      // 이탈일만 설정 (기록 보존)
+      await participants.doc(docId).update({ leaveDate: body.leaveDate, updatedAt: new Date().toISOString() });
+      return res.json({ ok: true, note: `${nickname} 님의 이탈일을 ${body.leaveDate}(으)로 설정했습니다.` });
+    }
+    // 문서 삭제
+    await participants.doc(docId).delete();
+    return res.json({ ok: true, note: `${nickname} 님을 참가 목록에서 제외했습니다.` });
+  }
+
+  if (action === "my-status") {
+    const docId = participantDocId(config.id, nickname);
+    const snap = await participants.doc(docId).get();
+    if (!snap.exists) {
+      return res.json({ ok: true, registered: false });
+    }
+    const data = snap.data();
+    return res.json({ ok: true, registered: true, participant: publicParticipant(data) });
+  }
+
+  // ─── PIN 관리 ───
 
   if (action === "reset-pin") {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
