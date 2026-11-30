@@ -10,6 +10,7 @@ async function loadDongbaek() {
   const slotMod = await import("./dongbaek/slot.js");
   const recordMod = await import("./dongbaek/record.js");
   const snapshotMod = await import("./dongbaek/snapshot.js");
+  const fineMod = await import("./dongbaek/fine.js");
   return {
     config: configMod.DONGBAEK_SEASON,
     kstDateKey: seasonMod.kstDateKey,
@@ -20,6 +21,7 @@ async function loadDongbaek() {
     ...slotMod,
     ...recordMod,
     ...snapshotMod,
+    ...fineMod,
   };
 }
 
@@ -313,6 +315,64 @@ async function handleDongbaekRequest(req, res) {
     return res.json({ ok: true, snapshot: publicSnapshot(snapDoc.data()) });
   }
 
+  // ─── 벌금 관리 ───
+  const fines = db.collection("dongbaek_fines");
+
+  if (action === "calculate-fines") {
+    const auth = adminAuth(body.adminPw);
+    if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+    // 참가자, 출석, 예외 데이터 수집
+    const partSnap = await participants.get();
+    const attSnap = await db.collection("dongbaek_attendance").get();
+    const excSnap = await db.collection("dongbaek_exceptions").get();
+    const allParts = partSnap.docs.map((d) => d.data()).filter((d) => d.seasonId === config.id);
+    const allAtts = attSnap.docs.map((d) => d.data()).filter((d) => d.seasonId === config.id);
+    const allExcs = excSnap.docs.map((d) => d.data()).filter((d) => d.seasonId === config.id);
+    const result = calculateFines(config, allAtts, allExcs, allParts);
+    return res.json({ ok: true, ...result });
+  }
+
+  if (action === "list-fines") {
+    const nickname = normalizeNickname(body.nickname || req.query.nickname || "");
+    let query = fines.where("seasonId", "==", config.id);
+    if (nickname) query = query.where("nickname", "==", nickname);
+    const snapshot = await query.get();
+    const list = snapshot.docs.map((doc) => publicFine(doc.data()));
+    return res.json({ ok: true, fines: list });
+  }
+
+  if (action === "set-fine") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const auth = adminAuth(body.adminPw);
+    if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+    try {
+      const record = buildFineRecord(config, {
+        nickname: body.nickname,
+        shortfallWeeks: body.shortfallWeeks || 0,
+        amount: body.amount,
+        note: body.note || "",
+        adminPw: body.adminPw,
+      });
+      const docId = fineDocId(config.id, record.nickname);
+      await fines.doc(docId).set(record, { merge: true });
+      return res.json({ ok: true, fine: publicFine(record) });
+    } catch (err) {
+      return res.status(400).json({ ok: false, error: err.message });
+    }
+  }
+
+  if (action === "pay-fine") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const auth = adminAuth(body.adminPw);
+    if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+    const docId = fineDocId(config.id, normalizeNickname(body.nickname));
+    const existing = await fines.doc(docId).get();
+    if (!existing.exists) return res.status(404).json({ ok: false, error: "벌금 기록이 없습니다." });
+    const updated = markPaid(existing.data(), body.paidAt || undefined);
+    await fines.doc(docId).set(updated);
+    return res.json({ ok: true, fine: publicFine(updated) });
+  }
+
   // ─── PIN 관리 ───
 
   if (action === "reset-pin") {
@@ -347,10 +407,10 @@ async function handleDongbaekRequest(req, res) {
   const attendance = await db.collection("dongbaek_attendance")
     .where("nickname", "==", nickname)
     .get();
-  const records = attendance.docs.map((doc) => doc.data()).filter((row) => row.seasonId === config.id);
+  const attRecords = attendance.docs.map((doc) => doc.data()).filter((row) => row.seasonId === config.id);
 
   if (action === "summary") {
-    return res.json(publicSummary(summarizeCheckIn(config, date, records), pin, now));
+    return res.json(publicSummary(summarizeCheckIn(config, date, attRecords), pin, now));
   }
 
   if (action === "check-in") {
@@ -387,7 +447,7 @@ async function handleDongbaekRequest(req, res) {
     }
     const id = `${config.id}_${encodeURIComponent(nickname)}_${serverToday}`;
     await db.collection("dongbaek_attendance").doc(id).set(record, { merge: true });
-    const next = records.filter((row) => row.date !== serverToday).concat([record]);
+    const next = attRecords.filter((row) => row.date !== serverToday).concat([record]);
     const payload = publicSummary(summarizeCheckIn(config, serverToday, next), nextPin, now);
     if (issuedToken) payload.rememberToken = issuedToken;
     return res.json(payload);
