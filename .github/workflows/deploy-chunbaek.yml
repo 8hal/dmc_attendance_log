@@ -17,6 +17,8 @@ on:
           - hosting
           - functions-chunbaek
           - hosting-and-chunbaek
+          - functions-dongbaek
+          - hosting-and-dongbaek
           - storage
           - firestore-rules
 
@@ -40,7 +42,11 @@ jobs:
           node-version: "22"
 
       - name: Install Functions dependencies
-        if: inputs.deploy_target == 'functions-chunbaek' || inputs.deploy_target == 'hosting-and-chunbaek'
+        if: >-
+          inputs.deploy_target == 'functions-chunbaek' ||
+          inputs.deploy_target == 'hosting-and-chunbaek' ||
+          inputs.deploy_target == 'functions-dongbaek' ||
+          inputs.deploy_target == 'hosting-and-dongbaek'
         working-directory: functions
         run: npm ci
 
@@ -53,8 +59,15 @@ jobs:
         if: inputs.deploy_target == 'functions-chunbaek' || inputs.deploy_target == 'hosting-and-chunbaek'
         run: npx firebase-tools@13.29.1 deploy --only functions:chunbaek --project dmc-attendance --non-interactive
 
+      - name: Deploy Functions (dongbaek)
+        if: inputs.deploy_target == 'functions-dongbaek' || inputs.deploy_target == 'hosting-and-dongbaek'
+        run: npx firebase-tools@13.29.1 deploy --only functions:dongbaek --project dmc-attendance --non-interactive
+
       - name: Deploy Hosting
-        if: inputs.deploy_target == 'hosting' || inputs.deploy_target == 'hosting-and-chunbaek'
+        if: >-
+          inputs.deploy_target == 'hosting' ||
+          inputs.deploy_target == 'hosting-and-chunbaek' ||
+          inputs.deploy_target == 'hosting-and-dongbaek'
         run: npx firebase-tools@13.29.1 deploy --only hosting --project dmc-attendance --non-interactive
 
       - name: Deploy Storage rules
@@ -76,5 +89,24 @@ jobs:
         if: inputs.deploy_target == 'hosting' || inputs.deploy_target == 'hosting-and-chunbaek'
         run: |
           code="$(curl -sS -o /dev/null -w "%{http_code}" "https://dmc-attendance.web.app/chunbaek/")"
+          echo "HTTP $code"
+          test "$code" = "200"
+
+      - name: Smoke test — dongbaek API
+        if: inputs.deploy_target == 'functions-dongbaek' || inputs.deploy_target == 'hosting-and-dongbaek'
+        run: |
+          tmp="$(mktemp)"
+          code="$(curl -sS -o "$tmp" -w "%{http_code}" "https://dmc-attendance.web.app/api/dongbaek")"
+          echo "HTTP $code"
+          cat "$tmp"
+          case "$code" in
+            5*) echo "dongbaek API returned 5xx"; exit 1 ;;
+          esac
+          python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$tmp"
+
+      - name: Smoke test — dongbaek hosting
+        if: inputs.deploy_target == 'hosting-and-dongbaek'
+        run: |
+          code="$(curl -sS -o /dev/null -w "%{http_code}" "https://dmc-attendance.web.app/dongbaek/")"
           echo "HTTP $code"
           test "$code" = "200"
