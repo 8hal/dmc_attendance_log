@@ -1,5 +1,6 @@
 const { getFirestore } = require("firebase-admin/firestore");
 const { resolveStorageBucket, savePhotoToStorage } = require("./dongbaek-photo-storage");
+const { teamForNewProfile } = require("./member-team");
 
 async function loadDongbaek() {
   const configMod = await import("./dongbaek/season-config.js");
@@ -221,6 +222,7 @@ async function handleDongbaekRequest(req, res) {
   const adminPwInput = String(body.adminPw || req.query.adminPw || "");
   const nonPersonal = new Set([
     "list-participants", "list-exceptions", "list-photos", "list-slots", "list-records", "get-snapshot",
+    "list-members", // 클럽 명단은 운영진 게이트(adminAuth)로 스스로 인증한다 — 닉네임 가드보다 앞에서 401 을 내야 클라이언트가 비밀번호를 묻는다.
   ]);
   if (!nickname && !adminPwInput && !nonPersonal.has(action)) {
     return res.status(400).json({ ok: false, error: "닉네임을 입력해 주세요." });
@@ -274,15 +276,42 @@ async function handleDongbaekRequest(req, res) {
     return res.json({ ok: true, participants: list });
   }
 
+  // ─── 클럽 명단(동마클 members) — 참가자는 여기서 고른다 ───
+  if (action === "list-members") {
+    const auth = adminAuth(body.adminPw);
+    if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+    const [memberSnap, partSnap] = await Promise.all([
+      db.collection("members").get(),
+      participants.where("seasonId", "==", config.id).get(),
+    ]);
+    const taken = new Set(partSnap.docs.map((d) => d.data().nickname));
+    const members = memberSnap.docs
+      .map((doc) => doc.data())
+      .filter((d) => !d.hidden && String(d.nickname || "").trim())
+      .map((d) => {
+        const nickname = String(d.nickname).trim();
+        return { nickname, realName: String(d.realName || "").trim(), team: d.team || null, participant: taken.has(nickname) };
+      })
+      .sort((a, b) => a.nickname.localeCompare(b.nickname, "ko"));
+    return res.json({ ok: true, members });
+  }
+
   if (action === "add-participant") {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
     const auth = adminAuth(body.adminPw);
     if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
     try {
+      // 팀은 입력받지 않는다 — 클럽 명단(members.team)에서 가져온다.
+      const nickname = String(body.nickname || "").trim();
+      let team = body.team || null;
+      if (!team && nickname) {
+        const memberSnap = await db.collection("members").where("nickname", "==", nickname).limit(1).get();
+        if (!memberSnap.empty) team = teamForNewProfile(memberSnap.docs[0].data().team);
+      }
       const record = buildParticipantRecord(config, {
-        nickname: body.nickname,
+        nickname,
         joinDate: body.joinDate || serverToday,
-        team: body.team || null,
+        team,
         leaveDate: body.leaveDate || null,
       });
       const docId = participantDocId(config.id, record.nickname);

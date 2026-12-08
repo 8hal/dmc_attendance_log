@@ -158,16 +158,13 @@
     <div class="modal">
       <h3 id="modalTitle">참가자 추가</h3>
       <div style="margin-bottom:8px">
-        <input id="modalNick" placeholder="닉네임" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px">
+        <input id="modalNick" list="memberOptions" autocomplete="off" placeholder="동마클 회원 검색 (닉네임·실명)"
+               style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px">
+        <datalist id="memberOptions"></datalist>
+        <p style="margin:6px 0 0;font-size:.78rem;color:#666">동마클 회원 명단에서 고르세요. 팀은 명단에서 자동으로 가져옵니다.</p>
       </div>
       <div style="display:flex;gap:8px;margin-bottom:8px">
         <input id="modalDate" type="date" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:6px">
-        <select id="modalTeam" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:6px">
-          <option value="">팀 없음</option>
-          <option value="T1">1팀</option>
-          <option value="T2">2팀</option><option value="T3">3팀</option>
-          <option value="T4">4팀</option><option value="T5">5팀</option><option value="S">S팀</option>
-        </select>
       </div>
       <div id="modalError" style="color:#c33;font-size:.8rem;display:none"></div>
       <div class="modal-actions">
@@ -267,10 +264,25 @@
 
   function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
-  window.showAddModal = function() {
+  // ─── 동마클 회원 명단 (참가자 추가는 여기서 고른다) ───
+  let clubMembers = null;
+  async function loadMembers(force) {
+    if (clubMembers && !force) return clubMembers;   // 빈 결과는 캐시하지 않는다(비밀번호 재시도 후 다시 채운다)
+    const data = await api("list-members", {});
+    if (!data.ok) { clubMembers = null; return []; }
+    clubMembers = data.members || [];
+    document.getElementById("memberOptions").innerHTML = clubMembers.map(m => {
+      const label = [m.nickname, m.realName, m.team].filter(Boolean).join(" · ") + (m.participant ? " (참가 중)" : "");
+      return `<option value="${esc(m.nickname)}">${esc(label)}</option>`;
+    }).join("");
+    return clubMembers;
+  }
+
+  window.showAddModal = async function() {
     document.getElementById("addModal").style.display = "flex";
     document.getElementById("modalTitle").textContent = "참가자 추가";
     document.getElementById("modalNick").value = "";
+    loadMembers();
     document.getElementById("modalDate").value = today;
     document.getElementById("modalError").style.display = "none";
     document.getElementById("modalSaveBtn").textContent = "추가";
@@ -281,7 +293,13 @@
 
   async function saveParticipant() {
     const nickname = document.getElementById("modalNick").value.trim();
-    if (!nickname) { document.getElementById("modalError").textContent = "닉네임을 입력해 주세요."; document.getElementById("modalError").style.display = ""; return; }
+    if (!nickname) { document.getElementById("modalError").textContent = "동마클 회원을 골라 주세요."; document.getElementById("modalError").style.display = ""; return; }
+    const list = clubMembers || await loadMembers();
+    if (!list.some(m => m.nickname === nickname)) {
+      document.getElementById("modalError").textContent = "동마클 회원 명단에 없는 닉네임입니다. 명단에서 골라 주세요.";
+      document.getElementById("modalError").style.display = "";
+      return;
+    }
     const data = await api("add-participant", { nickname, joinDate: document.getElementById("modalDate").value || undefined });
     if (!data.ok) { document.getElementById("modalError").textContent = data.error; document.getElementById("modalError").style.display = ""; return; }
     toast(`${nickname} 추가됨`);
@@ -322,7 +340,7 @@
       return `<tr>
         <td>${esc(e.nickname)}</td>
         <td><span class="badge ok">${esc(e.kind)}</span></td>
-        <td>${e.dates.join(", ")}</td>
+        <td>${(e.dates || [e.date]).filter(Boolean).join(", ")}</td>
         <td>${e.score}</td>
         <td>${reason}</td>
       </tr>`;

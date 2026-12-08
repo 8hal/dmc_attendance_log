@@ -207,6 +207,22 @@ tc("P6 운영진", "TC6-7", "스냅샷 생성 → get-snapshot 으로 조회", "
   return ok(made.ok && got.ok && !!got.snapshot, "생성·조회", `made:${made.ok} got:${got.ok}`);
 });
 
+// 참가자는 손으로 치지 않는다 — 동마클 회원 명단에서 고른다. 팀은 명단에서 자동으로 온다.
+tc("P6 운영진", "TC6-8", "클럽 명단(list-members)은 비밀번호 없으면 거부, 주면 명단을 준다", "write", async () => {
+  const noPw = await api("list-members", {});
+  const withPw = await adminApi("list-members");
+  const rows = withPw.members || [];
+  const hidden = rows.some((m) => m.nickname === "감춤");
+  return ok(noPw.ok === false && withPw.ok === true && rows.length > 0 && !hidden,
+    "무비번 거부 + 명단 반환(hidden 제외)", `noPw:${noPw.status}/${noPw.ok} n:${rows.length} hidden노출:${hidden}`);
+});
+tc("P6 운영진", "TC6-9", "참가자 추가는 명단에서 팀을 가져온다(팀 입력 불필요)", "write", async () => {
+  const add = await adminApi("add-participant", { nickname: "별하" });
+  const list = await api("list-participants");
+  const me = (list.participants || []).find((p) => p.nickname === "별하");
+  return ok(add.ok && !!me && me.team === "T1", "별하 추가 + 팀 T1(명단값)", `add:${add.ok} team:${me && me.team}`);
+});
+
 // ─── 실행 ────────────────────────────────────────────────────
 const results = [];
 for (const t of T) {
