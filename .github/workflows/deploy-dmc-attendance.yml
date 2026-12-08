@@ -22,6 +22,8 @@ on:
           - functions-attendance
           - functions-attendance-race
           - hosting-and-attendance
+          - functions-dongbaek
+          - hosting-and-dongbaek
           - functions-all
 
 concurrency:
@@ -67,8 +69,13 @@ jobs:
         if: inputs.deploy_target == 'functions-all'
         run: npx firebase-tools@13.29.1 deploy --only functions --project dmc-attendance --non-interactive
 
+      # 동백(Http only) — 스케줄 작업 없이 동백 함수만 올린다(functions-all 은 Scheduler IAM 필요).
+      - name: Deploy Functions (dongbaek)
+        if: inputs.deploy_target == 'functions-dongbaek' || inputs.deploy_target == 'hosting-and-dongbaek'
+        run: npx firebase-tools@13.29.1 deploy --only functions:dongbaek --project dmc-attendance --non-interactive
+
       - name: Deploy Hosting
-        if: inputs.deploy_target == 'hosting' || inputs.deploy_target == 'hosting-and-attendance'
+        if: inputs.deploy_target == 'hosting' || inputs.deploy_target == 'hosting-and-attendance' || inputs.deploy_target == 'hosting-and-dongbaek'
         run: npx firebase-tools@13.29.1 deploy --only hosting --project dmc-attendance --non-interactive
 
       - name: Smoke test — attendance API
@@ -88,4 +95,14 @@ jobs:
         run: |
           code="$(curl -sS -o /dev/null -w "%{http_code}" "https://dmc-attendance.web.app/attendance-v2.html")"
           echo "HTTP $code"
+          test "$code" = "200"
+
+      - name: Smoke test — dongbaek (함수 + 화면)
+        if: inputs.deploy_target == 'functions-dongbaek' || inputs.deploy_target == 'hosting-and-dongbaek'
+        run: |
+          body="$(curl -fsS "https://dmc-attendance.web.app/api/dongbaek?action=week-info")"
+          echo "$body"
+          echo "$body" | grep -q '"ok":true'
+          code="$(curl -sS -o /dev/null -w "%{http_code}" "https://dmc-attendance.web.app/dongbaek/calendar.html")"
+          echo "calendar.html HTTP $code"
           test "$code" = "200"
