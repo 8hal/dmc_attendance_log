@@ -1020,6 +1020,36 @@ async function handleGet(req, res) {
  * 주간 자동 **대회 발견만** (토/일 15:00 KST)
  * 전 회원 스크랩은 하지 않음 — report에서 운영자가 대회 선택 후 수집.
  */
+/**
+ * 동백 주간 벌금 정산 — 매일 00:10 KST.
+ * 어제까지 닫힌 주(마지막 훈련일 다음날이 지난 주)의 미달을 회원별 벌금 문서로 만든다.
+ * 계산은 멱등이라 여러 번 돌아도 안전하고, 이미 납부한 기록은 건드리지 않는다.
+ * 금액·계좌는 시즌 문서 finePolicy 에서 온다. 도메인은 lib/dongbaek/fine-store.js.
+ */
+exports.settleDongbaekFines = onSchedule(
+  {
+    schedule: "10 0 * * *",
+    timeZone: "Asia/Seoul",
+    timeoutSeconds: 300,
+    memory: "256MiB",
+    region: "asia-northeast3",
+  },
+  async () => {
+    const { DONGBAEK_SEASON } = await import("./lib/dongbaek/season-config.js");
+    const { kstDateKey } = await import("./lib/dongbaek/season.js");
+    const { settleFines } = await import("./lib/dongbaek/fine-store.js");
+    if (!DONGBAEK_SEASON.finePolicy || DONGBAEK_SEASON.finePolicy.enabled === false) {
+      console.log("[settleDongbaekFines] 벌금 정책 비활성 — 건너뜀");
+      return;
+    }
+    const todayKey = kstDateKey();
+    const result = await settleFines({ db, config: DONGBAEK_SEASON, todayKey });
+    console.log(
+      `[settleDongbaekFines] ${todayKey} · 닫힌 주 [${result.closedWeeks.join(",")}] · 오늘 닫힘 [${result.closedToday.join(",")}] · 대상 ${result.notified}명`
+    );
+  }
+);
+
 exports.weeklyDiscoverAndScrape = onSchedule(
   {
     schedule: "0 15 * * 6,0",

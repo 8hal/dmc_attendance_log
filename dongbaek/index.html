@@ -3,64 +3,157 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#0a0e13">
   <title>동백</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800&display=swap">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body data-tab="home">
   <div class="app">
-    <header class="bar">
-      <strong>동백</strong>
-      <span>시즌 달력</span>
+    <header class="appbar">
+      <div>
+        <div class="brand">동백</div>
+        <div class="brand-sub">동마클 · 동아마라톤 100일</div>
+      </div>
+      <button type="button" class="appbar-icon" id="device-forget" hidden aria-label="로그아웃" title="로그아웃">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V8a6 6 0 0 1 12 0v2"/><rect x="4.5" y="10" width="15" height="10" rx="2.5"/></svg>
+      </button>
     </header>
-    <main class="main">
-      <h1>동백</h1>
-      <p class="status" id="status-line"></p>
-      <p class="note" id="day1-note"></p>
-      <section class="card" id="current-week">
+
+    <!-- 1) 오늘 = 커맨드 서피스. 주인공은 '이번 주 3점'(달성 가능한 목표) + 오늘 출석 CTA.
+         100일 전체 진행은 달성 가능성이 낮아 홈에서 뺐다 — '100일 달력'(더보기 하위 화면)에 있다. -->
+    <section class="hero" id="hero">
+      <div class="hero-head">
+        <span class="hero-phase" id="status-line"></span>
+        <span class="hero-dday" id="dday">—</span>
+      </div>
+      <div class="week-goal" id="hero-week" hidden>
+        <div class="wg-label">이번 주</div>
+        <div class="bloom" id="hero-bloom">
+          <svg class="flower" id="hero-flower" viewBox="0 0 48 48" aria-hidden="true"></svg>
+        </div>
+        <div class="wg-score"><b id="hero-week-score">0</b>점<span class="wg-goal">목표 <span id="hero-week-goal">3</span>점</span></div>
+        <div class="wg-mile" id="hero-mile" hidden><b id="hero-km">0</b>km<span class="wg-mile-goal">목표 <span id="hero-km-goal">—</span>km</span></div>
+        <div class="wg-hint" id="hero-week-hint"></div>
+      </div>
+      <div class="today-state" id="today-state" hidden>
+        <span class="state-dot" id="state-dot"></span>
+        <span class="state-text" id="checkin-status"></span>
+      </div>
+      <button type="button" class="cta" id="checkin-button" hidden>출석하기</button>
+      <div class="hero-note" id="hero-note"></div>
+      <div class="hero-tools" id="hero-tools" hidden><a href="my.html">주간 목표</a><a href="exception.html">예외 신청</a></div>
+    </section>
+
+    <!-- 로그인 유도 (기기 토큰 없을 때) -->
+    <section class="card" id="login-card" hidden>
+      <div class="card-head"><h2>시작하기</h2></div>
+      <p class="note-line">명단에서 본인을 고르고 PIN을 만들면 시작됩니다.</p>
+      <a class="btn btn-primary btn-block mt" href="join.html">로그인 / 가입</a>
+    </section>
+
+    <!-- 벌금 안내 — 주 마감 정산으로 미달이 생기면 뜬다. 금액·계좌는 시즌 문서에서. -->
+    <section class="card card-fine" id="fine-card" hidden>
+      <div class="card-head"><h2>벌금 안내</h2><span class="pill warn" id="fine-amount">—</span></div>
+      <div class="fine-rows">
+        <div class="fine-row"><span class="fine-k">미달</span><span class="fine-v" id="fine-weeks"></span></div>
+        <div class="fine-row"><span class="fine-k">납부 계좌</span><span class="fine-v fine-account" id="fine-account"></span></div>
+      </div>
+    </section>
+
+    <!-- 2) 이번 주 — 요일 도트 + 목표 핍. 문장 없이 읽힌다. -->
+    <section class="card" id="current-week">
+      <div class="card-head">
         <h2></h2>
-        <p></p>
-      </section>
-      <section class="card" id="signup">
-        <h2>동백 참가</h2>
-        <p id="signup-status"></p>
-        <div id="signup-active" hidden>
-          <p>참가 등록이 완료됐습니다. 시즌이 열리면 여기에서 출석할 수 있습니다.</p>
-        </div>
-        <div id="signup-form">
-          <label class="checkin-label">닉네임
-            <input id="signup-name" maxlength="40" autocomplete="nickname">
-          </label>
-          <button type="button" id="signup-button">참가 신청</button>
-        </div>
-      </section>
-      <section class="checkin" id="checkin">
-        <h2>오늘 출석</h2>
-        <p id="checkin-status"></p>
-        <label class="checkin-label">닉네임
-          <input id="checkin-name" maxlength="40" autocomplete="nickname">
-        </label>
-        <label class="checkin-label" id="checkin-pin-label">PIN
-          <input id="checkin-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-describedby="checkin-status">
-        </label>
-        <label class="checkin-label" id="checkin-pin2-label">PIN 확인
-          <input id="checkin-pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
-        </label>
-        <label class="checkin-remember"><input id="checkin-remember" type="checkbox"> 이 기기에 기억</label>
-        <button type="button" id="checkin-button">출석하기</button>
-        <p id="checkin-score"></p>
-      </section>
-      <details class="fold" open>
-        <summary>전체 주차</summary>
-        <ol id="weeks"></ol>
-      </details>
-      <p class="foot">출석은 회원이 남기는 기록입니다. 워치 활동만으로 출석이 되지 않습니다. 출석 버튼은 아직 열리지 않았습니다.</p>
-      <p class="foot" style="margin-top:4px"><a href="my.html">내 기록</a> · <a href="admin.html">운영</a></p>
-    </main>
+        <span class="pill accent" id="week-goal"></span>
+      </div>
+      <div class="dots" id="week-dots"></div>
+    </section>
+
+    <section class="card" id="photo-card">
+      <div class="card-head"><h2>오늘 사진</h2><span class="pill" id="photo-count">—</span></div>
+      <div id="home-photo-grid"></div>
+    </section>
+
+    <details class="fold">
+      <summary>전체 주차</summary>
+      <ol class="weeks" id="weeks"></ol>
+    </details>
+
+    <p class="foot">출석은 회원이 직접 남기는 기록입니다. 워치 활동만으로는 출석되지 않습니다.</p>
   </div>
+  <script src="tabbar.js"></script>
+  <script src="photos.js"></script>
+  <script>
+    // 홈 히어로 바깥 링 + 중앙 km 로 이번 주 마일리지를 그린다(app.js의 window.__setHeroMileage).
+    (function () {
+      const API = "/api/dongbaek";
+      let dev = null;
+      try { dev = JSON.parse(localStorage.getItem("dongbaek-device") || "null"); } catch (_) {}
+      if (!dev || !dev.token) return;
+      function norm(payload) {
+        const out = [];
+        for (const acc of (payload && payload.accounts) || []) {
+          let acts = acc.activities;
+          if (!Array.isArray(acts)) acts = (acts && (acts.activities || acts.activityList || acts.summaries)) || [];
+          for (const x of acts) {
+            if (!x || typeof x !== "object") continue;
+            const d = x.startTimeLocal || (x.startTimeInSeconds ? new Date(x.startTimeInSeconds * 1000).toISOString() : (x.startTimeGMT || ""));
+            out.push({ date: String(d).slice(0, 10), dist: x.distanceInMeters ?? x.distance ?? 0 });
+          }
+        }
+        return out;
+      }
+      (async () => {
+        try {
+          const nick = encodeURIComponent(dev.nickname);
+          const [wi, gm, ms] = await Promise.all([
+            fetch(`${API}?action=week-info`).then((r) => r.json()).catch(() => ({})),
+            fetch(`/api/garmin?action=garmin-activities&nickname=${nick}`).then((r) => r.json()).catch(() => ({})),
+            fetch(`${API}?action=my-status&nickname=${nick}`).then((r) => r.json()).catch(() => ({})),
+          ]);
+          const week = wi && wi.currentWeek;
+          if (!week) return;
+          const set = new Set(week.dates);
+          const km = norm(gm).filter((a) => set.has(String(a.date).slice(0, 10))).reduce((s, a) => s + (a.dist || 0), 0) / 1000;
+          const goal = Number((ms && ms.participant && ms.participant.weeklyKmGoal) || 0) || Number(wi.defaultWeeklyKmGoal) || 0;
+          const payload = { km, goal };
+          if (window.__setHeroMileage) window.__setHeroMileage(payload);
+          else window.__pendingHeroMileage = payload;
+        } catch (_) {}
+      })();
+    })();
+  </script>
+  <script>
+    (function () {
+      const today = new URLSearchParams(location.search).get("today")
+        || new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      async function refreshHomePhotos() {
+        const photos = await DBPhotos.listPhotos({ date: today });
+        const dev = DBPhotos.device();
+        const mine = photos.filter((p) => dev && p.nickname === dev.nickname);
+        document.querySelector("#photo-count").textContent = photos.length + "장";
+        const canUpload = Boolean(dev && dev.token && mine.length < DBPhotos.MAX_PER_DATE);
+        DBPhotos.renderGrid(document.querySelector("#home-photo-grid"), photos, {
+          canUpload,
+          onAdd: async () => {
+            try {
+              await DBPhotos.pickAndUpload({ nickname: dev.nickname, date: today, index: mine.length });
+              refreshHomePhotos();
+            } catch (err) {
+              alert(err.message || "업로드 실패");
+            }
+          },
+        });
+      }
+      window.__refreshHomePhotos = refreshHomePhotos;
+      refreshHomePhotos().catch(() => {});
+    })();
+  </script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

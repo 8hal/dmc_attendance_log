@@ -1,20 +1,168 @@
-/* 동백 색. 동마클 검·백·시안. 이 파일만 고치면 팔레트가 바뀐다. */
+/* 동백 디자인 토큰 — 2계층(primitive → semantic) + 모드(라이트/다크).
 
+   ── 규칙 ───────────────────────────────────────────────────
+   1계층(--p-*)  : 값만 있다. **컴포넌트는 절대 직접 쓰지 않는다.**
+   2계층(--*)    : 컴포넌트는 여기만 쓴다.
+   색을 바꿀 때는 1계층 값만 고친다. 화면 코드는 건드리지 않는다.
+   모드(라이트/다크)는 2계층의 '값 스왑'이다 — 아래 [data-theme="dark"].
+   출처: W3C DTCG 2025.10 (primitive → semantic → component).
+
+   ── 왜 이렇게 하나 ─────────────────────────────────────────
+   팀 화면에서 '다크 히어로용 색'을 라이트 카드에 그대로 써서 미출석 칸이
+   안 보이는 버그가 있었다. 컴포넌트가 자기 배경을 모른 채 색을 고르면
+   같은 버그가 반복된다. 그래서 **배경 맥락별로 토큰을 나눈다**:
+     --on-ink-*  = 다크(검정) 표면 위 전용
+     --wd-*      = 라이트 카드 위 전용(요일 칸)
+     --on-accent = 시안 채움 위 전용
+   화면 코드에서 이 셋을 섞어 쓰면 안 된다.
+
+   ── 팔레트 ─────────────────────────────────────────────────
+   동마클 검(ink)·백(white)·시안(cyan) + 시즌 보상 3색(시안·동백 분홍·금색). */
+
+/* ═══ 1계층: primitive — 값만. 컴포넌트는 직접 쓰지 않는다 ═══ */
 :root {
-  --bg: #f7feff;
-  --surface: #ffffff;
-  --text: #1d1d1d;
-  --accent: #007a7d;
-  --muted: #4a5164;
-  --header: #000000;
-  --on-header: #fafafa;
-  --line: #ccfeff;
-  --highlight: #e6fffe;
+  --p-ink-950: #0f1419;
+  --p-ink-900: #0a0e13;
+  --p-ink-800: #161c24;
+  --p-ink-050: #f2f6f8;
+
+  --p-cyan-400: #00e5ff;
+  --p-cyan-600: #00c2d6;
+  --p-cyan-900: #00323a;
+
+  --p-white: #ffffff;
+  --p-gray-050: #f6f8fa;
+  --p-gray-100: #eef1f5;
+  --p-gray-150: #eef2f6;
+  --p-gray-200: #e2e8ef;
+  --p-gray-300: #dbe3ec;
+  --p-gray-500: #8a94a3;
+  --p-gray-600: #5c6675;
+
+  --p-green-400: #38e0a5;
+  --p-green-500: #0e9f6e;
+  --p-green-050: #e6f7f0;
+  --p-amber-500: #f0a020;
+  --p-amber-700: #b45309;
+  --p-amber-050: #fdf3e3;
+  --p-red-600: #dc2626;
+  --p-red-050: #fdeceb;
+
+  /* 시즌 보상 3색 */
+  --p-camellia-400: #ff6ba9;   /* 동백 분홍 — 초과 덧칠 */
+  --p-gold-300: #ffd76a;       /* 금색 — 풀출석 만개 */
 }
 
-/* 밝은 시안은 검은 헤더 아래 3px 줄에만 둔다. */
-.bar {
+/* ═══ 2계층: semantic — 컴포넌트는 여기만 쓴다 ═══ */
+:root {
+  color-scheme: light;
+
+  /* ── 브랜드(모드 무관) ── */
+  --ink: var(--p-ink-900);
+  --ink-2: var(--p-ink-800);
+  --cyan: var(--p-cyan-400);
+  --cyan-strong: var(--p-cyan-600);
+
+  /* ── 표면·텍스트·선(모드에 따라 바뀐다) ── */
+  --bg: var(--p-gray-100);
+  --surface: var(--p-white);
+  --surface-2: var(--p-gray-050);
+  --text: var(--p-ink-950);
+  --muted: var(--p-gray-600);
+  --faint: var(--p-gray-500);
+  --line: var(--p-gray-200);
+  --line-2: var(--p-gray-150);
+  --tabbar-bg: rgba(255, 255, 255, 0.9);
+
+  /* ── 강조 ──
+     --cyan-ink  : 표면 위 강조 텍스트(다크 모드에서 밝아진다)
+     --on-accent : 시안으로 꽉 채운 것 위의 텍스트(모드 무관, 항상 어둡게) */
+  --cyan-ink: var(--p-cyan-900);
+  --on-accent: var(--p-cyan-900);
+  --accent-tint: rgba(0, 229, 255, 0.14);
+
+  /* ── 상태 ── */
+  --ok: var(--p-green-500);
+  --ok-bg: var(--p-green-050);
+  --warn: var(--p-amber-700);
+  --warn-bg: var(--p-amber-050);
+  --warn-line: rgba(180, 83, 9, 0.28);
+  --danger: var(--p-red-600);
+  --danger-bg: var(--p-red-050);
+
+  /* ── 주간 보상 3단계(브랜드 색, 모드 무관) ──
+     1~3점 시안(원이 닫힘) → 4~6점 동백 분홍(덧칠) → 7/7 금색(만개) */
+  --stage-base: rgba(120, 150, 170, 0.26);
+  --stage-goal: var(--p-cyan-400);     /* 주간 보상 1~3점(안쪽 링) · 출석 */
+  --stage-mile: var(--p-green-400);    /* 이번 주 마일리지 링(바깥) — Apple식 채도 색 2개 */
+  --stage-over: var(--p-camellia-400);
+  --stage-full: var(--p-gold-300);
+  --stage-full-glow: rgba(255, 215, 106, 0.5);
+
+  /* ── 다크(검정) 히어로 위 전용 — 라이트 표면에 재사용 금지 ── */
+  --on-ink: var(--p-ink-050);
+  --on-ink-muted: rgba(242, 246, 248, 0.8);
+  --on-ink-faint: rgba(242, 246, 248, 0.5);
+  --on-ink-ghost: rgba(242, 246, 248, 0.35);
+  --on-ink-disabled: rgba(242, 246, 248, 0.14);
+  --on-ink-line: rgba(0, 229, 255, 0.4);
+  --on-ink-glow: rgba(0, 229, 255, 0.22);
+  --on-ink-halo: rgba(0, 229, 255, 0.32);
+  --on-ink-shadow: rgba(0, 229, 255, 0.28);
+
+  /* ── 오늘 상태 점(히어로 위) ── */
+  --dot-ready: var(--p-cyan-400);
+  --dot-on: var(--p-green-400);
+  --dot-off: var(--on-ink-ghost);
+
+  /* ── 요일 칸(라이트 카드 위) ── */
+  --wd-none: var(--p-gray-300);
+  --wd-attend: var(--p-cyan-600);
+  --wd-exception: var(--p-amber-500);
+  --wd-future-line: var(--p-gray-200);
+  --wd-today-ring: rgba(0, 194, 214, 0.3);
+
+  /* ── 사진·라이트박스(어두운 오버레이 위) ── */
+  --on-media-text: #ffffff;
+  --on-media-muted: rgba(242, 246, 248, 0.85);
+  --on-media-scrim: rgba(6, 9, 12, 0.72);
+  --scrim: rgba(6, 9, 12, 0.93);
+  --overlay: rgba(10, 14, 19, 0.5);
+
+  /* ── 모양 ── */
+  --r-sm: 10px;
+  --r: 16px;
+  --r-lg: 22px;
+  --shadow-1: 0 1px 2px rgba(10, 14, 19, 0.05), 0 6px 16px rgba(10, 14, 19, 0.06);
+  --shadow-2: 0 12px 32px rgba(10, 14, 19, 0.14);
+  --ring: 0 0 0 3px rgba(0, 229, 255, 0.35);
+}
+
+/* ═══ 다크 모드 — 2계층 값만 바꾼다. 컴포넌트는 손대지 않는다 ═══
+   미리보기: 주소 뒤에 ?theme=dark (tabbar.js가 data-theme를 붙인다) */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: var(--p-ink-900);
+  --surface: var(--p-ink-800);
+  --surface-2: #1d242e;
+  --text: var(--p-ink-050);
+  --muted: #9aa6b4;
+  --faint: #6b7686;
+  --line: #262f3b;
+  --line-2: #1d242e;
+  --tabbar-bg: rgba(10, 14, 19, 0.9);
+  --cyan-ink: var(--p-cyan-400);   /* 표면 위 강조 텍스트는 밝게 */
+  --ok-bg: rgba(14, 159, 110, 0.18);
+  --warn-bg: rgba(180, 83, 9, 0.22);
+  --warn-line: rgba(240, 160, 32, 0.35);
+  --danger-bg: rgba(220, 38, 38, 0.18);
+  --wd-none: #2b3542;
+  --wd-future-line: #303a47;
+}
+
+/* 앱바: 검정 바탕 + 하단 시안 라인 (동마클 시그니처) */
+.appbar {
   background:
-    linear-gradient(#00f9ff, #00f9ff) bottom / 100% 3px no-repeat,
-    var(--header);
+    linear-gradient(var(--cyan), var(--cyan)) bottom / 100% 3px no-repeat,
+    var(--ink);
 }

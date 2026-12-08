@@ -1,4 +1,5 @@
 const { getFirestore } = require("firebase-admin/firestore");
+const { resolveStorageBucket, savePhotoToStorage } = require("./dongbaek/photo-storage");
 
 async function loadDongbaek() {
   const configMod = await import("./dongbaek/season-config.js");
@@ -11,6 +12,12 @@ async function loadDongbaek() {
   const recordMod = await import("./dongbaek/record.js");
   const snapshotMod = await import("./dongbaek/snapshot.js");
   const fineMod = await import("./dongbaek/fine.js");
+  const fineStoreMod = await import("./dongbaek/fine-store.js");
+  const achievementsMod = await import("./dongbaek/achievements.js");
+  const rosterMod = await import("./dongbaek/roster.js");
+  const photoMod = await import("./dongbaek/photo.js");
+  const mileageMod = await import("./dongbaek/mileage.js");
+  const weeksMod = await import("./dongbaek/weeks.js");
   return {
     config: configMod.DONGBAEK_SEASON,
     kstDateKey: seasonMod.kstDateKey,
@@ -22,6 +29,12 @@ async function loadDongbaek() {
     ...recordMod,
     ...snapshotMod,
     ...fineMod,
+    ...fineStoreMod,
+    ...achievementsMod,
+    ...rosterMod,
+    ...photoMod,
+    ...mileageMod,
+    ...weeksMod,
   };
 }
 
@@ -73,6 +86,31 @@ async function handleDongbaekRequest(req, res) {
     newRememberToken,
     hashRememberToken,
     rememberMatches,
+    calculateFines,
+    buildFineRecord,
+    fineDocId,
+    publicFine,
+    markPaid,
+    markNotified,
+    weeksClosedOn,
+    fineNotice,
+    publicFinePolicy,
+    settleFines,
+    readFine,
+    approveException,
+    rejectException,
+    exceptionCountsForScore,
+    participantDocId,
+    computeWeeklyAchievements,
+    publicAchievements,
+    deriveSeason,
+    buildDistanceRecord,
+    publicDistance,
+    distanceDocId,
+    validateWeeklyKmGoal,
+    buildWeekBoard,
+    withWeekEntry,
+    weekHistory,
   } = await loadDongbaek();
   const action = String(req.query.action || "");
   const body = readBody(req);
@@ -80,23 +118,94 @@ async function handleDongbaekRequest(req, res) {
   const requested = String(body.date || req.query.date || "");
   const serverToday = kstDateKey();
   const now = Date.now();
-  if (!nickname) return res.status(400).json({ ok: false, error: "닉네임을 입력해 주세요." });
 
   const db = getFirestore();
+
+  // ─── 명단: 다른 회원 출석 확인 (닉네임 불필요, 공개 필드만) ───
+  if (action === "roster") {
+    const date = requested || serverToday;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return res.status(400).json({ ok: false, error: "date (YYYY-MM-DD) required" });
+    }
+    const [partSnap, attSnap, excSnap, photoSnap] = await Promise.all([
+      db.collection("dongbaek_participants").get(),
+      db.collection("dongbaek_attendance").get(),
+      db.collection("dongbaek_exceptions").get(),
+      db.collection("dongbaek_photos").get(),
+    ]);
+    const roster = buildRoster(config, {
+      date,
+      participants: partSnap.docs.map((d) => d.data()),
+      attendance: attSnap.docs.map((d) => d.data()),
+      exceptions: excSnap.docs.map((d) => d.data()),
+      photos: photoSnap.docs.map((d) => d.data()),
+      todayKey: serverToday,
+    });
+    return res.json({ ok: true, ...roster });
+  }
+
+  // ─── 주간 마일리지: 시즌 주차·주 경계(공개, 닉네임 불필요) ───
+  if (action === "week-info") {
+    const derived = deriveSeason(config);
+    const currentWeek = derived.weeks.find(
+      (w) => w.number > 0 && serverToday >= w.start && serverToday <= w.end
+    ) || null;
+    const shape = (w) => ({ number: w.number, start: w.start, end: w.end, dates: w.dates });
+    return res.json({
+      ok: true,
+      today: serverToday,
+      defaultWeeklyKmGoal: Number(config.defaultWeeklyKmGoal) || 0,
+      currentWeek: currentWeek ? shape(currentWeek) : null,
+      weeks: derived.weeks.map(shape),
+    });
+  }
+
+  if (!nickname && action !== "list-participants") return res.status(400).json({ ok: false, error: "닉네임을 입력해 주세요." });
+
   const pins = db.collection("dongbaek_pins");
   const pinRef = pins.doc(pinDocId(config.id, nickname));
   const pinSnap = await pinRef.get();
   const pin = pinSnap.exists ? pinSnap.data() : null;
 
+  // ─── 주차 보드 (회원 본인) — '주차 링' 뷰 ───
+  if (action === "my-weeks") {
+    const [attSnap, excSnap, partSnap, distSnap] = await Promise.all([
+      db.collection("dongbaek_attendance").get(),
+      db.collection("dongbaek_exceptions").get(),
+      db.collection("dongbaek_participants").doc(participantDocId(config.id, nickname)).get(),
+      db.collection("dongbaek_distance").doc(distanceDocId(config.id, nickname)).get(),
+    ]);
+    const weeks = buildWeekBoard(config, {
+      nickname,
+      attendance: attSnap.docs.map((d) => d.data()),
+      exceptions: excSnap.docs.map((d) => d.data()),
+      todayKey: serverToday,
+    });
+    const derived = deriveSeason(config);
+    const cw = derived.weeks.find((w) => w.number > 0 && serverToday >= w.start && serverToday <= w.end) || null;
+    const goalKm = Number((partSnap.exists ? partSnap.data().weeklyKmGoal : 0) || config.defaultWeeklyKmGoal) || 0;
+    const rec = distSnap.exists ? distSnap.data() : null;
+    const weekly = weekHistory(rec, { fallbackGoalKm: goalKm });
+    const withKm = weeks.map((w) => {
+      const h = weekly[w.start] || null;
+      return { ...w, km: h ? h.km : 0, goalKm: h ? h.goalKm : (w.current ? goalKm : 0), hasDistance: !!h };
+    });
+    const mileage = rec
+      ? publicDistance(rec, { goalKm, currentWeek: cw ? cw.start : null })
+      : { km: 0, count: 0, goalKm, achieved: false };
+    return res.json({ ok: true, today: serverToday, currentWeek: cw ? cw.number : null, weeklyKmGoal: goalKm, weeks: withKm, mileage });
+  }
+
   // ─── 참가 관리 ───
   const participants = db.collection("dongbaek_participants");
 
   if (action === "list-participants") {
-    const snapshot = await participants.get();
+    const [snapshot, pinSnap] = await Promise.all([participants.get(), pins.get()]);
+    const joined = new Set(pinSnap.docs.map((doc) => decodeURIComponent(doc.id.slice(config.id.length + 1))));
     const list = snapshot.docs
       .map((doc) => doc.data())
       .filter((row) => row.seasonId === config.id)
-      .map(publicParticipant)
+      .map((row) => ({ ...publicParticipant(row), joined: joined.has(row.nickname) }))
       .sort((a, b) => a.nickname.localeCompare(b.nickname));
     return res.json({ ok: true, participants: list });
   }
@@ -174,15 +283,117 @@ async function handleDongbaekRequest(req, res) {
 
   if (action === "list-exceptions") {
     const nickname = normalizeNickname(body.nickname || req.query.nickname || "");
+    const status = String(req.query.status || body.status || "").trim();
     let query = exceptions.where("seasonId", "==", config.id);
     if (nickname) query = query.where("nickname", "==", nickname);
     const snapshot = await query.get();
-    const list = snapshot.docs.map((doc) => {
-      const data = doc.data();
-      data.id = doc.id;
-      return body.adminPw ? adminException(data) : publicException(data);
-    });
+    const list = snapshot.docs
+      .map((doc) => {
+        const data = doc.data();
+        data.id = doc.id;
+        return body.adminPw ? adminException(data) : publicException(data);
+      })
+      .filter((row) => !status || row.status === status);
     return res.json({ ok: true, exceptions: list });
+  }
+
+  // 운영진 승인/반려 — 예외는 승인돼야 0.5점으로 인정된다.
+  if (action === "review-exception") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const auth = adminAuth(body.adminPw);
+    if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+    const nick = normalizeNickname(body.nickname);
+    const dates = Array.isArray(body.dates) ? body.dates : body.date ? [body.date] : [];
+    const decision = body.decision === "reject" ? "reject" : "approve";
+    if (!nick || dates.length === 0) return res.status(400).json({ ok: false, error: "nickname and dates required" });
+    const batch = db.batch();
+    const updated = [];
+    for (const date of dates) {
+      const docId = exceptionDocId(config.id, nick, date);
+      const doc = await exceptions.doc(docId).get();
+      if (!doc.exists) continue;
+      const next =
+        decision === "approve"
+          ? approveException(doc.data(), { by: auth.role })
+          : rejectException(doc.data(), { by: auth.role, note: body.note });
+      batch.set(exceptions.doc(docId), next, { merge: true });
+      updated.push({ date, status: next.status });
+    }
+    if (updated.length === 0) return res.status(404).json({ ok: false, error: "해당 예외 신청이 없습니다." });
+    await batch.commit();
+    return res.json({ ok: true, decision, nickname: nick, updated });
+  }
+
+  // ─── 출석 사진 ───
+  const photos = db.collection("dongbaek_photos");
+
+  if (action === "upload-photo") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    if (!pin) return res.status(401).json({ ok: false, error: "먼저 PIN을 설정해 주세요." });
+    if (body.rememberToken) {
+      if (!rememberMatches(pin, body.rememberToken)) {
+        return res.status(401).json({ ok: false, error: "이 기기의 기억이 맞지 않습니다. PIN을 다시 입력해 주세요." });
+      }
+    } else if (body.pin) {
+      const verdict = verifyPin(pin, body.pin, now);
+      if (!verdict.ok) return res.status(401).json({ ok: false, error: verdict.error });
+    } else {
+      return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
+    }
+    const validation = validatePhotoUpload(config, {
+      nickname: body.nickname,
+      date: body.date,
+      caption: body.caption,
+      index: body.index,
+      todayKey: serverToday,
+    });
+    if (!validation.ok) return res.status(400).json({ ok: false, error: validation.error });
+    const parsed = parseImageBase64(body);
+    if (parsed.error) return res.status(400).json({ ok: false, error: parsed.error });
+    const { nickname: vNick, date: vDate, index: vIdx, caption: vCap } = validation;
+    const storagePath = photoStoragePath(config.id, vNick, vDate, vIdx);
+    try {
+      const bucket = resolveStorageBucket();
+      const url = await savePhotoToStorage(bucket, storagePath, parsed.buffer);
+      if (url.length > 2000) return res.status(500).json({ ok: false, error: "photoUrl too long" });
+      const record = buildPhotoRecord(config, { nickname: vNick, date: vDate, index: vIdx, caption: vCap, path: storagePath, url });
+      const docId = photoDocId(config.id, vNick, vDate, vIdx);
+      await photos.doc(docId).set(record, { merge: true });
+      return res.json({ ok: true, photo: publicPhoto({ ...record, id: docId }) });
+    } catch (err) {
+      console.error("[dongbaek] upload-photo failed", err);
+      const detail = err && err.message ? String(err.message).slice(0, 120) : "unknown";
+      return res.status(500).json({ ok: false, error: `사진 업로드 실패: ${detail}` });
+    }
+  }
+
+  if (action === "list-photos") {
+    const date = String(body.date || req.query.date || "").trim();
+    const targetNick = normalizeNickname(body.nickname || req.query.nickname || "");
+    const snap = await photos.where("seasonId", "==", config.id).get();
+    let list = snap.docs.map((doc) => publicPhoto({ ...doc.data(), id: doc.id }));
+    if (targetNick) list = list.filter((p) => p.nickname === targetNick);
+    if (date) list = list.filter((p) => p.date === date);
+    list.sort((a, b) => (a.date === b.date ? a.index - b.index : a.date < b.date ? 1 : -1));
+    return res.json({ ok: true, photos: list });
+  }
+
+  if (action === "delete-photo") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    if (!pin) return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
+    if (body.rememberToken) {
+      if (!rememberMatches(pin, body.rememberToken)) {
+        return res.status(401).json({ ok: false, error: "이 기기의 기억이 맞지 않습니다." });
+      }
+    } else if (body.pin) {
+      const verdict = verifyPin(pin, body.pin, now);
+      if (!verdict.ok) return res.status(401).json({ ok: false, error: verdict.error });
+    } else {
+      return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
+    }
+    const docId = photoDocId(config.id, nickname, body.date, body.index);
+    await photos.doc(docId).delete();
+    return res.json({ ok: true });
   }
 
   // ─── 훈련표 (슬롯) ───
@@ -373,6 +584,27 @@ async function handleDongbaekRequest(req, res) {
     return res.json({ ok: true, fine: publicFine(updated) });
   }
 
+  // 주 마감 자동 정산과 같은 계산을 운영진이 손으로 돌린다.
+  if (action === "settle-fines") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const auth = adminAuth(body.adminPw);
+    if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
+    const result = await settleFines({ db, config, todayKey: serverToday });
+    return res.json({ ok: true, ...result });
+  }
+
+  // 회원 본인 벌금 — 저장된 문서가 있으면 그것, 없으면 지금 계산해서 보여 준다.
+  if (action === "my-fine") {
+    const nick = normalizeNickname(body.nickname || req.query.nickname || "");
+    if (!nick) return res.status(400).json({ ok: false, error: "nickname required" });
+    const { record } = await readFine({ db, config, nickname: nick, todayKey: serverToday });
+    return res.json({
+      ok: true,
+      policy: publicFinePolicy(config),
+      fine: record ? fineNotice(record) : null,
+    });
+  }
+
   // ─── PIN 관리 ───
 
   if (action === "reset-pin") {
@@ -400,6 +632,169 @@ async function handleDongbaekRequest(req, res) {
     return res.json({ ok: true, needsSetup: false, rememberToken });
   }
 
+  // ─── 가입 (목록 선택 → PIN) / 로그인 / 목표 저장 ───
+  if (action === "join") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const partRef = participants.doc(participantDocId(config.id, nickname));
+    const partDoc = await partRef.get();
+    if (!partDoc.exists) {
+      return res.status(404).json({ ok: false, error: "명단에 없는 닉네임입니다. 운영진에게 문의해 주세요." });
+    }
+    if (pin) return res.status(409).json({ ok: false, error: "이미 가입돼 있습니다. PIN으로 로그인해 주세요." });
+    const confirmError = confirmPinError(body.pin, body.pinConfirm);
+    if (confirmError) return res.status(400).json({ ok: false, error: confirmError });
+    const goal = validateGoal({ goalTime: body.goalTime, pb: body.pb, motto: body.motto });
+    if (!goal.ok) return res.status(400).json({ ok: false, error: goal.error });
+    const secret = createPinSecret(body.pin);
+    if (!secret.ok) return res.status(400).json({ ok: false, error: secret.error });
+    const rememberToken = newRememberToken();
+    secret.rememberHash = hashRememberToken(rememberToken);
+    const { ok: _ok, error: _err, ...pinStored } = secret;
+    await pinRef.set(pinStored);
+    const joinPatch = { goalTime: goal.goalTime, pb: goal.pb, motto: goal.motto, joinedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    if (body.weeklyKmGoal !== undefined) {
+      const wkg = validateWeeklyKmGoal(body.weeklyKmGoal);
+      if (!wkg.ok) return res.status(400).json({ ok: false, error: wkg.error });
+      joinPatch.weeklyKmGoal = wkg.weeklyKmGoal;
+    }
+    await partRef.set(joinPatch, { merge: true });
+    return res.json({ ok: true, rememberToken, nickname, goal: { goalTime: goal.goalTime, pb: goal.pb, motto: goal.motto, weeklyKmGoal: joinPatch.weeklyKmGoal } });
+  }
+
+  if (action === "login") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    if (!pin) return res.status(404).json({ ok: false, error: "아직 가입하지 않았습니다. 목록에서 본인을 선택해 주세요." });
+    const verdict = verifyPin(pin, body.pin, now);
+    if (!verdict.ok) {
+      await pinRef.set(verdict.record);
+      return res.status(401).json({ ok: false, error: verdict.error, locked: Boolean(verdict.record.lockedUntil && now < verdict.record.lockedUntil) });
+    }
+    let nextPin = verdict.record;
+    let rememberToken = "";
+    if (body.remember === true) {
+      // 로그인은 기기 토큰을 새로 발급한다(이전 기기 토큰은 무효가 된다).
+      rememberToken = newRememberToken();
+      nextPin = { ...nextPin, rememberHash: hashRememberToken(rememberToken) };
+    }
+    await pinRef.set(nextPin);
+    return res.json({ ok: true, rememberToken, nickname });
+  }
+
+  if (action === "save-goal") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    if (!pin) return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
+    if (body.rememberToken) {
+      if (!rememberMatches(pin, body.rememberToken)) return res.status(401).json({ ok: false, error: "이 기기의 기억이 맞지 않습니다." });
+    } else if (body.pin) {
+      const verdict = verifyPin(pin, body.pin, now);
+      if (!verdict.ok) return res.status(401).json({ ok: false, error: verdict.error });
+    } else {
+      return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
+    }
+    const goal = validateGoal({ goalTime: body.goalTime, pb: body.pb, motto: body.motto });
+    if (!goal.ok) return res.status(400).json({ ok: false, error: goal.error });
+    const patch = { goalTime: goal.goalTime, pb: goal.pb, motto: goal.motto, updatedAt: new Date().toISOString() };
+    if (typeof body.distancePublic === "boolean") patch.distancePublic = body.distancePublic;
+    if (body.weeklyKmGoal !== undefined) {
+      const wkg = validateWeeklyKmGoal(body.weeklyKmGoal);
+      if (!wkg.ok) return res.status(400).json({ ok: false, error: wkg.error });
+      patch.weeklyKmGoal = wkg.weeklyKmGoal;
+    }
+    await participants.doc(participantDocId(config.id, nickname)).set(patch, { merge: true });
+    // 주차별 목표 저장 — 그 주 목표를 거리 문서의 weeks 맵에도 고정해 둔다(지난 주 목표가 남도록).
+    if (patch.weeklyKmGoal !== undefined) {
+      const gw = deriveSeason(config).weeks.find((w) => w.number > 0 && serverToday >= w.start && serverToday <= w.end) || null;
+      if (gw) {
+        const gref = db.collection("dongbaek_distance").doc(distanceDocId(config.id, nickname));
+        const gprev = await gref.get();
+        await gref.set({ weeks: withWeekEntry(gprev.exists ? gprev.data() : null, { week: gw.start, goalKm: patch.weeklyKmGoal }) }, { merge: true });
+      }
+    }
+    return res.json({ ok: true, goal: { goalTime: goal.goalTime, pb: goal.pb, motto: goal.motto, weeklyKmGoal: patch.weeklyKmGoal } });
+  }
+
+  // ─── 가민 주간 마일리지 (이번 주 누적 거리 + 주간 목표) ───
+  const distances = db.collection("dongbaek_distance");
+  const derivedWeeks = deriveSeason(config).weeks;
+  const currentWeek = derivedWeeks.find(
+    (w) => w.number > 0 && serverToday >= w.start && serverToday <= w.end
+  ) || null;
+  const currentWeekStart = currentWeek ? currentWeek.start : "";
+
+  if (action === "save-distance") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    if (!pin) return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
+    if (body.rememberToken) {
+      if (!rememberMatches(pin, body.rememberToken)) return res.status(401).json({ ok: false, error: "이 기기의 기억이 맞지 않습니다." });
+    } else if (body.pin) {
+      const verdict = verifyPin(pin, body.pin, now);
+      if (!verdict.ok) return res.status(401).json({ ok: false, error: verdict.error });
+    } else {
+      return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
+    }
+    const week = String(body.week || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(week)) return res.status(400).json({ ok: false, error: "week (YYYY-MM-DD) required" });
+    const wkg = validateWeeklyKmGoal(body.goalKm);
+    if (!wkg.ok) return res.status(400).json({ ok: false, error: wkg.error });
+    const weekObj = derivedWeeks.find((w) => w.start === week) || null;
+    const record = buildDistanceRecord(config.id, nickname, {
+      week,
+      weekNumber: weekObj ? weekObj.number : Number(body.weekNumber) || 0,
+      km: body.km,
+      count: body.count,
+      goalKm: wkg.weeklyKmGoal,
+      activities: body.activities,
+    });
+    const distRef = distances.doc(distanceDocId(config.id, nickname));
+    const distPrev = await distRef.get();
+    record.weeks = withWeekEntry(distPrev.exists ? distPrev.data() : null, {
+      week,
+      km: record.km,
+      count: record.count,
+      goalKm: record.goalKm,
+    });
+    await distRef.set(record, { merge: true });
+    return res.json({ ok: true, distance: publicDistance(record, { goalKm: wkg.weeklyKmGoal, currentWeek: currentWeekStart }) });
+  }
+
+  if (action === "distance-board") {
+    const [partSnap, distSnap] = await Promise.all([participants.get(), distances.get()]);
+    const distByNick = new Map(
+      distSnap.docs.map((d) => d.data()).filter((r) => r.seasonId === config.id).map((r) => [r.nickname, r])
+    );
+    const list = partSnap.docs
+      .map((d) => d.data())
+      .filter((r) => r.seasonId === config.id && r.distancePublic === true)
+      .map((r) => {
+        const rec = distByNick.get(r.nickname) || { nickname: r.nickname, week: "", weekNumber: 0, km: 0, count: 0 };
+        return publicDistance(rec, { goalKm: Number(r.weeklyKmGoal) || 0, currentWeek: currentWeekStart });
+      });
+    return res.json({
+      ok: true,
+      week: currentWeek ? { number: currentWeek.number, start: currentWeek.start, end: currentWeek.end } : null,
+      distances: list,
+    });
+  }
+
+  if (action === "set-distance-public") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    if (!pin) return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
+    if (body.rememberToken) {
+      if (!rememberMatches(pin, body.rememberToken)) return res.status(401).json({ ok: false, error: "이 기기의 기억이 맞지 않습니다." });
+    } else if (body.pin) {
+      const verdict = verifyPin(pin, body.pin, now);
+      if (!verdict.ok) return res.status(401).json({ ok: false, error: verdict.error });
+    } else {
+      return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
+    }
+    const isPublic = body.distancePublic === true;
+    await participants.doc(participantDocId(config.id, nickname)).set(
+      { distancePublic: isPublic, updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+    return res.json({ ok: true, distancePublic: isPublic });
+  }
+
   const date = action === "check-in" ? serverToday : requested;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return res.status(400).json({ ok: false, error: "nickname and date are required" });
@@ -410,7 +805,19 @@ async function handleDongbaekRequest(req, res) {
   const attRecords = attendance.docs.map((doc) => doc.data()).filter((row) => row.seasonId === config.id);
 
   if (action === "summary") {
-    return res.json(publicSummary(summarizeCheckIn(config, date, attRecords), pin, now));
+    const partDoc = await participants.doc(participantDocId(config.id, nickname)).get();
+    const part = partDoc.exists ? partDoc.data() : {};
+    const attendedSet = new Set(attRecords.filter((r) => r.kind === "attend").map((r) => r.date));
+    const ach = computeWeeklyAchievements(config, {
+      joinDate: part.joinDate,
+      leaveDate: part.leaveDate,
+      attendedDates: attendedSet,
+      todayKey: date,
+    });
+    return res.json({
+      ...publicSummary(summarizeCheckIn(config, date, attRecords), pin, now),
+      achievements: publicAchievements(ach),
+    });
   }
 
   if (action === "check-in") {
@@ -449,6 +856,16 @@ async function handleDongbaekRequest(req, res) {
     await db.collection("dongbaek_attendance").doc(id).set(record, { merge: true });
     const next = attRecords.filter((row) => row.date !== serverToday).concat([record]);
     const payload = publicSummary(summarizeCheckIn(config, serverToday, next), nextPin, now);
+    const partDoc = await participants.doc(participantDocId(config.id, nickname)).get();
+    const part = partDoc.exists ? partDoc.data() : {};
+    payload.achievements = publicAchievements(
+      computeWeeklyAchievements(config, {
+        joinDate: part.joinDate,
+        leaveDate: part.leaveDate,
+        attendedDates: new Set(next.filter((r) => r.kind === "attend").map((r) => r.date)),
+        todayKey: serverToday,
+      })
+    );
     if (issuedToken) payload.rememberToken = issuedToken;
     return res.json(payload);
   }

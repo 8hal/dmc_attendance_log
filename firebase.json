@@ -53,6 +53,10 @@
       {
         "source": "/api/dongbaek",
         "function": { "functionId": "dongbaek", "region": "asia-northeast3" }
+      },
+      {
+        "source": "/api/garmin",
+        "function": { "functionId": "garmin", "region": "asia-northeast3" }
       }
     ],
     "headers": [

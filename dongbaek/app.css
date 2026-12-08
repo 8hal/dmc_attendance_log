@@ -1,73 +1,419 @@
-/* 레이아웃만. 색은 theme.css 변수를 쓴다. */
+/* 동백 컴포넌트. 레이아웃·모양만. 색은 theme.css 토큰을 쓴다. */
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  font-family: "Noto Sans KR", system-ui, sans-serif;
+  font-family: "Noto Sans KR", system-ui, -apple-system, "Segoe UI", sans-serif;
   background: var(--bg);
   color: var(--text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
-.app { max-width: 480px; margin: 0 auto; min-height: 100dvh; background: var(--surface); }
-.bar {
+a { color: inherit; }
+
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  background: var(--bg);
+  padding-bottom: 32px;
+}
+
+/* ── 앱바 ── */
+.appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px 15px;
+  color: var(--on-ink);
+}
+.appbar .brand { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.appbar .brand-sub { font-size: 11px;  color: var(--on-ink-faint); margin-top: 2px; }
+.appbar .spacer { margin-left: auto; }
+.appbar a {
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--cyan);
+  border: 1px solid var(--on-ink-line);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.wrap { padding: 0 16px; }
+
+/* ── 히어로 = 오늘 커맨드 서피스 (검정 + 시안) ──
+   오늘 할 일(출석)과 시즌 맥락(링)을 한 화면에. CTA가 이 화면의 주인공이다. */
+.hero {
+  position: relative;
+  margin: 4px 16px 0;
+  padding: 16px 20px 20px;
+  border-radius: var(--r-lg);
+  color: var(--on-ink);
+  overflow: hidden;
+  background:
+    radial-gradient(120% 140% at 100% 0%, var(--on-ink-glow), transparent 55%),
+    linear-gradient(160deg, var(--ink-2), var(--ink));
+  box-shadow: var(--shadow-2);
+}
+.hero-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hero-phase { font-size: 12px; font-weight: 700; color: var(--cyan); }
+.hero-dday { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+
+/* 이번 주 3점 — 히어로의 주인공. 달성 가능한 목표라 동기가 된다.
+   점수는 꽃잎 7장(그 주 7일)으로 채운다(예외 0.5점은 반투명 꽃잎). */
+.week-goal { text-align: center; margin: 12px 0 2px; }
+.wg-label { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: var(--on-ink-faint); }
+.wg-score { font-size: 15px; font-weight: 700; color: var(--on-ink-muted); }
+.wg-score b { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; color: var(--stage-goal); }
+.wg-goal { margin-left: 8px; font-size: 12px; font-weight: 700; color: var(--on-ink-faint); }
+.wg-hint { margin-top: 8px; min-height: 18px; font-size: 13px; font-weight: 800; color: var(--cyan); }
+
+/* 주간 보상 그래픽 — 3개의 호(arc)로 이뤄진 링.
+   1~3점: 호가 하나씩 시안(--stage-goal)으로 채워지고, 3점에서 원이 닫힌다(= 목표 완성).
+   4~6점: 같은 호가 동백 분홍(--stage-over)으로 한 번 더 칠해진다(= 초과, 더 좋은 것).
+   7/7(풀출석): 가운데에 동백꽃이 피어나며 전체가 금색(--stage-full)으로 만개한다. */
+.bloom { position: relative; display: flex; justify-content: center; margin: 2px 0 10px; animation: bloom-in 0.5s cubic-bezier(0.22, 1.2, 0.36, 1); }
+@keyframes bloom-in { from { transform: scale(0.72); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.flower { width: 124px; height: 124px; overflow: visible; transition: filter 0.4s ease; }
+.flower path, .flower circle { fill: none; stroke-linecap: round; }
+/* 바깥 링 = 이번 주 마일리지(km). 시안, 초과는 동백 분홍으로 덧칠. */
+.mile-base { stroke: var(--on-ink-disabled); stroke-width: 3.2; }
+.mile-c1 { stroke: var(--stage-mile); stroke-width: 3.2; transition: stroke-dasharray 0.5s ease; }
+.mile-c2 { stroke: var(--stage-over); stroke-width: 3.2; transition: stroke-dasharray 0.5s ease; }
+/* 마일리지 값 — 링 바깥 줄(링 색 = 민트) */
+.wg-mile { margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--stage-mile); }
+.wg-mile b { font-size: 16px; font-weight: 800; }
+.wg-mile-goal { margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--on-ink-faint); }
+.ring-base { stroke: var(--stage-base); stroke-width: 4.6; }
+.ring-c1 { stroke: var(--stage-goal); stroke-width: 4.6; transition: stroke-dasharray 0.45s ease; }
+.ring-c2 { stroke: var(--stage-over); stroke-width: 4.6; transition: stroke-dasharray 0.45s ease, stroke 0.3s ease; }
+.sprout { opacity: 0; transition: opacity 0.35s ease; }
+.sprout ellipse { fill: var(--stage-full); }
+.sprout circle { fill: var(--ink); }
+.bloom.bloomed .flower { filter: drop-shadow(0 0 12px var(--on-ink-halo)); }
+.bloom.full .flower .ring-c1, .bloom.full .flower .ring-c2 { stroke: var(--stage-full); }
+.bloom.full .flower .sprout { opacity: 1; }
+.bloom.full .flower { filter: drop-shadow(0 0 18px var(--stage-full-glow)); }
+.bloom.full + .wg-score b { color: var(--stage-full); }
+@media (prefers-reduced-motion: reduce) { .bloom { animation: none; } }
+
+/* 오늘 상태 — 점 하나로 상태를 읽는다 */
+.today-state { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font-size: 14px; font-weight: 600; }
+.state-dot { width: 9px; height: 9px; border-radius: 999px; background: var(--dot-off); flex: none; }
+.state-dot.ready { background: var(--dot-ready); box-shadow: 0 0 0 4px var(--on-ink-glow); }
+.state-dot.on { background: var(--dot-on); }
+.state-dot.off { background: var(--dot-off); }
+
+/* 주 CTA — 화면에서 유일하게 밝은 요소 */
+.cta {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; margin-top: 14px; padding: 18px;
+  border: none; border-radius: 999px; cursor: pointer;
+  font: inherit; font-weight: 800; font-size: 17px;
+  color: var(--on-accent);
+  background: linear-gradient(160deg, var(--cyan-strong), var(--cyan));
+  box-shadow: 0 10px 24px var(--on-ink-shadow);
+}
+.cta:active { transform: translateY(1px); }
+.cta:disabled { background: var(--on-ink-disabled); color: var(--on-ink-faint); box-shadow: none; cursor: default; transform: none; }
+.hero-note { margin-top: 10px; text-align: center; font-size: 12px; color: var(--on-ink-faint); }
+.hero-tools { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+.hero-tools a { font-size: 12px; font-weight: 700; color: var(--on-ink-faint); text-decoration: none; border: 1px solid var(--on-ink-disabled); padding: 5px 12px; border-radius: 999px; }
+
+/* 앱바 우측 아이콘(로그아웃) */
+.appbar-icon {
+  margin-left: auto; display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; padding: 0; border-radius: 999px;
+  border: 1px solid var(--on-ink-line); background: transparent; color: var(--cyan); cursor: pointer;
+}
+.appbar-icon svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ── 카드 ── */
+.card {
+  margin: 14px 16px 0;
+  padding: 18px;
+  background: var(--surface);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-1);
+}
+/* .wrap 안에서는 .wrap의 좌우 패딩(0 16px)을 쓴다 → 카드·안내문의 자체 좌우 마진 0.
+   (예전엔 페이지마다 인라인 style="margin-left:0;margin-right:0"를 20여 곳에 박았다) */
+.wrap .card, .wrap .foot, .wrap .fold { margin-left: 0; margin-right: 0; }
+.card-head {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  padding: 12px 16px;
-  color: var(--on-header);
+  gap: 10px;
 }
-.bar strong { font-size: 17px; }
-.bar span { margin-left: auto; font-size: 12px; }
-.main { padding: 16px 16px 32px; }
-h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
-.status { margin: 4px 0 0; font-size: 16px; font-weight: 800; color: var(--accent); }
-.note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
-.card {
-  margin-top: 16px;
-  padding: 16px;
-  border: 2px solid var(--accent);
-  border-radius: 14px;
-  background: var(--highlight);
+.card-head h2 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+.card-head .pill { margin-left: auto; }
+.card p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+
+.pill {
+  display: inline-block;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface-2);
+  color: var(--muted);
 }
-.card h2 { margin: 0 0 4px; font-size: 16px; }
-.card p { margin: 0; color: var(--muted); font-size: 14px; }
-.fold { margin-top: 16px; border-top: 1px solid var(--line); }
-.fold summary { padding: 12px 0; font-weight: 800; cursor: pointer; }
-ol { list-style: none; margin: 0; padding: 0; }
-li {
+.pill.accent { background: var(--accent-tint); color: var(--cyan-ink); }
+.pill.ok { background: var(--ok-bg); color: var(--ok); }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+
+/* ── 주차 점 (요일 + 날짜) ── */
+.dots { display: flex; gap: 6px; margin-top: 14px; }
+.dot {
+  flex: 1;
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 14px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 0 6px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--faint);
+  border: 1px solid var(--line);
+  font-weight: 700;
 }
-li.current { color: var(--accent); font-weight: 800; }
-li span { color: var(--muted); font-weight: 500; }
-.checkin { margin-top: 16px; }
-.checkin h2 { margin: 0 0 6px; font-size: 16px; }
-.checkin-label { display: block; font-size: 13px; color: var(--muted); }
-.checkin-label input {
+.dot b { font-size: 11px; }
+.dot i { font-size: 11px; font-style: normal; font-weight: 600; opacity: 0.75; }
+.dot.on { background: linear-gradient(160deg, var(--cyan-strong), var(--cyan)); color: var(--on-accent); border-color: transparent; }
+.dot.today { outline: 2px solid var(--cyan); outline-offset: 1px; }
+
+/* ── 주간 목표 핍 (●●○) — 점수는 숫자보다 점으로 먼저 읽힌다 ── */
+.goal-pips { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.goal-pips .pips { display: inline-flex; gap: 6px; }
+.pip { width: 12px; height: 12px; border-radius: 999px; background: var(--line-2); border: 1px solid var(--line); }
+.pip.on { background: linear-gradient(160deg, var(--cyan-strong), var(--cyan)); border-color: transparent; }
+.goal-pips .gp-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+
+/* ── 폼 ── */
+.field { display: block; margin-top: 14px; }
+.field > span { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.input {
   display: block;
   width: 100%;
-  margin-top: 4px;
-  padding: 10px 12px;
+  padding: 13px 14px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   font: inherit;
   color: var(--text);
   background: var(--surface);
 }
-.checkin-remember { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; }
-#checkin-button {
-  margin-top: 12px;
-  width: 100%;
-  padding: 14px;
+.input:focus { outline: none; border-color: var(--cyan-strong); box-shadow: var(--ring); }
+.checkline { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; color: var(--muted); }
+
+/* ── 버튼 ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: none;
-  border-radius: 999px;
-  background: var(--header);
-  color: var(--on-header);
+  border-radius: var(--r-sm);
+  padding: 12px 18px;
   font: inherit;
-  font-weight: 800;
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--surface-2);
+  color: var(--text);
 }
-#checkin-button:disabled { background: var(--line); color: var(--muted); }
-.foot { margin: 16px 0 0; font-size: 12px; color: var(--muted); }
+.btn:active { transform: translateY(1px); }
+.btn-block { display: flex; width: 100%; }
+.btn-primary {
+  margin-top: 16px;
+  width: 100%;
+  padding: 17px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 800;
+  font-size: 16px;
+}
+.btn-accent { background: linear-gradient(160deg, var(--cyan-strong), var(--cyan)); color: var(--on-accent); }
+.btn:disabled { background: var(--line-2); color: var(--faint); cursor: default; transform: none; }
+.mt { margin-top: 16px; }
+
+/* ── 목록(전체 주차) ── */
+.fold {
+  margin: 16px;
+  background: var(--surface);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+}
+.fold > summary {
+  padding: 16px 18px;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  list-style: none;
+}
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: "▾"; float: right; color: var(--faint); transition: transform 0.2s; }
+.fold[open] > summary::after { transform: rotate(180deg); }
+.fold-body { padding: 4px 18px 16px; }
+ol.weeks { list-style: none; margin: 0; padding: 0 18px 8px; }
+ol.weeks li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 0;
+  border-top: 1px solid var(--line-2);
+  font-size: 14px;
+}
+ol.weeks li strong { font-weight: 700; }
+ol.weeks li span { color: var(--muted); font-size: 13px; }
+ol.weeks li.current { color: var(--cyan-ink); }
+ol.weeks li.current strong { color: var(--cyan-ink); }
+ol.weeks li.current::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--cyan); margin-right: 8px; }
+
+/* ── 안내문 ── */
+.note-line { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.foot { margin: 18px 16px 0; font-size: 12px; color: var(--faint); line-height: 1.6; }
+.foot a { color: var(--muted); }
+
+/* ── 하단 탭바 ── */
+.has-tabbar { padding-bottom: 88px; }
+.tabbar {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  z-index: 30;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  background: var(--tabbar-bg);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line);
+  padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+}
+.tabbar a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-decoration: none;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 0;
+  border-radius: 12px;
+}
+.tabbar a svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar a.active { color: var(--cyan-ink); }
+.tabbar a.active svg { stroke: var(--cyan-strong); }
+.tabbar a:active { background: var(--surface-2); }
+
+/* ── 벌금 안내 카드 (주 마감 정산) ── */
+.card-fine { border: 1px solid var(--warn-line); }
+.fine-rows { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.fine-row { display: flex; align-items: baseline; gap: 10px; }
+.fine-k { font-size: 13px; color: var(--muted); font-weight: 600; min-width: 64px; }
+.fine-v { font-size: 14px; font-weight: 700; }
+.fine-account { font-variant-numeric: tabular-nums; }
+
+/* ── 마일리지 ── */
+.mileage { display: flex; align-items: baseline; gap: 10px; margin: 10px 0 6px; }
+.mileage-km { font-size: 30px; font-weight: 800; color: var(--cyan-ink); }
+.mileage-km span { font-size: 15px; margin-left: 2px; }
+.mileage-sub { color: var(--faint); font-size: 13px; }
+.linkbtn { background: none; border: none; padding: 0; color: var(--cyan-ink); font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+a.linkbtn:hover { text-decoration: underline; }
+
+/* ── 주간 목표 (마일리지) ── */
+.goal-row { display: flex; align-items: center; gap: 6px; margin: 4px 0 2px; flex-wrap: wrap; }
+.goal-row .goal-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.goal-input { width: 74px; padding: 6px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+.goal-unit { font-size: 13px; color: var(--muted); }
+.goal-msg { font-size: 12px; color: var(--ok); }
+.goal-meter { margin-top: 8px; }
+.goal-bar { height: 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.goal-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan-strong), var(--cyan)); }
+.goal-fill.met { background: var(--ok); }
+.goal-line { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 5px; }
+.goal-line .val { font-weight: 700; color: var(--cyan-ink); }
+.badge.met-b { background: var(--ok-bg); color: var(--ok); }
+.week-tabs { display: flex; gap: 6px; margin: 10px 0 0; flex-wrap: wrap; }
+.wtab { border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.wtab.active { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.goal-chip { border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.goal-chip.active { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+
+/* ── 주간 거리 히어로(링) — 다크 히어로 위 ── */
+.mt-hero { position: relative; border-radius: var(--r-lg); padding: 16px 18px 20px; margin: 8px 0 14px;
+  background: radial-gradient(120% 90% at 50% 0%, var(--ink-2) 0%, var(--ink) 60%); overflow: hidden; }
+.mt-hero-top { display: flex; justify-content: space-between; align-items: center; }
+.mt-hero .week-chip { font-size: 12px; font-weight: 700; color: var(--cyan); border: 1px solid var(--on-ink-line); border-radius: 999px; padding: 3px 10px; }
+.mt-hero .dday { font-size: 13px; font-weight: 800; color: var(--on-ink); letter-spacing: .5px; }
+.ring-wrap { position: relative; width: 186px; height: 186px; margin: 10px auto 4px; }
+.ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-linecap: round; }
+.ring .base { stroke: var(--on-ink-disabled); stroke-width: 10; }
+.ring .goal { stroke: var(--stage-goal); stroke-width: 10; transition: stroke-dasharray .5s ease; }
+.ring .over { stroke: var(--stage-over); stroke-width: 10; transition: stroke-dasharray .5s ease; }
+.ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring-km { font-size: 40px; font-weight: 800; color: var(--on-ink); line-height: 1; }
+.ring-km span { font-size: 16px; font-weight: 700; margin-left: 3px; }
+.ring-goal { font-size: 13px; color: var(--on-ink-faint); margin-top: 6px; }
+.mt-hint { text-align: center; font-size: 14px; font-weight: 700; color: var(--cyan); margin-top: 2px; }
+.mt-hint.met { color: var(--stage-over); }
+
+/* ── 요일 막대 ── */
+.week-bars { display: flex; align-items: flex-end; gap: 6px; height: 108px; margin-top: 12px; }
+.daycol { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; }
+.daycol .bar { width: 100%; min-height: 3px; border-radius: 6px 6px 3px 3px; background: var(--surface-2); border: 1px solid var(--line); }
+.daycol .bar.hit { background: linear-gradient(180deg, var(--cyan), var(--cyan-strong)); border-color: transparent; }
+.daycol .bar.today { box-shadow: 0 0 0 2px var(--wd-today-ring); }
+.daycol .dl { font-size: 11px; color: var(--faint); }
+.daycol .dv { font-size: 11px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 12px; }
+
+/* ── 최근 4주 추이 ── */
+.wk-bars { display: flex; align-items: flex-end; gap: 10px; height: 84px; margin-top: 10px; }
+.wkcol { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; height: 100%; }
+.wkcol .wbar { width: 70%; min-height: 3px; border-radius: 5px 5px 3px 3px; background: var(--surface-2); border: 1px solid var(--line); }
+.wkcol .wbar.cur { background: linear-gradient(180deg, var(--cyan), var(--cyan-strong)); border-color: transparent; }
+.wkcol .wl { font-size: 11px; color: var(--faint); }
+
+/* ── 거리 목표 달성도(라이트 카드 위) ── */
+.dist-goal { display: inline-flex; align-items: center; gap: 8px; }
+.dist-bar { display: inline-block; width: 56px; height: 6px; border-radius: 999px; background: var(--wd-none); overflow: hidden; vertical-align: middle; }
+.dist-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan-strong), var(--cyan)); }
+.dist-fill.met { background: var(--ok); }
+.dist-pct { font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dist-pct.met { color: var(--ok); }
+
+/* ── 명단 (다른 회원 출석) ── */
+.member-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line-2); }
+.member-row:first-child { border-top: none; }
+.member-name { font-weight: 700; }
+.member-meta { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.att-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--line-2); flex: none; }
+.att-dot.on { background: var(--ok); }
+
+/* ── 사진 ── */
+.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+.photo-cell { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); cursor: pointer; padding: 0; }
+.photo-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-cell .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 6px; font-size: 11px; font-weight: 600; color: var(--on-media-text);
+  background: linear-gradient(transparent, var(--on-media-scrim)); }
+.photo-add { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 12px;
+  border: 1.5px dashed var(--line); color: var(--faint); font-size: 26px; font-weight: 400; cursor: pointer; background: var(--surface-2); }
+.photo-add[disabled] { opacity: .45; cursor: default; }
+.photo-empty { color: var(--faint); font-size: 13px; margin-top: 10px; }
+.lightbox { position: fixed; inset: 0; z-index: 60; background: var(--scrim); display: none; align-items: center; justify-content: center; padding: 18px; }
+.lightbox.open { display: flex; flex-direction: column; gap: 12px; }
+.lightbox img { max-width: 100%; max-height: 80vh; border-radius: 12px; }
+.lightbox .lb-cap { color: var(--on-media-muted); font-size: 13px; }
+.lightbox .lb-close { position: absolute; top: 16px; right: 18px; color: var(--on-media-text); font-size: 26px; cursor: pointer; background: none; border: none; }

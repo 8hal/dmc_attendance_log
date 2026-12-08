@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0e13">
+  <title>동백 예외 신청</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    .stat-line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 9px 0; border-top: 1px solid var(--line-2); }
+    .stat-line:first-child { border-top: none; }
+    .stat-line .val { font-weight: 700; color: var(--cyan-ink); }
+    #excDateOptions label { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 7px 0; }
+    .exc-msg { font-size: 13px; margin-top: 8px; }
+    .exc-msg.ok { color: var(--ok); }
+    .exc-msg.err { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="appbar">
+      <div>
+        <div class="brand">예외 신청</div>
+        <div class="brand-sub">동백 · 아파서 못 뛴 날</div>
+      </div>
+      <a href="index.html" style="margin-left:auto">홈 ›</a>
+    </header>
+
+    <div class="wrap">
+      <section class="card">
+        <div class="card-head"><h2>누구신가요</h2><span class="pill" id="who-pill">—</span></div>
+        <label class="field" id="nickField"><span>닉네임</span>
+          <input class="input" id="excNick" maxlength="40" placeholder="닉네임 입력">
+        </label>
+        <button class="btn btn-primary" id="loadBtn">불러오기</button>
+      </section>
+
+      <section class="card" id="formCard" hidden>
+        <div class="card-head"><h2>예외 신청</h2></div>
+        <p class="note-line">이번 주 지난 훈련일 중 못 뛴 날을 고릅니다. 승인되면 그 날은 0.5점입니다. 예외는 출석 일수에 들어가지 않습니다.</p>
+        <label class="field"><span>종류</span>
+          <select class="input" id="excKind">
+            <option value="부상">부상</option>
+            <option value="질병">질병</option>
+            <option value="휴가">휴가</option>
+            <option value="경조사">경조사</option>
+            <option value="일정">일정</option>
+            <option value="기타">기타</option>
+          </select>
+        </label>
+        <div class="field"><span>날짜</span>
+          <div id="excDateOptions"></div>
+        </div>
+        <label class="field"><span>사유 (선택)</span>
+          <input class="input" id="excReason" maxlength="200" placeholder="예: 개인 사정">
+        </label>
+        <div class="exc-msg" id="excMsg"></div>
+        <button class="btn btn-primary" id="excSubmitBtn">예외 제출</button>
+      </section>
+
+      <section class="card" id="histCard" hidden>
+        <div class="card-head"><h2>내 예외 내역</h2><span class="pill" id="excCount">—</span></div>
+        <div id="excHistory"><p class="note-line">아직 없습니다.</p></div>
+      </section>
+
+      <p class="foot">예외는 운영진 승인 뒤에 점수로 인정됩니다.</p>
+    </div>
+  </div>
+  <script>
+  const API = "/api/dongbaek";
+  const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+  let nick = "";
+  let weekInfo = { weeks: [], currentWeek: null, today: "" };
+  let allExc = [];
+
+  function todayKST() {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  }
+  function weekdayKo(k) { return WEEKDAYS[new Date(k + "T00:00:00Z").getUTCDay()]; }
+  function fmtKo(k) { const [, m, d] = k.split("-"); return `${Number(m)}/${Number(d)}(${weekdayKo(k)})`; }
+  function today() { return weekInfo.today || todayKST(); }
+
+  document.getElementById("loadBtn").addEventListener("click", () => {
+    const v = document.getElementById("excNick").value.trim();
+    if (v) load(v);
+  });
+  document.getElementById("excNick").addEventListener("keydown", (e) => { if (e.key === "Enter") { const v = document.getElementById("excNick").value.trim(); if (v) load(v); } });
+
+  async function load(nickname) {
+    nick = nickname;
+    document.getElementById("who-pill").textContent = nick;
+    const enc = encodeURIComponent(nick);
+    const [pr, wi, er] = await Promise.all([
+      fetch(`${API}?action=my-status&nickname=${enc}`).then((r) => r.json()).catch(() => ({})),
+      fetch(`${API}?action=week-info`).then((r) => r.json()).catch(() => ({})),
+      fetch(`${API}?action=list-exceptions&nickname=${enc}`).then((r) => r.json()).catch(() => ({})),
+    ]);
+    if (!pr.ok || !pr.registered) {
+      document.getElementById("excMsg").className = "exc-msg err";
+      document.getElementById("excMsg").textContent = `${nick} 님은 아직 동백에 참가하지 않았습니다.`;
+      return;
+    }
+    weekInfo = { weeks: (wi.weeks || []).filter((w) => w.number > 0), currentWeek: wi.currentWeek || null, today: wi.today || "" };
+    allExc = er.ok ? er.exceptions : [];
+    document.getElementById("formCard").hidden = false;
+    document.getElementById("histCard").hidden = false;
+    renderDates();
+    renderHistory();
+  }
+
+  function currentWeek() { return weekInfo.currentWeek || null; }
+
+  function renderDates() {
+    const box = document.getElementById("excDateOptions");
+    const wk = currentWeek();
+    if (!wk) { box.innerHTML = "<p class='note-line'>현재 훈련 기간이 아닙니다.</p>"; return; }
+    const now = today();
+    const past = wk.dates.filter((d) => d < now);
+    box.innerHTML = past.map((d) => {
+      const exc = allExc.some((e) => e.dates.includes(d));
+      return `<label><input type="checkbox" value="${d}" ${exc ? "disabled" : ""}> ${fmtKo(d)}${exc ? " (이미 예외)" : ""}</label>`;
+    }).join("") || "<p class='note-line'>이번 주에 예외 신청할 지난 날짜가 없습니다.</p>";
+  }
+
+  function renderHistory() {
+    const el = document.getElementById("excHistory");
+    const rows = [];
+    for (const e of allExc) {
+      for (const d of e.dates || []) {
+        const st = e.status === "approved" ? "승인" : e.status === "rejected" ? "반려" : "대기";
+        const cls = e.status === "approved" ? "var(--ok)" : e.status === "rejected" ? "var(--danger)" : "var(--muted)";
+        rows.push({ d, kind: e.kind, st, cls });
+      }
+    }
+    rows.sort((a, b) => (a.d < b.d ? 1 : -1));
+    document.getElementById("excCount").textContent = rows.length ? rows.length + "일" : "—";
+    el.innerHTML = rows.length
+      ? rows.map((r) => `<div class="stat-line"><span>${fmtKo(r.d)} · ${r.kind}</span><span class="val" style="color:${r.cls}">${r.st}</span></div>`).join("")
+      : '<p class="note-line">아직 없습니다.</p>';
+  }
+
+  document.getElementById("excSubmitBtn").addEventListener("click", async () => {
+    const checked = [...document.querySelectorAll("#excDateOptions input[type=checkbox]:checked")].map((cb) => cb.value);
+    const msg = document.getElementById("excMsg");
+    if (!checked.length) { msg.className = "exc-msg err"; msg.textContent = "날짜를 선택해 주세요."; return; }
+    const btn = document.getElementById("excSubmitBtn");
+    btn.disabled = true;
+    const body = { nickname: nick, kind: document.getElementById("excKind").value, dates: checked, reason: document.getElementById("excReason").value.trim() };
+    const dev = JSON.parse(localStorage.getItem("dongbaek-device") || "null");
+    if (dev && dev.token) body.rememberToken = dev.token;
+    const data = await fetch(`${API}?action=submit-exception`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json()).catch(() => ({}));
+    btn.disabled = false;
+    if (!data.ok) { msg.className = "exc-msg err"; msg.textContent = data.error || "제출하지 못했습니다."; return; }
+    msg.className = "exc-msg ok";
+    msg.textContent = `제출됐습니다 — ${checked.length}일 · 운영진 승인 대기 (${(checked.length * 0.5)}점)`;
+    document.getElementById("excReason").value = "";
+    const er = await fetch(`${API}?action=list-exceptions&nickname=${encodeURIComponent(nick)}`).then((r) => r.json()).catch(() => ({}));
+    allExc = er.ok ? er.exceptions : [];
+    renderDates();
+    renderHistory();
+  });
+
+  try {
+    const device = JSON.parse(localStorage.getItem("dongbaek-device") || "null");
+    if (device && device.nickname) { document.getElementById("excNick").value = device.nickname; load(device.nickname); }
+  } catch (_) {}
+  </script>
+</body>
+</html>

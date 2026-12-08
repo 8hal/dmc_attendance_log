@@ -1,100 +1,12 @@
 import { DONGBAEK_SEASON } from "./season-config.js";
-import { summarizeCheckIn, normalizeNickname } from "./checkin.js";
-import { buildHomeModel, formatKoreanDate, formatStatus, kstDateKey } from "./season.js";
+import { buildHomeModel, formatKoreanDate, weekdayKo, kstDateKey } from "./season.js";
 
-// ─── 참가 신청 ───
+// 동백 홈 — 로그인(기기 토큰)이 있으면 출석, 없으면 로그인/가입 유도.
+// 출석에는 PIN을 쓰지 않는다. PIN은 가입·로그인(join.html)에서만.
+// 홈의 주인공은 '이번 주 3점'(달성 가능한 목표). 100일 전체 진행은 달성 가능성이 낮아
+// 홈에 두지 않는다 — 달력 탭에 있다.
 const API = "/api/dongbaek";
-
-async function checkRegistration(nickname) {
-  if (!nickname) return;
-  const res = await fetch(`${API}?action=my-status&nickname=${encodeURIComponent(nickname)}`);
-  const data = await res.json();
-  const form = document.querySelector("#signup-form");
-  const active = document.querySelector("#signup-active");
-  const status = document.querySelector("#signup-status");
-  if (data.ok && data.registered) {
-    form.hidden = true;
-    active.hidden = false;
-    status.textContent = `${nickname} 님, 환영합니다!`;
-  } else {
-    form.hidden = false;
-    active.hidden = true;
-    status.textContent = "동백 시즌에 참가하려면 신청해 주세요.";
-  }
-}
-
-document.querySelector("#signup-button")?.addEventListener("click", async () => {
-  const nickname = normalizeNickname(document.querySelector("#signup-name")?.value);
-  if (!nickname) { document.querySelector("#signup-status").textContent = "닉네임을 입력해 주세요."; return; }
-  const button = document.querySelector("#signup-button");
-  button.disabled = true;
-  button.textContent = "처리 중…";
-  try {
-    const res = await fetch(`${API}?action=add-participant`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nickname, joinDate: kstDateKey() }),
-    });
-    const data = await res.json();
-    if (data.ok) {
-      document.querySelector("#signup-status").textContent = `${nickname} 님, 동백 참가가 등록됐습니다!`;
-      document.querySelector("#signup-form").hidden = true;
-      document.querySelector("#signup-active").hidden = false;
-    } else {
-      document.querySelector("#signup-status").textContent = data.error || "등록하지 못했습니다.";
-    }
-  } catch (_) {
-    document.querySelector("#signup-status").textContent = "등록하지 못했습니다.";
-  }
-  button.disabled = false;
-  button.textContent = "참가 신청";
-});
-
-// 페이지 로드 시 이미 등록된 닉네임 확인
-const remembered = readDevice();
-if (remembered?.nickname) {
-  document.querySelector("#signup-name").value = remembered.nickname;
-  checkRegistration(remembered.nickname);
-}
-
-const params = new URLSearchParams(location.search);
-const todayKey = params.get("today") || kstDateKey();
-const model = buildHomeModel(DONGBAEK_SEASON, todayKey);
-
-document.querySelector("#status-line").textContent = formatStatus(model);
-
-const day1Note = document.querySelector("#day1-note");
-day1Note.textContent = model.day1IsPlaceholder
-  ? `1일째는 미정. 자리표시 ${formatKoreanDate(model.day1)}에서 날짜를 계산합니다.`
-  : `1일째 ${formatKoreanDate(model.day1)}`;
-
-const card = document.querySelector("#current-week");
-const current = model.currentWeek;
-if (model.phase === "race") {
-  card.querySelector("h2").textContent = "D-day";
-  card.querySelector("p").textContent = `${formatKoreanDate(model.raceDate)} · 훈련 없음`;
-} else if (model.phase === "after") {
-  card.querySelector("h2").textContent = "대회 이후";
-  card.querySelector("p").textContent = `대회는 ${formatKoreanDate(model.raceDate)}이었습니다. 기록 마감은 ${model.recordDeadline} ${model.recordDeadlineTime}입니다.`;
-} else {
-  const goal = current.counted ? `목표 ${current.goal}점` : "집계 제외";
-  card.querySelector("h2").textContent = `${current.number}주차`;
-  card.querySelector("p").textContent = `${formatKoreanDate(current.start)} – ${formatKoreanDate(current.end)} · ${goal}`;
-}
-
-const realToday = kstDateKey();
-const preview = todayKey !== realToday;
-const pinScreen = params.get("pinScreen") || "";
 const DEVICE_KEY = "dongbaek-device";
-let ticket = 0;
-let savedSummary = null;
-let savedFor = "";
-let needsSetup = pinScreen === "setup";
-let useRemembered = false;
-
-function currentNickname() {
-  return normalizeNickname(document.querySelector("#checkin-name").value);
-}
 
 function readDevice() {
   try {
@@ -105,143 +17,329 @@ function readDevice() {
     return null;
   }
 }
-
 function writeDevice(value) {
   if (!value) localStorage.removeItem(DEVICE_KEY);
   else localStorage.setItem(DEVICE_KEY, JSON.stringify({ nickname: value.nickname, token: value.token }));
 }
 
-function showPinFields() {
-  const remembered = useRemembered && !needsSetup && pinScreen !== "setup" && pinScreen !== "enter" && pinScreen !== "wrong";
-  document.querySelector("#checkin-pin-label").hidden = remembered;
-  document.querySelector("#checkin-pin2-label").hidden = !needsSetup && pinScreen !== "setup";
-  document.querySelector("#checkin-remember").parentElement.hidden = remembered;
-  document.querySelector("#checkin-button").textContent = needsSetup || pinScreen === "setup"
-    ? "PIN 설정하고 출석하기"
-    : "출석하기";
+const params = new URLSearchParams(location.search);
+const todayKey = params.get("today") || kstDateKey();
+const model = buildHomeModel(DONGBAEK_SEASON, todayKey);
+
+// ─── 히어로 헤드: 주차 상태 + D-day ───
+// 홈에서는 "100일 중 n일째"를 쓰지 않는다 — 100일 전체를 전면에 두면 부담이 된다.
+document.querySelector("#status-line").textContent =
+  model.phase === "training" && model.currentWeek ? `${model.currentWeek.number}주차` : model.statusLine;
+document.querySelector("#dday").textContent = model.ddayLabel;
+
+// ─── 주차 카드: 이번 주 요일+날짜 도트 ───
+const weekCard = document.querySelector("#current-week");
+const current = model.currentWeek;
+const weekActive = model.phase !== "race" && model.phase !== "after";
+const goalEl = document.querySelector("#week-goal");
+const dotsEl = document.querySelector("#week-dots");
+
+function renderWeekDots(dates) {
+  dotsEl.innerHTML = "";
+  for (const d of dates || []) {
+    const el = document.createElement("span");
+    el.className = "dot" + (d === todayKey ? " today" : "");
+    const day = document.createElement("b");
+    day.textContent = weekdayKo(d);
+    const num = document.createElement("i");
+    num.textContent = String(Number(d.slice(8)));
+    el.append(day, num);
+    dotsEl.append(el);
+  }
 }
 
-function paintCheckIn(note) {
-  const summary = savedSummary && savedFor === currentNickname()
-    ? savedSummary
-    : summarizeCheckIn(DONGBAEK_SEASON, todayKey, []);
-  const status = document.querySelector("#checkin-status");
-  const button = document.querySelector("#checkin-button");
-  if (note) status.textContent = note;
-  else if (pinScreen === "wrong") status.textContent = "PIN이 맞지 않습니다.";
-  else if (pinScreen === "setup" || needsSetup) status.textContent = "처음 출석입니다. PIN을 두 번 입력해 주세요.";
-  else if (preview) status.textContent = "미리보기는 저장하지 않습니다.";
-  else if (useRemembered) status.textContent = "이 기기에 기억된 출석입니다.";
-  else status.textContent = summary.reason || "PIN을 입력해 출석해 주세요.";
-  button.disabled = preview || !summary.canCheckIn;
-  showPinFields();
-  const goal = summary.weekGoal == null ? "집계 없음" : `${summary.weekScore} / ${summary.weekGoal}점`;
-  document.querySelector("#checkin-score").textContent = `이번 주 ${goal} · 시즌 출석 ${summary.seasonDays}일`;
+if (model.phase === "race") {
+  weekCard.querySelector("h2").textContent = "D-day";
+  goalEl.hidden = true;
+  renderWeekDots([]);
+} else if (model.phase === "after") {
+  weekCard.querySelector("h2").textContent = "대회 이후";
+  goalEl.hidden = true;
+  renderWeekDots([]);
+} else {
+  weekCard.querySelector("h2").textContent = `${current.number}주차`;
+  goalEl.textContent = current.counted ? `목표 ${current.goal}점` : "집계 제외";
+  renderWeekDots(current.dates);
 }
 
-async function loadSaved(nickname) {
-  const mine = ++ticket;
-  const response = await fetch(`/api/dongbaek?action=summary&nickname=${encodeURIComponent(nickname)}&date=${todayKey}`);
-  if (mine !== ticket || !response.ok) return;
-  const data = await response.json();
-  if (mine !== ticket || !data.ok) return;
-  savedFor = nickname;
-  savedSummary = data;
-  needsSetup = data.needsSetup === true;
-  const device = readDevice();
-  useRemembered = Boolean(device && device.nickname === nickname && device.token && !needsSetup);
-  paintCheckIn();
+// ─── 이번 주 3점 — 히어로의 주인공 ───
+const heroWeek = document.querySelector("#hero-week");
+const heroBloom = document.querySelector("#hero-bloom");
+const heroFlower = document.querySelector("#hero-flower");
+const heroScoreEl = document.querySelector("#hero-week-score");
+const heroGoalEl = document.querySelector("#hero-week-goal");
+const heroHintEl = document.querySelector("#hero-week-hint");
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function fmtPoints(n) {
+  const v = Number(n) || 0;
+  return Number.isInteger(v) ? String(v) : v.toFixed(1);
 }
 
-const remembered = readDevice();
-if (remembered && !pinScreen) {
-  document.querySelector("#checkin-name").value = remembered.nickname;
-  useRemembered = true;
+// 주간 목표 링 — 3개의 호가 목표 3점. 다 채우면 원이 닫힌다(= 완성).
+// 3점을 넘으면 같은 호가 다른 색(앰버)으로 한 번 더 칠해지고(초과),
+// 그 주 훈련일을 모두 채우면(7/7) 가운데에 동백꽃이 피어나며 금색 만개.
+const RING_R = 9.0;                // 출석(안쪽) 3호 — 작게 잡아 가운데 구멍을 줄인다
+const RING_OUT_R = 16.5;           // 마일리지(바깥) 한 바퀴
+const RING_ARCS = 3;
+const ARC_SPAN = 114; // 120도에서 6도 틈을 둬 '3개'로 읽히게
+const ARC_LEN = 2 * Math.PI * RING_R * (ARC_SPAN / 360);
+const CIRC_OUT = 2 * Math.PI * RING_OUT_R;
+
+function ringPoint(deg, r) {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return [24 + r * Math.cos(a), 24 + r * Math.sin(a)];
 }
-if (pinScreen === "setup") needsSetup = true;
-if (pinScreen === "enter" || pinScreen === "wrong") needsSetup = false;
-if (pinScreen) {
-  document.querySelector("#checkin-name").value = "러너";
-  document.querySelector("#checkin-pin").value = pinScreen === "wrong" ? "0000" : "1357";
-  if (pinScreen === "setup") document.querySelector("#checkin-pin2").value = "1357";
+function ringArc(startDeg, endDeg) {
+  const [x0, y0] = ringPoint(startDeg, RING_R);
+  const [x1, y1] = ringPoint(endDeg, RING_R);
+  return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${RING_R} ${RING_R} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
 }
-paintCheckIn();
-if (remembered && !pinScreen) loadSaved(remembered.nickname).catch(() => paintCheckIn());
-document.querySelector("#checkin-name").addEventListener("change", () => {
-  const nickname = currentNickname();
-  savedSummary = null;
-  savedFor = "";
-  needsSetup = false;
-  useRemembered = false;
-  if (nickname && !pinScreen) loadSaved(nickname).catch(() => paintCheckIn());
-  else paintCheckIn();
-});
-document.querySelector("#checkin-button").addEventListener("click", async () => {
-  const nickname = currentNickname();
-  if (!nickname) {
-    paintCheckIn("닉네임을 입력해 주세요.");
+
+function buildRing() {
+  heroFlower.textContent = "";
+  // 바깥 링 = 이번 주 마일리지(km). 12시에서 시계방향으로 채운다.
+  for (const cls of ["mile-base", "mile-c1", "mile-c2"]) {
+    const c = document.createElementNS(SVG_NS, "circle");
+    c.setAttribute("class", cls);
+    c.setAttribute("cx", "24");
+    c.setAttribute("cy", "24");
+    c.setAttribute("r", String(RING_OUT_R));
+    c.setAttribute("transform", "rotate(-90 24 24)");
+    heroFlower.append(c);
+  }
+  const step = 360 / RING_ARCS;
+  for (let i = 0; i < RING_ARCS; i += 1) {
+    const d = ringArc(i * step + 3, i * step + 3 + ARC_SPAN);
+    for (const cls of ["ring-base", "ring-c1", "ring-c2"]) {
+      const arc = document.createElementNS(SVG_NS, "path");
+      arc.setAttribute("class", cls);
+      arc.setAttribute("d", d);
+      heroFlower.append(arc);
+    }
+  }
+  // 7/7(풀출석)에서 가운데 피어나는 동백꽃
+  const sprout = document.createElementNS(SVG_NS, "g");
+  sprout.setAttribute("class", "sprout");
+  for (let i = 0; i < 5; i += 1) {
+    const petal = document.createElementNS(SVG_NS, "ellipse");
+    petal.setAttribute("cx", "24");
+    petal.setAttribute("cy", "21.0");
+    petal.setAttribute("rx", "1.5");
+    petal.setAttribute("ry", "2.6");
+    petal.setAttribute("transform", `rotate(${(i * 72).toFixed(1)} 24 24)`);
+    sprout.append(petal);
+  }
+  const core = document.createElementNS(SVG_NS, "circle");
+  core.setAttribute("cx", "24");
+  core.setAttribute("cy", "24");
+  core.setAttribute("r", "1.4");
+  sprout.append(core);
+  heroFlower.append(sprout);
+}
+
+// 이번 주 점수를 링으로 보여준다. 호 하나 = 1점(예외 0.5점은 반 호).
+// 3점에서 원이 닫히고, 초과분은 앰버로 덧칠, 7/7이면 꽃이 피어나며 금색.
+function renderWeekGoal(goal, score) {
+  if (goal == null) {
+    heroWeek.hidden = true;
     return;
   }
-  if (preview || pinScreen) return;
-  const mine = ++ticket;
-  const button = document.querySelector("#checkin-button");
-  button.disabled = true;
-  const pin = document.querySelector("#checkin-pin").value;
-  const pinConfirm = document.querySelector("#checkin-pin2").value;
-  const remember = document.querySelector("#checkin-remember").checked;
-  const device = readDevice();
-  paintCheckIn("저장하는 중…");
-  button.disabled = true;
+  heroWeek.hidden = false;
+  if (!heroFlower.childElementCount) buildRing();
+  // 길이가 0인 호는 둥근 선끝이 점으로 보이므로 감춘다.
+  const setArc = (el, f) => {
+    const v = Math.max(0, Math.min(1, f));
+    el.style.strokeDasharray = `${(ARC_LEN * v).toFixed(2)} ${(ARC_LEN + 4).toFixed(2)}`;
+    el.style.opacity = v > 0.001 ? "1" : "0";
+  };
+  heroFlower.querySelectorAll(".ring-c1").forEach((el, i) => setArc(el, score - i));
+  heroFlower.querySelectorAll(".ring-c2").forEach((el, i) => setArc(el, score - RING_ARCS - i));
+  const days = (current && current.dates && current.dates.length) || 7;
+  const met = score >= goal;
+  const full = score >= days;
+  heroBloom.classList.toggle("bloomed", met);
+  heroBloom.classList.toggle("full", full);
+  heroScoreEl.textContent = fmtPoints(score);
+  heroGoalEl.textContent = String(goal);
+  heroHintEl.textContent = full
+    ? "이번 주 풀출석"
+    : met
+      ? "이번 주 목표 달성"
+      : `${fmtPoints(goal - score)}점만 더`;
+  paintHeroMileage();
+}
+
+// 이번 주 마일리지를 히어로 바깥 링 + 중앙 km로 그린다.
+// 홈 인라인 스크립트가 window.__setHeroMileage({km, goal})로 값을 넘긴다(모듈 로드 순서 무관).
+let heroMileage = { km: 0, goal: 0 };
+function paintHeroMileage() {
+  if (heroWeek.hidden) return;
+  if (!heroFlower.childElementCount) buildRing();
+  const { km, goal } = heroMileage;
+  const p = goal > 0 ? Math.min(km / goal, 1) : 0;
+  const over = goal > 0 && km > goal ? Math.min((km - goal) / goal, 1) : 0;
+  const setDash = (el, frac, offsetFrac) => {
+    if (!el) return;
+    el.style.strokeDasharray = `${(CIRC_OUT * frac).toFixed(1)} ${CIRC_OUT.toFixed(1)}`;
+    el.style.strokeDashoffset = `${(-CIRC_OUT * (offsetFrac || 0)).toFixed(1)}`;
+    el.style.opacity = frac > 0.001 ? "1" : "0";
+  };
+  setDash(heroFlower.querySelector(".mile-c1"), p, 0);
+  setDash(heroFlower.querySelector(".mile-c2"), over, p);
+  // 값은 링 바깥에 쓴다(링 가운데에는 글자를 넣지 않는다).
+  const kmEl = document.querySelector("#hero-km");
+  const kmGoalEl = document.querySelector("#hero-km-goal");
+  const mileLine = document.querySelector("#hero-mile");
+  if (!kmEl || !mileLine) return;
+  if (km > 0 || goal > 0) {
+    kmEl.textContent = km.toFixed(1);
+    if (kmGoalEl) kmGoalEl.textContent = goal > 0 ? String(goal) : "—";
+    mileLine.hidden = false;
+  } else {
+    mileLine.hidden = true;
+  }
+}
+function applyHeroMileage(payload) {
+  heroMileage = { km: Number(payload && payload.km) || 0, goal: Number(payload && payload.goal) || 0 };
+  paintHeroMileage();
+}
+window.__setHeroMileage = applyHeroMileage;
+if (window.__pendingHeroMileage) { applyHeroMileage(window.__pendingHeroMileage); window.__pendingHeroMileage = null; }
+
+// ─── 로그인 / 오늘 출석(히어로 CTA) ───
+const preview = todayKey !== kstDateKey();
+const loginCard = document.querySelector("#login-card");
+const heroState = document.querySelector("#today-state");
+const cta = document.querySelector("#checkin-button");
+const stateEl = document.querySelector("#checkin-status");
+const dotEl = document.querySelector("#state-dot");
+const noteEl = document.querySelector("#hero-note");
+const forgetBtn = document.querySelector("#device-forget");
+const heroTools = document.querySelector("#hero-tools");
+let device = readDevice();
+
+function showLogin() {
+  loginCard.hidden = false;
+  cta.hidden = true;
+  heroState.hidden = true;
+  heroWeek.hidden = true;
+  noteEl.textContent = "";
+  heroTools.hidden = true;
+}
+
+function setState(kind, text) {
+  dotEl.className = "state-dot " + kind;
+  stateEl.textContent = text;
+}
+
+function paint(summary, note) {
+  if (note) setState("off", note);
+  else if (preview) setState("off", "미리보기 · 저장하지 않음");
+  else if (summary && summary.already) setState("on", "오늘 출석 완료");
+  else if (summary && summary.canCheckIn) setState("ready", "오늘 훈련 · 아직 출석 전");
+  else setState("off", (summary && summary.reason) || "오늘은 출석할 수 없습니다");
+  cta.disabled = preview || !(summary && summary.canCheckIn);
+  cta.textContent = summary && summary.already ? "출석 완료" : "출석하기";
+  if (summary) {
+    noteEl.textContent = `시즌 출석 ${summary.seasonDays}일`;
+    if (weekActive) renderWeekGoal(summary.weekGoal == null ? null : summary.weekGoal, summary.weekScore || 0, summary.achievements);
+  } else {
+    noteEl.textContent = "";
+  }
+}
+
+async function loadSaved() {
+  if (!device) {
+    showLogin();
+    return;
+  }
+  loginCard.hidden = true;
+  cta.hidden = false;
+  heroState.hidden = false;
+  forgetBtn.hidden = false;
+  heroTools.hidden = false;
   try {
-    if (needsSetup) {
-      const setup = await fetch("/api/dongbaek?action=set-pin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nickname, pin, pinConfirm, remember }),
-      });
-      const setupData = await setup.json();
-      if (mine !== ticket) return;
-      if (!setup.ok || !setupData.ok) {
-        paintCheckIn(setupData.error || "PIN을 저장하지 못했습니다.");
-        return;
-      }
-      needsSetup = false;
-      if (setupData.rememberToken) writeDevice({ nickname, token: setupData.rememberToken });
-    }
-    const token = readDevice();
-    const payload = { nickname };
-    if (!needsSetup && token && token.nickname === nickname && token.token && useRemembered) payload.rememberToken = token.token;
-    else payload.pin = pin;
-    if (remember) payload.remember = true;
-    const response = await fetch("/api/dongbaek?action=check-in", {
+    const res = await fetch(`${API}?action=summary&nickname=${encodeURIComponent(device.nickname)}&date=${todayKey}`);
+    const data = await res.json();
+    paint(data && data.ok ? data : null, data && data.ok ? "" : "불러오지 못했습니다.");
+  } catch (_) {
+    paint(null, "불러오지 못했습니다.");
+  }
+}
+
+cta.addEventListener("click", async () => {
+  if (!device || preview) return;
+  cta.disabled = true;
+  paint(null, "저장하는 중…");
+  try {
+    const res = await fetch(`${API}?action=check-in`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ nickname: device.nickname, rememberToken: device.token, remember: true }),
     });
-    const data = await response.json();
-    if (mine !== ticket) return;
-    if (!response.ok || !data.ok) {
-      if (data.needsSetup) needsSetup = true;
-      if (payload.rememberToken) {
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      if (res.status === 401) {
         writeDevice(null);
-        useRemembered = false;
+        device = null;
+        forgetBtn.hidden = true;
+        showLogin();
+        return;
       }
-      paintCheckIn(data.error || "저장하지 못했습니다.");
+      paint(null, data.error || "저장하지 못했습니다.");
+      cta.disabled = false;
       return;
     }
-    if (data.rememberToken) writeDevice({ nickname, token: data.rememberToken });
-    savedFor = nickname;
-    savedSummary = data;
-    useRemembered = Boolean(readDevice());
-    paintCheckIn();
-    document.querySelector("#checkin-pin").value = "";
-    document.querySelector("#checkin-pin2").value = "";
+    if (data.rememberToken) writeDevice({ nickname: device.nickname, token: data.rememberToken });
+    paint(data);
+    if (window.__refreshHomePhotos) window.__refreshHomePhotos();
   } catch (_) {
-    if (mine !== ticket) return;
-    paintCheckIn("저장하지 못했습니다.");
+    paint(null, "저장하지 못했습니다.");
   }
+  cta.disabled = false;
 });
 
+forgetBtn?.addEventListener("click", () => {
+  writeDevice(null);
+  device = null;
+  forgetBtn.hidden = true;
+  showLogin();
+});
+
+loadSaved();
+
+// ─── 벌금 안내 (주 마감 정산 결과) ───
+async function loadFine() {
+  const card = document.querySelector("#fine-card");
+  if (!device) {
+    card.hidden = true;
+    return;
+  }
+  try {
+    const res = await fetch(`${API}?action=my-fine&nickname=${encodeURIComponent(device.nickname)}`);
+    const data = await res.json();
+    const fine = data && data.ok ? data.fine : null;
+    if (!fine || fine.paid) {
+      card.hidden = true;
+      return;
+    }
+    document.querySelector("#fine-amount").textContent = fine.amountDisplay;
+    document.querySelector("#fine-weeks").textContent = `이번 시즌 ${fine.shortfallWeeks}주`;
+    document.querySelector("#fine-account").textContent = fine.accountDisplay;
+    card.hidden = false;
+  } catch (_) {
+    card.hidden = true;
+  }
+}
+loadFine();
+
+// ─── 전체 주차 ───
 const list = document.querySelector("#weeks");
 for (const week of model.weeks) {
   if (week.number === 0 && !model.showWeek0) continue;

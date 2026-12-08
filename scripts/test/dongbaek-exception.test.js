@@ -122,7 +122,7 @@ describe("dongbaek exception", async () => {
       nickname: "홍길동", kind: "부상", dates: ["2026-12-15"], reason: "감기",
     });
     record.createdAt = "2026-11-29T00:00:00Z";
-    const pub = exception.publicException(record);
+    const pub = exception.publicException(exception.approveException(record));
     assert.equal(pub.kind, "부상");
     assert.equal(pub.score, 0.5);
     assert.equal(Object.keys(pub).includes("reason"), false);
@@ -133,7 +133,7 @@ describe("dongbaek exception", async () => {
       nickname: "홍길동", kind: "부상", dates: ["2026-12-15"], reason: "감기",
     });
     record.id = "test_id";
-    const admin = exception.adminException(record);
+    const admin = exception.adminException(exception.approveException(record));
     assert.equal(admin.reason, "감기");
     assert.equal(admin.score, 0.5);
   });
@@ -153,5 +153,44 @@ describe("dongbaek exception", async () => {
     const docId = exception.exceptionDocId("dongbaek-2027", "홍길동", "2026-12-15");
     assert.ok(docId.includes("dongbaek-2027"));
     assert.ok(docId.includes("2026-12-15"));
+  });
+
+  it("starts a new request as pending, so it does not score yet", () => {
+    const record = exception.buildExceptionRecord(config, {
+      nickname: "홍길동", kind: "부상", dates: ["2026-12-15"], reason: "감기",
+    });
+    assert.equal(record.status, "pending");
+    assert.equal(record.approvedBy, null);
+    assert.equal(exception.exceptionCountsForScore(record), false);
+    assert.equal(exception.publicException(record).score, 0);
+    assert.equal(exception.publicException(record).counts, false);
+  });
+
+  it("counts an exception only after operator approval", () => {
+    const record = exception.buildExceptionRecord(config, {
+      nickname: "홍길동", kind: "부상", dates: ["2026-12-15"], reason: "감기",
+    });
+    const approved = exception.approveException(record, { by: "operator", at: "2026-12-16T00:00:00Z" });
+    assert.equal(approved.status, "approved");
+    assert.equal(approved.approvedBy, "operator");
+    assert.equal(exception.exceptionCountsForScore(approved), true);
+    assert.equal(exception.publicException(approved).score, 0.5);
+    assert.equal(exception.adminException(approved).approvedAt, "2026-12-16T00:00:00Z");
+  });
+
+  it("keeps a rejected exception out of the score", () => {
+    const record = exception.buildExceptionRecord(config, {
+      nickname: "홍길동", kind: "부상", dates: ["2026-12-15"],
+    });
+    const rejected = exception.rejectException(record, { by: "operator", note: "증빙 없음" });
+    assert.equal(rejected.status, "rejected");
+    assert.equal(exception.exceptionCountsForScore(rejected), false);
+    assert.equal(exception.publicException(rejected).score, 0);
+    assert.equal(exception.adminException(rejected).reviewNote, "증빙 없음");
+  });
+
+  it("treats a legacy record without status as approved", () => {
+    const legacy = { nickname: "홍길동", kind: "부상", dates: ["2026-12-15"], reason: "감기" };
+    assert.equal(exception.exceptionCountsForScore(legacy), true);
   });
 });

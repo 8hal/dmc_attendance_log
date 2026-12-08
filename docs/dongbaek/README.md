@@ -14,6 +14,13 @@
 | [04-new-feature-proposals.md](04-new-feature-proposals.md) | 새 제안과 우선순위. JTBD, 카노, MoSCoW를 같이 씀 |
 | [05-PRD.md](05-PRD.md) | 제품 요구사항. 목표, 아닌 것, 사람, 데이터, 권한, 시상, 일정, 위험, 열린 질문 |
 | [06-watch-integration.md](06-watch-integration.md) | 워치 연동. 출석과 분리. 가민 Starter 승인됨, 주간 거리는 다음 단계. COROS는 파트너 신청, FIT가 공통 대안 |
+| [07-development-report.md](07-development-report.md) | 개발 완료 보고서 |
+| [08-migration-guide.md](08-migration-guide.md) | 이관 가이드 (춘백 → 동백) |
+| [09-ia-and-scenarios.md](09-ia-and-scenarios.md) | 하단 5탭 IA와 사용자 시나리오 (정상 흐름) |
+| [10-states-and-flows.md](10-states-and-flows.md) | 상태 설계 — 온보딩·시즌 전·가민 미연동 등 '정상이 아닌' 상태부터 |
+| [11-attendance-policy.md](11-attendance-policy.md) | 출석 정책 — 점수·예외·벌금·보상 |
+| [12-design-principles.md](12-design-principles.md) | **화면 설계 원칙** (2026-12 리디자인). 화면별 규칙보다 상위 |
+| [13-design-references.md](13-design-references.md) | 참고 — 유사 디자인 원칙·토큰(Apple Activity Rings, DTCG 2025.10, 관련 스킬) |
 
 ## 정해진 것
 

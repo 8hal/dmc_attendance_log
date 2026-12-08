@@ -1,12 +1,29 @@
 // 동백 시즌 문서. 날짜를 적는 곳은 이 파일뿐이다.
-// day1은 미결이다. 자리표시를 바꾸면 0주차, 주차, 훈련일 수가 따라간다.
+// day1은 아직 미결이라 자리표시(가안)를 쓴다. 이 값을 바꾸면 0주차·주차·훈련일 수가 따라온다.
+// 테스트/미리보기에서 다른 날짜로 돌려보려면 DONGBAEK_DAY1=YYYY-MM-DD (브라우저엔 process가 없어 무시된다).
+// dongbaek/season-config.js 와 functions/lib/dongbaek/season-config.js 는 바이트 동일이어야 한다.
+
+const DAY1_PLACEHOLDER = "2026-12-11";
+
+function day1Override() {
+  try {
+    if (typeof process === "undefined" || !process.env) return "";
+    const value = String(process.env.DONGBAEK_DAY1 || "").trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+const override = day1Override();
 
 export const DONGBAEK_SEASON = {
   id: "dongbaek-2027",
   name: "동백",
   raceName: "2027 서울마라톤 겸 제97회 동아마라톤",
-  day1: "2026-12-11",
-  day1Status: "placeholder",
+  day1: override || DAY1_PLACEHOLDER,
+  day1Placeholder: DAY1_PLACEHOLDER,
+  day1Status: override ? "override" : "placeholder",
   raceDate: "2027-03-21",
   weeklyGoal: 3,
   recordDeadline: "2027-03-28",
@@ -14,4 +31,21 @@ export const DONGBAEK_SEASON = {
   recordDeadlineZone: "Asia/Seoul",
   status: "preparing",
   mileageVisibility: "private",
+
+  // 주간 마일리지 — 회원이 정하는 주간 목표 거리(km). 0이면 "미설정"(화면에서 입력 유도).
+  defaultWeeklyKmGoal: 0,
+
+  // 예외는 운영진 승인 뒤에만 점수(0.5)로 인정된다.
+  exceptionApprovalRequired: true,
+
+  // 벌금 정책 — 가안. 주 마감 시점에 미달 주 수 × perWeek 를 회원에게 전달한다.
+  // account 는 운영진이 채운다(빈 값이면 화면은 "계좌 미등록").
+  finePolicy: {
+    enabled: true,
+    perWeek: 5000,
+    currency: "KRW",
+    settle: "week-close",
+    channels: ["app"],
+    account: { bank: "", number: "", holder: "" },
+  },
 };

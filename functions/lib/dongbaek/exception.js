@@ -11,6 +11,36 @@ export const EXCEPTION_MAX_SPAN = 14;
 export const EXCEPTION_MAX_REASON = 200;
 export const EXCEPTION_LOOKBACK = 7;
 
+// 예외는 운영진 승인 뒤에만 점수(0.5)로 인정된다.
+export const EXCEPTION_STATUS = ["pending", "approved", "rejected"];
+
+// 승인된 예외만 점수로 센다. 상태 필드가 없던 옛 기록은 승인으로 본다(마이그레이션 호환).
+export function exceptionCountsForScore(record) {
+  if (!record) return false;
+  return (record.status || "approved") === "approved";
+}
+
+export function approveException(record, { by, at } = {}) {
+  return {
+    ...record,
+    status: "approved",
+    approvedBy: by || "operator",
+    approvedAt: at || new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function rejectException(record, { by, at, note } = {}) {
+  return {
+    ...record,
+    status: "rejected",
+    approvedBy: by || "operator",
+    approvedAt: at || new Date().toISOString(),
+    reviewNote: note || null,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 export function exceptionDocId(seasonId, nickname, date) {
   const name = normalizeNickname(nickname);
   if (!name || !date) throw new Error("nickname and date required");
@@ -77,19 +107,25 @@ export function buildExceptionRecord(config, { nickname, kind, dates, reason }) 
     kind,
     dates: [...dates].sort(),
     reason: reason || null,
+    status: "pending",
+    approvedBy: null,
+    approvedAt: null,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
 }
 
 export function publicException(record) {
+  const counts = exceptionCountsForScore(record);
   return {
     id: record.id || null,
     nickname: record.nickname,
     kind: record.kind,
     dates: record.dates,
     dateCount: record.dates.length,
-    score: record.dates.length * 0.5,
+    status: record.status || "approved",
+    counts,
+    score: counts ? record.dates.length * 0.5 : 0,
     createdAt: record.createdAt,
   };
 }
@@ -99,5 +135,7 @@ export function adminException(record) {
     ...publicException(record),
     reason: record.reason || null,
     approvedBy: record.approvedBy || null,
+    approvedAt: record.approvedAt || null,
+    reviewNote: record.reviewNote || null,
   };
 }

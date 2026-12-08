@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0e13">
+  <title>동백 주차 링</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    .week-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-2); }
+    .week-row:first-child { border-top: none; }
+    .week-row.future { opacity: 0.45; }
+    .mini { flex: none; display: block; }
+    .wk-mid { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .wk-num { font-size: 15px; font-weight: 800; }
+    .wk-meta { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .wk-state { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--faint); white-space: nowrap; }
+    .week-row.current .wk-num, .week-row.current .wk-state { color: var(--cyan-ink); }
+    .week-row.future .wk-state { color: var(--faint); }
+  </style>
+</head>
+<body data-tab="">
+  <div class="app">
+    <header class="appbar">
+      <div>
+        <div class="brand">주차 링</div>
+        <div class="brand-sub">동백 · 시즌</div>
+      </div>
+      <a href="more.html" style="margin-left:auto">더보기 ›</a>
+    </header>
+
+    <div class="wrap">
+      <section class="card">
+        <div class="card-head"><h2 id="cal-phase">시즌</h2><span class="pill accent" id="cal-dday">—</span></div>
+        <div class="progress"><div class="progress-fill" id="cal-progress"></div></div>
+        <p class="note-line" id="cal-note"></p>
+      </section>
+
+      <div id="loginCard" class="card">
+        <div class="card-head"><h2>내 주차 링</h2></div>
+        <label class="field"><span>닉네임</span>
+          <input class="input" id="wkNick" maxlength="40" placeholder="닉네임 입력">
+        </label>
+        <button class="btn btn-primary" id="loadBtn">조회</button>
+      </div>
+
+      <section class="card" id="listCard" hidden>
+        <div class="card-head"><h2>주차 링</h2><span class="pill" id="wk-count">—</span></div>
+        <p class="note-line">바깥 링 = 그 주 누적 거리 / 목표 · 안 링 = 그 주 출석 점수 / 3점.</p>
+        <div id="weekList"></div>
+      </section>
+
+      <p class="foot">출석 점수(안)는 직접 누른 출석과 승인된 예외(0.5점)입니다. 거리(바깥)는 최신 주만 저장됩니다.</p>
+    </div>
+  </div>
+  <script src="tabbar.js"></script>
+  <script type="module">
+    import { DONGBAEK_SEASON } from "./season-config.js";
+    import { buildHomeModel, formatKoreanDate, kstDateKey } from "./season.js";
+    const params = new URLSearchParams(location.search);
+    const todayKey = params.get("today") || kstDateKey();
+    const model = buildHomeModel(DONGBAEK_SEASON, todayKey);
+    document.querySelector("#cal-phase").textContent = model.statusLine;
+    document.querySelector("#cal-dday").textContent = model.ddayLabel;
+    const total = model.trainingDayCount;
+    const done = model.phase === "training" ? model.trainingDates.indexOf(todayKey) + 1
+      : (model.phase === "race" || model.phase === "after") ? total : 0;
+    document.querySelector("#cal-progress").style.width = `${total ? Math.round(done / total * 100) : 0}%`;
+    document.querySelector("#cal-note").textContent = model.day1IsPlaceholder
+      ? `1일째 자리표시 ${formatKoreanDate(model.day1)} 기준 · 대회 ${formatKoreanDate(model.raceDate)}`
+      : `1일째 ${formatKoreanDate(model.day1)} · 대회 ${formatKoreanDate(model.raceDate)}`;
+  </script>
+  <script>
+    const API = "/api/dongbaek";
+    const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+    const R_IN = 9, R_OUT = 16.5, ARC_SPAN = 114, LEN = 2 * Math.PI * R_IN * (ARC_SPAN / 360);
+    const pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [24 + r * Math.cos(a), 24 + r * Math.sin(a)]; };
+    const arcPath = (a0, a1, r) => {
+      const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r);
+      return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+    };
+
+    // 작은 동심 링 — 바깥(마일리지, 0도=12시) / 안(출석 3호)
+    function miniRing(score, km, goal, size) {
+      let s = `<svg class="mini" viewBox="0 0 48 48" style="width:${size}px;height:${size}px" aria-hidden="true">`;
+      if (goal > 0) {
+        s += `<circle cx="24" cy="24" r="${R_OUT}" fill="none" stroke="var(--on-ink-disabled)" stroke-width="3.4"/>`;
+        const p = Math.min(km / goal, 1);
+        if (p > 0) s += `<path d="${arcPath(0, Math.max(1, 360 * p), R_OUT)}" fill="none" stroke="var(--stage-mile)" stroke-width="3.4" stroke-linecap="round"/>`;
+        if (km > goal) {
+          const ov = Math.min((km - goal) / goal, 1);
+          s += `<path d="${arcPath(0, Math.max(1, 360 * ov), R_OUT)}" fill="none" stroke="var(--stage-over)" stroke-width="3.4" stroke-linecap="round"/>`;
+        }
+      }
+      for (let i = 0; i < 3; i += 1) {
+        const d = arcPath(i * 120 + 4, i * 120 + 4 + ARC_SPAN, R_IN);
+        s += `<path d="${d}" fill="none" stroke="var(--stage-base)" stroke-width="4" stroke-linecap="round"/>`;
+        const f = Math.max(0, Math.min(1, score - i));
+        if (f > 0.001) s += `<path d="${d}" fill="none" stroke="var(--stage-goal)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(LEN * f).toFixed(1)} 999"/>`;
+        const fo = Math.max(0, Math.min(1, score - 3 - i));
+        if (fo > 0.001) s += `<path d="${d}" fill="none" stroke="var(--stage-over)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(LEN * fo).toFixed(1)} 999"/>`;
+      }
+      return s + "</svg>";
+    }
+
+    async function load(nick) {
+      const data = await fetch(`${API}?action=my-weeks&nickname=${encodeURIComponent(nick)}`)
+        .then((r) => r.json()).catch(() => ({}));
+      if (!data.ok) { alert(data.error || "불러오지 못했습니다."); return; }
+      document.getElementById("loginCard").hidden = true;
+      document.getElementById("listCard").hidden = false;
+      const weeks = data.weeks || [];
+      const elapsed = weeks.filter((w) => w.current || w.closed);
+      const future = weeks.length - elapsed.length;
+      document.getElementById("wk-count").textContent = elapsed.length + " / " + weeks.length + "주";
+      const box = document.getElementById("weekList");
+      box.innerHTML = "";
+      for (const w of elapsed) {
+        const isCur = w.number === data.currentWeek;
+        const km = Number(w.km) || 0;
+        const goal = Number(w.goalKm) || 0;
+        const over = Math.round((w.score - w.goal) * 10) / 10;
+        const scoreText = over > 0 ? `${w.goal}/${w.goal}점 +${over}` : `${w.score} / ${w.goal}점`;
+        const meta = scoreText + (goal > 0 ? ` · ${km.toFixed(1)} / ${goal}km` : "");
+        // 성취는 링이 이미 말한다(안=출석, 바깥=마일리지) — 글자로 다시 나열하지 않는다.
+        // 예외는 '아직 끝나지 않은 주'뿐: 그건 링만으로 알 수 없다.
+        const row = document.createElement("div");
+        row.className = "week-row" + (isCur ? " current" : "");
+        row.innerHTML = miniRing(w.score, km, goal, 46)
+          + `<div class="wk-mid"><span class="wk-num">${w.number}주차</span><span class="wk-meta">${meta}</span></div>`
+          + `<span class="wk-state">${isCur ? "진행 중" : ""}</span>`;
+        box.appendChild(row);
+      }
+      if (future > 0) {
+        const row = document.createElement("div");
+        row.className = "week-row future";
+        row.innerHTML = miniRing(0, 0, 0, 46)
+          + `<div class="wk-mid"><span class="wk-num">앞으로 ${future}주</span><span class="wk-meta">아직 오지 않은 주</span></div>`
+          + `<span class="wk-state">예정</span>`;
+        box.appendChild(row);
+      }
+    }
+
+    document.getElementById("loadBtn").addEventListener("click", () => {
+      const v = document.getElementById("wkNick").value.trim();
+      if (v) load(v);
+    });
+    document.getElementById("wkNick").addEventListener("keydown", (e) => {
+      const v = e.target.value.trim();
+      if (e.key === "Enter" && v) load(v);
+    });
+
+    try {
+      const device = JSON.parse(localStorage.getItem("dongbaek-device") || "null");
+      if (device && device.nickname) { document.getElementById("wkNick").value = device.nickname; load(device.nickname); }
+    } catch (_) {}
+  </script>
+</body>
+</html>

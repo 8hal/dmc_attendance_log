@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0e13">
+  <title>동백 가민 연동</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    .guide-list { margin: 6px 0 0; padding: 0; list-style: none; }
+    .guide-list li { padding: 11px 0; border-top: 1px solid var(--line-2); font-size: 14px; line-height: 1.55; }
+    .guide-list li:first-child { border-top: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="appbar">
+      <div>
+        <div class="brand">가민 연동</div>
+        <div class="brand-sub">동백 · 워치</div>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <section class="card">
+        <div class="card-head"><h2>가민 연결</h2><span class="pill" id="g-status">—</span></div>
+        <ul class="guide-list">
+          <li><b>받는 것</b> — 활동 요약: 시작 시각, 종목, 거리, 시간. 출석은 별개입니다(출석은 직접 누릅니다).</li>
+          <li><b>공개(선택)</b> — 동의하면 <b>이번 주 누적 거리와 목표 달성도</b>만 주간 탭에 보입니다. <b>경로·좌표·심박은 절대 공개되지 않습니다</b>.</li>
+          <li>동의는 언제든 <b>주간</b> 탭에서 바꿀 수 있습니다. 연결을 끊으면 가져온 활동 요약을 지웁니다.</li>
+        </ul>
+        <label class="checkline" style="margin-top:14px">
+          <input type="checkbox" id="g-pub"> 이번 주 누적 거리와 목표 달성도를 팀에 공개하는 것에 동의합니다
+        </label>
+        <button type="button" class="btn btn-primary btn-block mt" id="g-start">가민 연동하기</button>
+        <p class="note-line" id="g-msg"></p>
+      </section>
+      <p class="foot">가민 계정 인증은 가민 화면에서 이뤄집니다. 동백은 비밀번호를 받지 않습니다.</p>
+    </div>
+  </div>
+  <script>
+    const API = "/api/dongbaek";
+    let dev = null;
+    try { dev = JSON.parse(localStorage.getItem("dongbaek-device") || "null"); } catch (_) {}
+    const msg = document.getElementById("g-msg");
+    const startBtn = document.getElementById("g-start");
+
+    if (!dev || !dev.nickname) {
+      startBtn.disabled = true;
+      msg.textContent = "먼저 홈에서 로그인해 주세요.";
+    }
+
+    (async () => {
+      if (!dev || !dev.nickname) return;
+      try {
+        const [st, my] = await Promise.all([
+          fetch(`/api/garmin?action=garmin-status&nickname=${encodeURIComponent(dev.nickname)}`).then((r) => r.json()),
+          fetch(`${API}?action=my-status&nickname=${encodeURIComponent(dev.nickname)}`).then((r) => r.json()),
+        ]);
+        document.getElementById("g-status").textContent = st.connected ? "연동됨" : "미연동";
+        startBtn.textContent = st.connected ? "재연동" : "가민 연동하기";
+        if (my && my.participant) document.getElementById("g-pub").checked = my.participant.distancePublic === true;
+      } catch (_) {}
+    })();
+
+    startBtn?.addEventListener("click", async () => {
+      if (!dev || !dev.nickname) return;
+      startBtn.disabled = true;
+      msg.textContent = "이동 중…";
+      try {
+        if (dev.token) {
+          await fetch(`${API}?action=set-distance-public`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ nickname: dev.nickname, distancePublic: document.getElementById("g-pub").checked, rememberToken: dev.token }),
+          });
+        }
+        const res = await fetch(`/api/garmin?action=garmin-auth&nickname=${encodeURIComponent(dev.nickname)}`);
+        const data = await res.json();
+        if (data.ok && data.authUrl) location.href = data.authUrl;
+        else { msg.textContent = data.error || "연동을 시작하지 못했습니다."; startBtn.disabled = false; }
+      } catch (_) {
+        msg.textContent = "연동을 시작하지 못했습니다.";
+        startBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

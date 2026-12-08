@@ -1,7 +1,11 @@
 // 동백 벌금 관리
-// 주간 3점 미달 = 벌금 1회. 운영자가 금액과 납부 상태를 관리한다.
+// 주간 3점 미달 = 벌금. 주 마감 시점(마지막 훈련일 다음날 00:00 KST)에 정산해 회원에게 알린다.
+// 금액 = 시즌 문서 finePolicy.perWeek × 미달 주 수. 계좌도 시즌 문서에서 온다.
+// 승인된 예외(0.5점)만 센다. 아직 닫히지 않은 주는 미달로 세지 않는다.
 
 import { normalizeNickname } from "./checkin.js";
+import { deriveSeason, weekGoal, addDays, kstDateKey } from "./season.js";
+import { exceptionCountsForScore } from "./exception.js";
 
 export function fineDocId(seasonId, nickname) {
   const name = normalizeNickname(nickname);
@@ -9,82 +13,121 @@ export function fineDocId(seasonId, nickname) {
   return `${seasonId}_${encodeURIComponent(name)}`;
 }
 
-export function calculateFines(config, attendanceRecords, exceptionRecords, participants) {
-  // 주간별 출석 점수 계산
-  const byNick = {};
+// 그 주가 닫히는 날(마지막 훈련일 다음날). 이 날 00:00 KST 부터 정산 대상이다.
+export function weekCloseKey(week) {
+  return addDays(week.end, 1);
+}
 
-  for (const p of participants) {
-    byNick[p.nickname] = {
-      nickname: p.nickname,
-      team: p.team || "",
-      weeklyScores: {},
-      shortfallWeeks: 0,
-      totalFine: 0,
-    };
-  }
+export function isWeekClosed(week, todayKey) {
+  return todayKey >= weekCloseKey(week);
+}
 
-  // 날짜별 week number를 찾기 위한 season 계산
-  // 간단한 주차 계산: day1 기준
-  const trainingDays = [];
-  let d = new Date(config.day1);
-  const raceD = new Date(config.raceDate);
-  while (d < raceD) {
-    const key = d.toISOString().slice(0, 10);
-    trainingDays.push(key);
-    d.setDate(d.getDate() + 1);
-  }
+// 참가자 구간(합류~이탈)에 드는 날짜인가
+function inWindow(dateKey, joinDate, leaveDate) {
+  if (joinDate && dateKey < joinDate) return false;
+  if (leaveDate && dateKey > leaveDate) return false;
+  return true;
+}
 
-  // 주차별로 그룹핑
-  const weeks = [];
-  for (let i = 0; i < trainingDays.length; i += 7) {
-    const dates = trainingDays.slice(i, i + 7);
-    weeks.push({ number: weeks.length + 1, dates, goal: Math.min(config.weeklyGoal || 3, dates.length) });
-  }
+// 시즌 전체 정산 — 참가자별 주간 점수·미달 주 수·청구액.
+export function calculateFines(config, attendanceRecords, exceptionRecords, participants, { todayKey } = {}) {
+  const today = todayKey || kstDateKey();
+  const derived = deriveSeason(config);
+  const weeks = derived.weeks.filter((w) => w.number > 0);
+  const policy = config.finePolicy || {};
+  const perWeek = Number(policy.perWeek) || 0;
 
-  // 각 참가자의 주간 점수 계산
-  for (const [nick, data] of Object.entries(byNick)) {
-    const myAttends = new Set(
-      (attendanceRecords || []).filter((a) => a.nickname === nick && a.kind === "attend").map((a) => a.date)
+  const members = (participants || []).map((p) => {
+    const nick = normalizeNickname(p.nickname);
+    const joinDate = p.joinDate || null;
+    const leaveDate = p.leaveDate || null;
+
+    const attendDates = new Set(
+      (attendanceRecords || [])
+        .filter((a) => a.nickname === nick && a.kind === "attend")
+        .map((a) => a.date)
     );
-    const myExceptions = new Set();
+    const exceptionDates = new Set();
     for (const e of exceptionRecords || []) {
-      if (e.nickname === nick) {
-        for (const d of e.dates || []) myExceptions.add(d);
-      }
+      if (e.nickname !== nick) continue;
+      if (!exceptionCountsForScore(e)) continue; // 승인된 예외만 점수로 센다
+      for (const d of e.dates || []) exceptionDates.add(d);
     }
 
+    const weeklyScores = {};
+    const shortfallWeekNumbers = [];
     for (const week of weeks) {
-      let score = 0;
-      for (const date of week.dates) {
-        if (myAttends.has(date)) score += 1;
-        else if (myExceptions.has(date)) score += 0.5;
+      const dates = week.dates.filter((d) => inWindow(d, joinDate, leaveDate));
+      if (dates.length === 0) {
+        weeklyScores[week.number] = null; // 이 회원의 구간 밖 주는 집계하지 않는다
+        continue;
       }
-      data.weeklyScores[week.number] = score;
-      if (score < week.goal) data.shortfallWeeks += 1;
+      let score = 0;
+      for (const d of dates) {
+        if (attendDates.has(d)) score += 1;
+        else if (exceptionDates.has(d)) score += 0.5;
+      }
+      weeklyScores[week.number] = score;
+      if (!isWeekClosed(week, today)) continue; // 아직 안 닫힌 주는 미달로 세지 않는다
+      const goal = Math.min(config.weeklyGoal || 3, dates.length);
+      if (score < goal) shortfallWeekNumbers.push(week.number);
     }
-  }
+
+    const shortfallWeeks = shortfallWeekNumbers.length;
+    return {
+      nickname: nick,
+      team: p.team || "",
+      joinDate,
+      leaveDate,
+      weeklyScores,
+      shortfallWeekNumbers,
+      shortfallWeeks,
+      amount: shortfallWeeks * perWeek,
+    };
+  });
 
   return {
     seasonId: config.id,
     computedAt: new Date().toISOString(),
     weeklyGoal: config.weeklyGoal || 3,
-    weeks,
-    members: Object.values(byNick),
+    perWeek,
+    currency: policy.currency || "KRW",
+    account: policy.account || { bank: "", number: "", holder: "" },
+    weeks: weeks.map((w) => ({
+      number: w.number,
+      start: w.start,
+      end: w.end,
+      goal: weekGoal(config, w),
+      closed: isWeekClosed(w, today),
+    })),
+    members,
   };
 }
 
-export function buildFineRecord(config, { nickname, shortfallWeeks, amount, note, adminPw }) {
+// 방금 닫힌 주(오늘 닫힌 주)만 골라낸다 — 정산 함수가 쓴다.
+export function weeksClosedOn(config, todayKey) {
+  const derived = deriveSeason(config);
+  return derived.weeks.filter((w) => w.number > 0 && weekCloseKey(w) === todayKey);
+}
+
+export function buildFineRecord(config, { nickname, shortfallWeeks, amount, weeks, note, account, adminPw }) {
   const name = normalizeNickname(nickname);
   if (!name) throw new Error("nickname required");
-  if (!amount || amount <= 0) throw new Error("amount must be positive");
-
+  const amt = Number(amount);
+  if (!Number.isFinite(amt) || amt <= 0) throw new Error("amount must be positive");
+  const policy = config.finePolicy || {};
   const record = {
     seasonId: config.id,
     nickname: name,
     shortfallWeeks: shortfallWeeks || 0,
-    amount,
+    amount: amt,
+    currency: policy.currency || "KRW",
+    account: account || policy.account || { bank: "", number: "", holder: "" },
+    weeks: Array.isArray(weeks) ? weeks : [],
+    status: "due", // due | paid
     paid: false,
     paidAt: null,
+    notifiedAt: null,
     note: note || "",
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -93,22 +136,55 @@ export function buildFineRecord(config, { nickname, shortfallWeeks, amount, note
   return record;
 }
 
+export function markNotified(record, at) {
+  return { ...record, notifiedAt: at || new Date().toISOString(), updatedAt: new Date().toISOString() };
+}
+
 export function markPaid(record, paidAt) {
-  return {
-    ...record,
-    paid: true,
-    paidAt: paidAt || new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
+  return { ...record, paid: true, status: "paid", paidAt: paidAt || new Date().toISOString(), updatedAt: new Date().toISOString() };
 }
 
 export function publicFine(record) {
   return {
     nickname: record.nickname,
     shortfallWeeks: record.shortfallWeeks,
+    shortfallWeekNumbers: record.shortfallWeekNumbers || [],
     amount: record.amount,
+    currency: record.currency || "KRW",
+    account: record.account || null,
+    weeks: record.weeks || [],
+    status: record.status || (record.paid ? "paid" : "due"),
     paid: record.paid === true,
     paidAt: record.paidAt || null,
+    notifiedAt: record.notifiedAt || null,
     note: record.note || "",
+  };
+}
+
+export function publicFinePolicy(config) {
+  const p = config.finePolicy || {};
+  return {
+    enabled: p.enabled !== false,
+    perWeek: Number(p.perWeek) || 0,
+    currency: p.currency || "KRW",
+    settle: p.settle || "week-close",
+    channels: p.channels || ["app"],
+    account: p.account || { bank: "", number: "", holder: "" },
+  };
+}
+
+// 회원 화면에 그대로 쓸 수 있는 안내(금액·계좌 문구 포함)
+export function fineNotice(record) {
+  const p = publicFine(record);
+  const a = p.account || {};
+  const accountDisplay = a.number ? `${a.bank || ""} ${a.number}${a.holder ? ` (${a.holder})` : ""}`.trim() : "계좌 미등록";
+  const amountDisplay = `${Number(p.amount || 0).toLocaleString("ko-KR")}원`;
+  return {
+    ...p,
+    amountDisplay,
+    accountDisplay,
+    message: p.paid
+      ? `납부 완료 · ${amountDisplay}`
+      : `미달 ${p.shortfallWeeks}주 · ${amountDisplay} · ${accountDisplay}`,
   };
 }

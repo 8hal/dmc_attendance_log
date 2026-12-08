@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0e13">
+  <title>동백 팀</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    .stat-line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 9px 0; border-top: 1px solid var(--line-2); }
+    .stat-line:first-child { border-top: none; }
+    .stat-line .val { font-weight: 700; color: var(--cyan-ink); }
+    /* 주간 출석 — 이번 주 요일별 상태 한 줄.
+       색은 전부 '라이트 카드 위' 전용 토큰(--wd-*)을 쓴다. 히어로용(--on-ink-*)을 쓰면 안 된다. */
+    .week-days { margin-left: auto; display: inline-flex; gap: 3px; }
+    .wd { width: 10px; height: 10px; border-radius: 3px; background: var(--wd-none); box-sizing: border-box; }
+    .wd.attend { background: var(--wd-attend); }
+    .wd.exception { background: var(--wd-exception); }
+    .wd.future { background: transparent; border: 1px solid var(--wd-future-line); }
+    .wd.today { box-shadow: 0 0 0 2px var(--wd-today-ring); }
+    .week-score { width: 40px; text-align: right; font-size: 12px; font-weight: 700; color: var(--muted); }
+    /* 거리 목표 달성도 막대 색·폭은 app.css(.dist-*)에 있다. 여기선 행 동작만. */
+    .dist-row { cursor: pointer; }
+    .dist-detail { padding: 0 0 10px 20px; border-bottom: 1px solid var(--line-2); }
+  </style>
+</head>
+<body data-tab="team">
+  <div class="app">
+    <header class="appbar">
+      <div>
+        <div class="brand">팀</div>
+        <div class="brand-sub" id="team-sub">동백 · 다른 회원 출석</div>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <section class="card">
+        <div class="card-head"><h2>이번 주 출석</h2><span class="pill accent" id="team-count">—</span></div>
+        <div id="team-list"><p class="photo-empty">불러오는 중…</p></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>이번 주 거리 목표</h2><span class="pill" id="dist-count">—</span></div>
+        <p class="note-line">동의한 회원만 나옵니다. 회원을 눌러 이번 주 활동을 봅니다. 목표는 각자 정하고 매주 바꿀 수 있습니다. 경로·좌표·심박은 공개되지 않습니다.</p>
+        <div id="dist-list"><p class="photo-empty">—</p></div>
+        <p class="note-line" style="font-size:12px;margin-top:10px">데이터 출처: Garmin (Garmin Connect™). 각 회원이 공개에 동의한 활동 요약입니다.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>출석 사진</h2><span class="pill" id="photo-count">—</span></div>
+        <p class="note-line">훈련일에 남긴 사진만 올라옵니다. 예외 사유·부상 문장은 나가지 않습니다.</p>
+        <div id="photo-grid"></div>
+        <p class="photo-empty" id="photo-hint" hidden></p>
+      </section>
+
+      <p class="foot">팀 화면에는 닉네임·이번 주 출석(요일별)·주간 점수·공개한 이번 주 거리(목표 달성도)·사진만 나갑니다. 순위는 넣지 않습니다.</p>
+    </div>
+  </div>
+  <script src="tabbar.js"></script>
+  <script src="photos.js"></script>
+  <script>
+    const API = "/api/dongbaek";
+    const params = new URLSearchParams(location.search);
+    const today = params.get("today") || new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+
+    const DAY_LABEL = { attend: "출석", exception: "예외", future: "예정", none: "미출석" };
+
+    // 이 카드는 '이번 주'를 보여준다 — 회원별 요일 상태(7칸) + 주간 점수.
+    // 마크(꽃)는 두지 않는다 — 작게 그리면 꽃으로 안 읽히고, 이름 옆 마크는 서열감도 준다.
+    async function loadRoster() {
+      const res = await fetch(`${API}?action=roster&date=${today}`);
+      const data = await res.json().catch(() => ({}));
+      const list = document.querySelector("#team-list");
+      if (!data.ok) {
+        list.innerHTML = '<p class="photo-empty">' + (data.error || "명단을 불러오지 못했습니다.") + "</p>";
+        return;
+      }
+      const met = data.members.filter((m) => m.weekGoal != null && m.weekScore >= m.weekGoal).length;
+      document.querySelector("#team-count").textContent = "목표 달성 " + met + "명";
+      document.querySelector("#team-sub").textContent = data.week ? "동백 · " + data.week.number + "주차" : "동백 · " + data.date;
+      list.innerHTML = "";
+      for (const m of data.members) {
+        const row = document.createElement("div");
+        row.className = "member-row";
+        const name = document.createElement("span");
+        name.className = "member-name";
+        name.textContent = m.nickname;
+        const days = document.createElement("span");
+        days.className = "week-days";
+        days.innerHTML = (m.weekDays || [])
+          .map((d) => `<span class="wd ${d.state}${d.date === today ? " today" : ""}" title="${d.date} ${DAY_LABEL[d.state] || ""}"></span>`)
+          .join("");
+        const score = document.createElement("span");
+        score.className = "week-score";
+        score.textContent = m.weekScore + "점";
+        row.append(name, days, score);
+        list.appendChild(row);
+      }
+    }
+
+    async function loadPhotos() {
+      const photos = await DBPhotos.listPhotos({});
+      document.querySelector("#photo-count").textContent = photos.length + "장";
+      const dev = DBPhotos.device();
+      const mineToday = photos.filter((p) => dev && p.nickname === dev.nickname && p.date === today);
+      const canUpload = Boolean(dev && dev.token && mineToday.length < DBPhotos.MAX_PER_DATE);
+      const grid = document.querySelector("#photo-grid");
+      DBPhotos.renderGrid(grid, photos, {
+        canUpload,
+        onAdd: async () => {
+          try {
+            await DBPhotos.pickAndUpload({ nickname: dev.nickname, date: today, index: mineToday.length });
+            loadPhotos();
+          } catch (err) {
+            alert(err.message || "업로드 실패");
+          }
+        },
+      });
+      const hint = document.querySelector("#photo-hint");
+      if (!dev || !dev.token) {
+        hint.hidden = false;
+        hint.textContent = "사진을 올리려면 홈에서 먼저 출석(PIN)해 주세요.";
+      } else if (!canUpload) {
+        hint.hidden = false;
+        hint.textContent = "오늘 사진은 최대 5장까지 올릴 수 있습니다.";
+      } else {
+        hint.hidden = true;
+      }
+    }
+
+    function fmtDur(sec) {
+      const s = Math.round(Number(sec) || 0);
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+      return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(s % 60).padStart(2, "0");
+    }
+    function fmtPace(distM, durS) {
+      const km = (Number(distM) || 0) / 1000;
+      if (!km || !durS) return "";
+      const p = Math.round(Number(durS) / km);
+      return `${Math.floor(p / 60)}'${String(p % 60).padStart(2, "0")}"/km`;
+    }
+
+    // 타 회원의 이번 주 거리 목표 달성도 — 공개 동의자만, 순위 없이(닉네임 순).
+    async function loadDistances() {
+      const res = await fetch(`${API}?action=distance-board`);
+      const data = await res.json().catch(() => ({}));
+      const el = document.querySelector("#dist-list");
+      const list = (data.ok && data.distances) || [];
+      const withGoal = list.filter((d) => Number(d.goalKm) > 0);
+      const met = withGoal.filter((d) => d.achieved).length;
+      document.querySelector("#dist-count").textContent = withGoal.length
+        ? "달성 " + met + "/" + withGoal.length + "명"
+        : "참여 " + list.length + "명";
+      if (!list.length) {
+        el.innerHTML = '<p class="photo-empty">아직 공개한 회원이 없습니다.</p>';
+        return;
+      }
+      list.sort((a, b) => a.nickname.localeCompare(b.nickname, "ko"));
+      el.innerHTML = "";
+      for (const d of list) {
+        const row = document.createElement("div");
+        row.className = "member-row dist-row";
+        const name = document.createElement("span");
+        name.className = "member-name";
+        name.textContent = d.nickname;
+        const meta = document.createElement("span");
+        meta.className = "member-meta";
+        const km = Number(d.km) || 0;
+        const goal = Number(d.goalKm) || 0;
+        if (goal > 0) {
+          const pct = Math.min(100, Math.round((km / goal) * 100));
+          meta.innerHTML = `<span class="dist-goal"><span class="dist-bar"><span class="dist-fill${d.achieved ? " met" : ""}" style="width:${pct}%"></span></span><span class="dist-pct${d.achieved ? " met" : ""}">${km.toFixed(1)} / ${goal}km · ${pct}%</span></span> <span class="dist-chev">▾</span>`;
+        } else {
+          meta.innerHTML = `<span class="val">${km.toFixed(1)}km · ${d.count}회</span> <span class="dist-chev">▾</span>`;
+        }
+        const det = document.createElement("div");
+        det.className = "dist-detail";
+        det.hidden = true;
+        const acts = d.activities || [];
+        det.innerHTML = acts.length
+          ? acts.slice(0, 15).map((a) => `<div class="stat-line"><span>${a.date} · ${a.type}</span><span class="val">${(a.dist / 1000).toFixed(2)}km · ${fmtDur(a.dur)}${fmtPace(a.dist, a.dur) ? " · " + fmtPace(a.dist, a.dur) : ""}</span></div>`).join("")
+          : '<p class="note-line">공개된 이번 주 활동이 없습니다.</p>';
+        row.append(name, meta);
+        row.addEventListener("click", () => {
+          det.hidden = !det.hidden;
+          meta.querySelector(".dist-chev").textContent = det.hidden ? "▾" : "▴";
+        });
+        el.append(row, det);
+      }
+    }
+
+    loadRoster().catch(() => {});
+    loadPhotos().catch(() => {});
+    loadDistances().catch(() => {});
+  </script>
+</body>
+</html>

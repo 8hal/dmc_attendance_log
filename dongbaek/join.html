@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0e13">
+  <title>동백 시작하기</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    .onboard-hero { text-align: center; padding: 30px 8px 10px; }
+    .onboard-hero .k { font-size: 13px; font-weight: 800; letter-spacing: .12em; color: var(--cyan-ink); }
+    .onboard-hero h1 { font-size: 30px; margin: 10px 0 6px; }
+    .onboard-hero p { color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .guide-list { margin: 6px 0 0; padding: 0; list-style: none; }
+    .guide-list li { padding: 11px 0; border-top: 1px solid var(--line-2); font-size: 14px; }
+    .guide-list li:first-child { border-top: none; }
+    .roster { max-height: 320px; overflow-y: auto; margin-top: 8px; }
+    .roster-item { display: flex; align-items: center; gap: 10px; padding: 13px 12px; border-radius: 12px; border: 1px solid var(--line); margin-bottom: 6px; cursor: pointer; }
+    .roster-item.selected { border-color: var(--cyan-strong); background: var(--accent-tint); }
+    .roster-item .rn { font-weight: 700; }
+    .roster-item .badge { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); padding: 2px 9px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="appbar">
+      <div>
+        <div class="brand">동백</div>
+        <div class="brand-sub">동마클 · 동아마라톤 100일</div>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <!-- W 웰컴 -->
+      <section class="card step" id="step-welcome">
+        <div class="onboard-hero">
+          <div class="k">DONGBAEK · 100 DAYS</div>
+          <h1>동백 100일</h1>
+          <p>동마클 동아마라톤 100일 준비.<br>매일 출석으로 100일을 채웁니다.</p>
+        </div>
+        <ul class="guide-list">
+          <li>운영진이 올린 명단에서 <b>본인을 선택</b>해 시작합니다.</li>
+          <li>출석은 하루 한 번, 홈에서 누릅니다.</li>
+        </ul>
+        <button type="button" class="btn btn-primary btn-block mt" id="btn-start">시작하기</button>
+      </section>
+
+      <!-- P 본인 선택 -->
+      <section class="card step" id="step-pick" hidden>
+        <div class="card-head"><h2>당신은 누구신가요?</h2></div>
+        <p class="note-line">명단에서 본인 닉네임을 골라 주세요.</p>
+        <input class="input" id="roster-search" placeholder="닉네임 검색" autocomplete="off">
+        <div class="roster" id="roster-list"><p class="photo-empty">불러오는 중…</p></div>
+        <p class="photo-empty" id="roster-empty" hidden>검색 결과가 없습니다.</p>
+        <button type="button" class="btn btn-primary btn-block mt" id="btn-pick-next" disabled>다음</button>
+      </section>
+
+      <!-- K PIN -->
+      <section class="card step" id="step-pin" hidden>
+        <div class="card-head"><h2 id="pin-title">PIN 만들기</h2></div>
+        <p class="note-line" id="pin-note">출석할 때는 PIN을 쓰지 않습니다. 새 기기에서 로그인할 때만 씁니다.</p>
+        <label class="field"><span>PIN (숫자 4자리)</span>
+          <input class="input" id="pin1" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        </label>
+        <label class="field" id="pin2-label"><span>PIN 확인</span>
+          <input class="input" id="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+        </label>
+        <p class="note-line" id="pin-status"></p>
+        <button type="button" class="btn btn-primary btn-block mt" id="btn-pin">PIN 만들고 계속</button>
+      </section>
+
+      <!-- G 목표 작성 -->
+      <section class="card step" id="step-goal" hidden>
+        <div class="card-head"><h2>목표 작성</h2></div>
+        <p class="note-line">대회 목표를 적어 두면 기록 화면에서 달성 여부를 봅니다. 모두 선택입니다.</p>
+        <label class="field"><span>목표 기록 — 예: 3:30:00</span>
+          <input class="input" id="goal-time" placeholder="3:30:00" autocomplete="off">
+        </label>
+        <label class="field"><span>PB — 예: 2:54:53</span>
+          <input class="input" id="goal-pb" placeholder="2:54:53" autocomplete="off">
+        </label>
+        <label class="field"><span>각오 한 줄</span>
+          <input class="input" id="goal-motto" maxlength="60" placeholder="예: 서브 3, 끝까지">
+        </label>
+        <p class="note-line" style="font-size:12px">가민 연동과 거리 공개 동의는 나중에 '가민 연동' 화면에서 합니다.</p>
+        <p class="note-line" id="goal-status"></p>
+        <button type="button" class="btn btn-primary btn-block mt" id="btn-goal">저장하고 계속</button>
+        <button type="button" class="btn btn-block mt" id="btn-goal-skip">건너뛰기</button>
+      </section>
+
+      <!-- I 안내 -->
+      <section class="card step" id="step-guide" hidden>
+        <div class="card-head"><h2>이렇게 출석해요</h2></div>
+        <ul class="guide-list">
+          <li>매일 <b>홈</b>에서 <b>출석하기</b> 한 번</li>
+          <li>주 <b>3회</b> 이상이 목표입니다</li>
+          <li>부상·일정은 미리 <b>예외 신청</b> (0.5점)</li>
+          <li>미달은 안내만 — 순위·벌점은 없습니다</li>
+          <li>가민을 연결하면 훈련 기록이 함께 쌓입니다</li>
+        </ul>
+        <button type="button" class="btn btn-primary btn-block mt" id="btn-finish">100일 시작하기</button>
+      </section>
+    </div>
+  </div>
+  <script>
+    const API = "/api/dongbaek";
+    const DEVICE_KEY = "dongbaek-device";
+    const steps = ["welcome", "pick", "pin", "goal", "guide"];
+    const state = { member: null, token: "" };
+
+    function device() {
+      try { return JSON.parse(localStorage.getItem(DEVICE_KEY) || "null"); } catch (_) { return null; }
+    }
+    function writeDevice(v) { localStorage.setItem(DEVICE_KEY, JSON.stringify({ nickname: v.nickname, token: v.token })); }
+    function show(name) {
+      for (const s of steps) document.getElementById("step-" + s).hidden = s !== name;
+      window.scrollTo(0, 0);
+    }
+    async function api(action, body) {
+      const res = await fetch(`${API}?action=${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      return await res.json().catch(() => ({ ok: false, error: "네트워크 오류" }));
+    }
+
+    // 이미 로그인된 기기면 홈으로
+    if (device()?.token) location.replace("index.html");
+
+    document.getElementById("btn-start").addEventListener("click", () => { loadRoster(); show("pick"); });
+
+    async function loadRoster() {
+      const list = document.getElementById("roster-list");
+      try {
+        const res = await fetch(`${API}?action=list-participants`);
+        const data = await res.json();
+        if (!data.ok || !data.participants?.length) {
+          list.innerHTML = '<p class="photo-empty">명단을 불러오지 못했습니다. 운영진에게 문의해 주세요.</p>';
+          return;
+        }
+        list.innerHTML = "";
+        for (const m of data.participants) {
+          const el = document.createElement("div");
+          el.className = "roster-item";
+          el.dataset.nick = m.nickname;
+          el.dataset.joined = m.joined ? "true" : "false";
+          el.innerHTML = '<span class="rn"></span>' + (m.joined ? '<span class="badge">가입됨 ↩</span>' : "");
+          el.querySelector(".rn").textContent = m.nickname;
+          el.addEventListener("click", () => {
+            list.querySelectorAll(".roster-item").forEach((i) => i.classList.remove("selected"));
+            el.classList.add("selected");
+            state.member = { nickname: m.nickname, joined: m.joined === true };
+            document.getElementById("btn-pick-next").disabled = false;
+          });
+          list.appendChild(el);
+        }
+      } catch (_) {
+        list.innerHTML = '<p class="photo-empty">명단을 불러오지 못했습니다.</p>';
+      }
+    }
+
+    document.getElementById("roster-search").addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      let visible = 0;
+      document.querySelectorAll(".roster-item").forEach((el) => {
+        const showIt = !q || (el.dataset.nick || "").toLowerCase().includes(q);
+        el.style.display = showIt ? "" : "none";
+        if (showIt) visible++;
+      });
+      document.getElementById("roster-empty").hidden = !(q && visible === 0);
+    });
+
+    document.getElementById("btn-pick-next").addEventListener("click", () => {
+      if (!state.member) return;
+      const joined = state.member.joined;
+      document.getElementById("pin-title").textContent = joined ? "PIN 입력" : "PIN 만들기";
+      document.getElementById("pin-note").textContent = joined
+        ? "가입할 때 만든 PIN을 입력하면 이 기기에 로그인됩니다."
+        : "출석할 때는 PIN을 쓰지 않습니다. 새 기기에서 로그인할 때만 씁니다.";
+      document.getElementById("pin2-label").hidden = joined;
+      document.getElementById("btn-pin").textContent = joined ? "로그인" : "PIN 만들고 계속";
+      document.getElementById("pin-status").textContent = "";
+      document.getElementById("pin1").value = "";
+      document.getElementById("pin2").value = "";
+      show("pin");
+    });
+
+    document.getElementById("btn-pin").addEventListener("click", async () => {
+      const nickname = state.member.nickname;
+      const pin = document.getElementById("pin1").value.trim();
+      const status = document.getElementById("pin-status");
+      if (!/^\d{4}$/.test(pin)) { status.textContent = "PIN은 숫자 4자리입니다."; return; }
+      document.getElementById("btn-pin").disabled = true;
+      try {
+        if (state.member.joined) {
+          const data = await api("login", { nickname, pin, remember: true });
+          if (!data.ok) { status.textContent = data.error || "로그인하지 못했습니다."; return; }
+          writeDevice({ nickname, token: data.rememberToken });
+          location.replace("index.html");
+        } else {
+          const pin2 = document.getElementById("pin2").value.trim();
+          const data = await api("join", { nickname, pin, pinConfirm: pin2 });
+          if (!data.ok) { status.textContent = data.error || "가입하지 못했습니다."; return; }
+          state.token = data.rememberToken;
+          writeDevice({ nickname, token: data.rememberToken });
+          show("goal");
+        }
+      } finally {
+        document.getElementById("btn-pin").disabled = false;
+      }
+    });
+
+    async function saveGoal(skip) {
+      const nickname = state.member.nickname;
+      const status = document.getElementById("goal-status");
+      if (skip) { show("guide"); return; }
+      const body = {
+        nickname,
+        goalTime: document.getElementById("goal-time").value.trim(),
+        pb: document.getElementById("goal-pb").value.trim(),
+        motto: document.getElementById("goal-motto").value.trim(),
+        rememberToken: state.token,
+      };
+      document.getElementById("btn-goal").disabled = true;
+      try {
+        const data = await api("save-goal", body);
+        if (!data.ok) { status.textContent = data.error || "저장하지 못했습니다."; return; }
+        show("guide");
+      } finally {
+        document.getElementById("btn-goal").disabled = false;
+      }
+    }
+    document.getElementById("btn-goal").addEventListener("click", () => saveGoal(false));
+    document.getElementById("btn-goal-skip").addEventListener("click", () => saveGoal(true));
+    document.getElementById("btn-finish").addEventListener("click", () => location.replace("index.html"));
+
+    show("welcome");
+  </script>
+</body>
+</html>

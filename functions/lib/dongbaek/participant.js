@@ -3,6 +3,20 @@
 // 출석률 분모와 주간 미달 주는 합류 다음 훈련일부터 이탈 전날까지다.
 
 import { normalizeNickname } from "./checkin.js";
+import { parseTime } from "./record.js";
+
+export const MOTTO_MAX = 60;
+
+// 가입 때 작성하는 목표. 목표 기록·PB는 "H:MM:SS" 또는 "MM:SS" 문자열, 각오는 한 줄.
+export function validateGoal({ goalTime, pb, motto } = {}) {
+  const goal = goalTime ? parseTime(goalTime) : null;
+  if (goalTime && !goal) return { ok: false, error: "목표 기록 형식이 올바르지 않습니다. 예: 3:30:00" };
+  const pbSec = pb ? parseTime(pb) : null;
+  if (pb && !pbSec) return { ok: false, error: "PB 형식이 올바르지 않습니다. 예: 2:54:53" };
+  const text = String(motto || "").trim();
+  if (text.length > MOTTO_MAX) return { ok: false, error: `각오는 최대 ${MOTTO_MAX}자입니다.` };
+  return { ok: true, goalTime: goal, pb: pbSec, motto: text };
+}
 
 export function participantDocId(seasonId, nickname) {
   const name = normalizeNickname(nickname);
@@ -10,7 +24,7 @@ export function participantDocId(seasonId, nickname) {
   return `${seasonId}_${encodeURIComponent(name)}`;
 }
 
-export function buildParticipantRecord(config, { nickname, joinDate, team, leaveDate }) {
+export function buildParticipantRecord(config, { nickname, joinDate, team, leaveDate, goalTime, pb, motto, distancePublic, weeklyKmGoal }) {
   const name = normalizeNickname(nickname);
   if (!name) throw new Error("nickname required");
   if (!joinDate) throw new Error("joinDate required");
@@ -25,6 +39,11 @@ export function buildParticipantRecord(config, { nickname, joinDate, team, leave
     joinDate,
     team: team || null,
     leaveDate: leaveDate || null,
+    goalTime: goalTime || null,
+    pb: pb || null,
+    motto: motto || null,
+    distancePublic: distancePublic === true,
+    weeklyKmGoal: Number(weeklyKmGoal) || 0,
     joinedAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -43,6 +62,11 @@ export function publicParticipant(record) {
     team: record.team || null,
     joinDate: record.joinDate,
     leaveDate: record.leaveDate || null,
+    goalTime: record.goalTime || null,
+    pb: record.pb || null,
+    motto: record.motto || null,
+    distancePublic: record.distancePublic === true,
+    weeklyKmGoal: Number(record.weeklyKmGoal) || 0,
     active: !record.leaveDate || record.leaveDate >= record.joinDate,
   };
 }

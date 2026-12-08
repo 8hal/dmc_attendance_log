@@ -3,6 +3,7 @@
 // 카페인상은 재미 집계로 표시, CSV 내보내기 지원
 
 import { buildHomeModel, deriveSeason, countsTowardAttendance } from "./season.js";
+import { exceptionCountsForScore } from "./exception.js";
 import { formatTime } from "./record.js";
 
 export function snapshotDocId(seasonId) {
@@ -40,10 +41,11 @@ export function computeSnapshot(config, participants, attendanceRecords, excepti
     byNickname[nick].attendanceDays += 1;
   }
 
-  // 예외 기록
+  // 예외 기록 (승인된 예외만 점수로 센다)
   for (const e of exceptionRecords || []) {
     const nick = e.nickname;
     if (!byNickname[nick]) continue;
+    if (!exceptionCountsForScore(e)) continue;
     byNickname[nick].exceptionDays += (e.dates || []).length;
     byNickname[nick].exceptionScore += (e.dates || []).length * 0.5;
   }
@@ -56,7 +58,7 @@ export function computeSnapshot(config, participants, attendanceRecords, excepti
         (a) => a.nickname === nick && a.kind === "attend" && week.dates.includes(a.date)
       ).length;
       const weekExceptions = (exceptionRecords || []).filter(
-        (e) => e.nickname === nick && e.dates?.some((d) => week.dates.includes(d))
+        (e) => e.nickname === nick && exceptionCountsForScore(e) && e.dates?.some((d) => week.dates.includes(d))
       ).length;
       const weekScore = weekAttends + weekExceptions * 0.5;
       const goal = Math.min(config.weeklyGoal, week.dates.length);

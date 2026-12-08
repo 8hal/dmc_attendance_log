@@ -3,308 +3,340 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>동백 내 기록</title>
+  <meta name="theme-color" content="#0a0e13">
+  <title>동백 주간</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="app.css">
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; background: #f5f5f5; }
-    .card { background: #fff; border-radius: 8px; padding: 14px; margin-bottom: 10px; }
-    .card h2 { font-size: 1rem; margin: 0 0 6px; }
-    .stat-line { display: flex; justify-content: space-between; font-size: .85rem; padding: 6px 0; border-bottom: 1px solid #f0f0f0; }
-    .stat-line:last-child { border-bottom: none; }
-    .val { font-weight: 600; color: #2563eb; }
-    .week-bar { display: flex; gap: 3px; margin-top: 6px; }
-    .week-dot { width: 18px; height: 18px; border-radius: 50%; }
-    .week-dot.attend { background: #2563eb; }
-    .week-dot.exception { background: #f59e0b; }
-    .week-dot.miss { background: #e5e7eb; border: 1px solid #ddd; }
-    .week-dot.future { background: #f9f9f9; border: 1px dashed #ddd; }
-    label { display: block; font-size: .8rem; color: #555; margin-bottom: 4px; }
-    input, select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
-    .note { font-size: .8rem; color: #999; }
-    .badge { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: .75rem; }
-    .badge.attend-b { background: #dbeafe; color: #2563eb; }
-    .badge.exception-b { background: #fef3c7; color: #d97706; }
-    .badge.miss-b { background: #f0f0f0; color: #999; }
-    .btn { padding: 8px 16px; border: none; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; font-size: .9rem; }
-    .btn:disabled { opacity: .5; }
-    .foot { text-align: center; font-size: .75rem; color: #999; margin-top: 20px; }
-    .exception-form { display: none; }
-    .exception-form.open { display: block; }
-    #history { max-height: 300px; overflow-y: auto; }
+    /* 이 페이지 전용: 요약 라인 / 출석 주차 점 (거리·링·막대는 app.css) */
+    .stat-line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 9px 0; border-top: 1px solid var(--line-2); }
+    .stat-line:first-child { border-top: none; }
+    .val { font-weight: 700; color: var(--cyan-ink); }
+    .week-dots { display: flex; gap: 6px; margin-top: 10px; }
+    .wd2 { flex: 1; aspect-ratio: 1; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); }
+    .wd2.attend { background: linear-gradient(160deg, var(--cyan-strong), var(--cyan)); border-color: transparent; }
+    .wd2.exception { background: var(--warn-bg); border-color: var(--warn); }
+    .wd2.future { background: var(--surface-2); border-style: dashed; }
+    .wd2.today { box-shadow: 0 0 0 2px var(--wd-today-ring); }
+    #history { max-height: 320px; overflow-y: auto; }
+    .seg-title { font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--faint); margin: 16px 0 2px; text-transform: uppercase; }
   </style>
 </head>
-<body>
-  <div class="card">
-    <div style="display:flex;align-items:center;gap:8px">
-      <h1 style="font-size:1.1rem;margin:0">동백</h1>
-      <span id="nicknameDisplay" style="font-size:.9rem;color:#666"></span>
-      <a href="index.html" style="font-size:.8rem;color:#2563eb;margin-left:auto">홈</a>
-    </div>
-  </div>
-
-  <div id="loginCard" class="card">
-    <h2>내 기록 보기</h2>
-    <label>닉네임</label>
-    <input id="myNick" maxlength="40" placeholder="닉네임 입력">
-    <div style="margin-top:6px"><button class="btn" id="loadBtn">조회</button></div>
-  </div>
-
-  <div id="myDashboard" style="display:none">
-    <div class="card">
-      <h2>출석 요약</h2>
-      <div id="summaryStats"></div>
-    </div>
-
-    <div class="card" id="exceptionCard">
-      <h2>예외 신청</h2>
-      <div id="exceptionStatus"></div>
-      <div style="margin-top:6px">
-        <button class="btn" id="showExcBtn" onclick="toggleExceptionForm()">예외 신청하기</button>
+<body data-tab="records">
+  <div class="app">
+    <header class="appbar">
+      <div>
+        <div class="brand">주간</div>
+        <div class="brand-sub" id="wk-sub">동백 · 이번 주</div>
       </div>
-      <div class="exception-form" id="excForm">
-        <div style="margin-bottom:6px">
-          <label>종류 <select id="excKind">
-            <option value="부상">부상</option>
-            <option value="질병">질병</option>
-            <option value="휴가">휴가</option>
-            <option value="경조사">경조사</option>
-            <option value="일정">일정</option>
-            <option value="기타">기타</option>
-          </select></label>
-        </div>
-        <div style="margin-bottom:6px">
-          <label>날짜</label>
-          <div id="excDateOptions"></div>
-        </div>
-        <div style="margin-bottom:6px">
-          <label>사유 (선택)</label>
-          <input id="excReason" maxlength="200" placeholder="예: 개인 사정">
-        </div>
-        <div id="excError" style="color:#c33;font-size:.8rem;display:none"></div>
-        <button class="btn" id="excSubmitBtn" onclick="submitException()">예외 제출</button>
+    </header>
+
+    <div class="wrap">
+      <div id="loginCard" class="card">
+        <div class="card-head"><h2>내 주간 보기</h2></div>
+        <label class="field"><span>닉네임</span>
+          <input class="input" id="myNick" maxlength="40" placeholder="닉네임 입력">
+        </label>
+        <button class="btn btn-primary" id="loadBtn">조회</button>
       </div>
-    </div>
 
-    <div class="card">
-      <h2>이번 주 출석</h2>
-      <div id="currentWeekBar"></div>
-      <p id="currentWeekLabel" class="note"></p>
-    </div>
+      <div id="myDashboard" style="display:none">
+        <!-- 거리(마일리지) — 이번 주 목표 링 -->
+        <section class="mt-hero">
+          <div class="mt-hero-top">
+            <span class="week-chip" id="week-chip">—</span>
+            <span class="dday" id="mt-dday"></span>
+          </div>
+          <div class="ring-wrap">
+            <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="base" cx="60" cy="60" r="52"></circle>
+              <circle class="goal" id="ring-goal" cx="60" cy="60" r="52"></circle>
+              <circle class="over" id="ring-over" cx="60" cy="60" r="52"></circle>
+            </svg>
+            <div class="ring-center">
+              <div class="ring-km" id="ring-km">0<span>km</span></div>
+              <div class="ring-goal" id="ring-goal-label">목표 —</div>
+            </div>
+          </div>
+          <div class="mt-hint" id="mt-hint"></div>
+        </section>
 
-    <div class="card">
-      <h2>시즌 출석 기록</h2>
-      <div id="history"></div>
+        <section class="card">
+          <div class="card-head"><h2>요일별 거리</h2><span class="pill" id="day-total">—</span></div>
+          <div class="week-bars" id="weekBars"></div>
+        </section>
+
+        <!-- 출석 — 이번 주 -->
+        <div class="seg-title">출석</div>
+        <section class="card">
+          <div class="card-head"><h2>이번 주 출석</h2><span class="pill accent" id="week-score">—</span></div>
+          <div id="currentWeekBar" class="week-dots"></div>
+          <p id="currentWeekLabel" class="note-line"></p>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>시즌 출석 기록</h2><span class="pill" id="season-exc">—</span></div>
+          <div id="history"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>훈련 기록 (가민)</h2><span class="pill" id="garminCount">—</span></div>
+          <div id="garminActivities"></div>
+          <p class="note-line" id="garminStatus"></p>
+        </section>
+
+        <!-- 목표 입력은 자주 쓰지 않는다 — 접어 둔다 -->
+        <details class="fold">
+          <summary>주간 거리 목표 설정</summary>
+          <div class="fold-body">
+            <div class="goal-row">
+              <input type="number" id="weeklyGoalKm" class="input goal-input" min="0" max="500" step="0.5" inputmode="decimal" placeholder="0">
+              <span class="goal-unit">km</span>
+              <button type="button" class="linkbtn" id="saveGoalKm">저장</button>
+              <span class="goal-msg" id="goalMsg"></span>
+            </div>
+            <div class="week-tabs" id="goalChips"></div>
+            <p class="note-line">한 주 목표를 정해 두면 이번 주 달성도가 링으로 보입니다. 매주 바꿀 수 있습니다.</p>
+          </div>
+        </details>
+      </div>
+
+      <p class="foot">주간 거리는 출석과 별개입니다 · <a class="linkbtn" href="exception.html">예외 신청</a> · 동백 · <a href="https://github.com/8hal/dmc_attendance_log">저장소</a></p>
     </div>
   </div>
 
-  <p class="foot">동백 · <a href="https://github.com/8hal/dmc_attendance_log">저장소</a></p>
-
+  <script src="tabbar.js"></script>
+  <script src="photos.js"></script>
   <script>
   const API = "/api/dongbaek";
-  const CONFIG = { id: "dongbaek-2027", day1: "2026-12-11", raceDate: "2027-03-21", weeklyGoal: 3 };
-
-  // date helpers
-  const WEEKDAYS = ["일","월","화","수","목","금","토"];
-  function parseKey(k) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k);
-    return m ? Date.UTC(Number(m[1]), Number(m[2])-1, Number(m[3])) : 0;
-  }
-  function fmt(ms) {
-    const d = new Date(ms);
-    return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}-${String(d.getUTCDate()).padStart(2,"0")}`;
-  }
-  function addDays(k, n) { return fmt(parseKey(k) + n * 86400000); }
-  function todayKST() {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date());
-  }
-  function weekKo(k) { return WEEKDAYS[new Date(parseKey(k)).getUTCDay()]; }
-  function fmtKo(k) {
-    const [,m,d] = k.split("-");
-    return `${Number(m)}/${Number(d)}(${weekKo(k)})`;
-  }
-
-  function deriveSeason(c) {
-    const w0s = addDays(c.day1, -7), w0e = addDays(c.day1, -1);
-    const last = addDays(c.raceDate, -1);
-    const w0d = []; for (let k = w0s; k <= w0e; k = addDays(k,1)) w0d.push(k);
-    const td = []; for (let k = c.day1; k <= last; k = addDays(k,1)) td.push(k);
-    const weeks = [{ n:0, s:w0s, e:w0e, d:w0d }];
-    for (let i = 0; i < td.length; i += 7) {
-      const d = td.slice(i, i+7);
-      weeks.push({ n: weeks.length, s: d[0], e: d[d.length-1], d });
-    }
-    return { weeks, td: new Set(td), raceDate: c.raceDate };
-  }
-
-  function weekContaining(weeks, key) {
-    return weeks.find(w => key >= w.s && key <= w.e) || null;
-  }
+  const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+  const R = 52, CIRC = 2 * Math.PI * R;
 
   let currentNick = "";
   let allExc = [];
+  let weekInfo = { weeks: [], currentWeek: null, today: "" };
+  let acts = [];
+  let goal = 0;
+
+  function todayKST() {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  }
+  function weekdayKo(k) { return WEEKDAYS[new Date(k + "T00:00:00Z").getUTCDay()]; }
+  function fmtKo(k) { const [, m, d] = k.split("-"); return `${Number(m)}/${Number(d)}(${weekdayKo(k)})`; }
+  function today() { return weekInfo.today || todayKST(); }
 
   document.getElementById("loadBtn").addEventListener("click", loadMyPage);
-  document.getElementById("myNick").addEventListener("keydown", e => { if (e.key === "Enter") loadMyPage(); });
+  document.getElementById("myNick").addEventListener("keydown", (e) => { if (e.key === "Enter") loadMyPage(); });
 
   async function loadMyPage() {
     const nick = document.getElementById("myNick").value.trim();
     if (!nick) return;
     currentNick = nick;
-    document.getElementById("nicknameDisplay").textContent = `${nick} 님`;
     document.getElementById("loginCard").style.display = "none";
     document.getElementById("myDashboard").style.display = "block";
+    const enc = encodeURIComponent(nick);
 
-    // 참가 확인
-    const pr = await fetch(`${API}?action=my-status&nickname=${encodeURIComponent(nick)}`);
-    const pd = await pr.json();
-    if (!pd.ok || !pd.registered) {
-      document.getElementById("summaryStats").innerHTML = `<p style="color:#c33">${nick} 님은 아직 동백에 참가하지 않았습니다. <a href="index.html">참가 신청</a> 먼저 해 주세요.</p>`;
+    const pr = await fetch(`${API}?action=my-status&nickname=${enc}`).then((r) => r.json()).catch(() => ({}));
+    if (!pr.ok || !pr.registered) {
+      document.getElementById("myDashboard").innerHTML = `<p class="card" style="color:var(--danger)">${nick} 님은 아직 동백에 참가하지 않았습니다. <a href="index.html">참가 신청</a> 먼저 해 주세요.</p>`;
       return;
     }
+    if (pr.participant) {
+      const g = Number(pr.participant.weeklyKmGoal) || 0;
+      if (g > 0) document.getElementById("weeklyGoalKm").value = g;
+    }
 
-    // 예외 목록
-    const er = await fetch(`${API}?action=list-exceptions&nickname=${encodeURIComponent(nick)}`);
-    const ed = await er.json();
-    allExc = ed.ok ? ed.exceptions : [];
+    const [er, wi, gm] = await Promise.all([
+      fetch(`${API}?action=list-exceptions&nickname=${enc}`).then((r) => r.json()).catch(() => ({})),
+      fetch(`${API}?action=week-info`).then((r) => r.json()).catch(() => ({})),
+      fetch(`/api/garmin?action=garmin-activities&nickname=${enc}`).then((r) => r.json()).catch(() => ({})),
+    ]);
+    allExc = er.ok ? er.exceptions : [];
+    weekInfo = { weeks: (wi.weeks || []).filter((w) => w.number > 0), currentWeek: wi.currentWeek || null, today: wi.today || "" };
+    acts = normGarmin(gm);
+    goal = Number((pr.participant && pr.participant.weeklyKmGoal) || 0) || Number(wi.defaultWeeklyKmGoal) || 0;
+    document.getElementById("weeklyGoalKm").value = goal || "";
 
-    renderSummary();
+    renderAll();
+    checkGarmin(nick);
+  }
+
+  function renderAll() {
+    renderHero();
+    renderGoalChips();
+    renderWeekBars();
     renderCurrentWeek();
     renderHistory();
-    setupExceptionForm();
+    renderGarminList();
   }
 
-  function renderSummary() {
-    const totalExc = allExc.reduce((s, e) => s + e.dates.length, 0);
-    document.getElementById("summaryStats").innerHTML = `
-      <div class="stat-line"><span>시즌 출석</span><span class="val">- 일</span></div>
-      <div class="stat-line"><span>예외</span><span class="val">${totalExc}건 (${totalExc * 0.5}점)</span></div>
-      <div class="stat-line"><span>시즌 상태</span><span class="val">준비 중</span></div>
-    `;
+  // ── 거리(마일리지) ──
+  function normGarmin(payload) {
+    const out = [];
+    for (const acc of (payload && payload.accounts) || []) {
+      let list = acc.activities;
+      if (!Array.isArray(list)) list = (list && (list.activities || list.activityList || list.summaries)) || [];
+      for (const x of list) {
+        if (!x || typeof x !== "object") continue;
+        const d = x.startTimeLocal || (x.startTimeInSeconds ? new Date(x.startTimeInSeconds * 1000).toISOString() : (x.startTimeGMT || ""));
+        out.push({ date: String(d).slice(0, 10), type: x.activityType || x.type || "러닝",
+                   dist: x.distanceInMeters ?? x.distance ?? 0, dur: x.durationInSeconds ?? x.duration ?? 0 });
+      }
+    }
+    return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   }
+  function kmIn(dates) { const set = new Set(dates); return acts.filter((a) => set.has(a.date)).reduce((s, a) => s + (a.dist || 0), 0) / 1000; }
+
+  function renderHero() {
+    const wk = weekInfo.currentWeek;
+    if (wk) {
+      document.getElementById("week-chip").textContent = wk.number + "주차";
+      document.getElementById("wk-sub").textContent = "동백 · " + wk.number + "주차";
+    }
+    const km = wk ? kmIn(wk.dates) : 0;
+    document.getElementById("ring-km").innerHTML = km.toFixed(1) + "<span>km</span>";
+    document.getElementById("ring-goal-label").textContent = goal > 0 ? "목표 " + goal + "km" : "목표 미설정";
+    const p = goal > 0 ? Math.min(km / goal, 1) : 0;
+    const over = goal > 0 && km > goal ? Math.min((km - goal) / goal, 1) : 0;
+    const gEl = document.getElementById("ring-goal"), oEl = document.getElementById("ring-over");
+    gEl.setAttribute("stroke-dasharray", `${(p * CIRC).toFixed(1)} ${CIRC}`);
+    gEl.style.opacity = p > 0.001 ? "1" : "0";
+    oEl.setAttribute("stroke-dasharray", `${(over * CIRC).toFixed(1)} ${CIRC}`);
+    oEl.setAttribute("stroke-dashoffset", `-${(p * CIRC).toFixed(1)}`);
+    oEl.style.opacity = over > 0.001 ? "1" : "0";
+    const hint = document.getElementById("mt-hint");
+    if (!wk) { hint.textContent = ""; hint.className = "mt-hint"; }
+    else if (goal <= 0) { hint.textContent = "주간 목표를 정해 보세요"; hint.className = "mt-hint"; }
+    else if (km >= goal) { hint.textContent = "달성! +" + (km - goal).toFixed(1) + "km 초과"; hint.className = "mt-hint met"; }
+    else { hint.textContent = (goal - km).toFixed(1) + "km 남음"; hint.className = "mt-hint"; }
+  }
+
+  function renderGoalChips() {
+    const box = document.getElementById("goalChips");
+    box.innerHTML = "";
+    for (const v of [20, 30, 40, 50]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "goal-chip" + (Number(goal) === v ? " active" : "");
+      b.textContent = v + "km";
+      b.addEventListener("click", () => { document.getElementById("weeklyGoalKm").value = v; saveGoal(v); });
+      box.appendChild(b);
+    }
+  }
+
+  function renderWeekBars() {
+    const wk = weekInfo.currentWeek;
+    const box = document.getElementById("weekBars");
+    box.innerHTML = "";
+    if (!wk) { box.innerHTML = '<p class="note-line">훈련 기간이 아닙니다.</p>'; document.getElementById("day-total").textContent = "—"; return; }
+    const per = {};
+    for (const d of wk.dates) per[d] = 0;
+    for (const a of acts) if (a.date in per) per[a.date] += a.dist || 0;
+    const vals = wk.dates.map((d) => per[d] / 1000);
+    const max = Math.max(1, ...vals);
+    wk.dates.forEach((d, i) => {
+      const col = document.createElement("div");
+      col.className = "daycol";
+      const v = vals[i];
+      col.innerHTML = `<div class="dv">${v ? v.toFixed(1) : ""}</div>`
+        + `<div class="bar${v > 0 ? " hit" : ""}${d === today() ? " today" : ""}" style="height:${Math.max(3, (v / max) * 72)}px"></div>`
+        + `<div class="dl">${weekdayKo(d)}</div>`;
+      box.appendChild(col);
+    });
+    document.getElementById("day-total").textContent = wk.number + "주 · " + vals.reduce((s, v) => s + v, 0).toFixed(1) + "km";
+  }
+
+  function renderGarminList() {
+    const el = document.getElementById("garminActivities");
+    document.getElementById("garminCount").textContent = acts.length ? acts.length + "건" : "—";
+    if (!acts.length) { el.innerHTML = '<p class="note-line">가민 활동이 없습니다. 연동하면 쌓입니다.</p>'; return; }
+    el.innerHTML = acts.slice(0, 20).map((a) => `
+      <div class="stat-line"><span>${fmtKo(a.date)} · ${a.type}</span>
+        <span class="val">${(a.dist / 1000).toFixed(2)}km${a.dur ? " · " + fmtDuration(a.dur) : ""}</span></div>`).join("");
+  }
+
+  // ── 출석 ──
+  function weekContaining(key) { return weekInfo.weeks.find((w) => key >= w.start && key <= w.end) || null; }
 
   function renderCurrentWeek() {
-    const now = todayKST();
-    const derived = deriveSeason(CONFIG);
-    const week = weekContaining(derived.weeks, now);
+    const now = today();
+    const week = weekInfo.currentWeek || weekContaining(now);
     const bar = document.getElementById("currentWeekBar");
     const label = document.getElementById("currentWeekLabel");
-    if (!week || week.n === 0) {
-      bar.innerHTML = "<p class='note'>훈련 기간이 아닙니다.</p>";
-      label.textContent = now < CONFIG.day1 ? `0주차 준비 기간 (${fmtKo(CONFIG.day1)} 시작)` : "시즌 후";
+    const pill = document.getElementById("week-score");
+    if (!week) {
+      bar.innerHTML = "";
+      label.textContent = weekInfo.weeks.length ? "시즌 후" : "훈련 기간이 아닙니다.";
+      pill.textContent = "—";
       return;
     }
-
-    const todayExc = allExc.filter(e => e.dates.includes(now));
-    const isExcused = todayExc.length > 0;
-    const dots = week.d.map(d => {
-      if (d > now) return `<div class="week-dot future" title="${fmtKo(d)}: 예정"></div>`;
-      return `<div class="week-dot attend" title="${fmtKo(d)}: 출석"></div>`;
-    });
-    bar.innerHTML = dots.join("");
-    const goal = Math.min(CONFIG.weeklyGoal, week.d.length);
-    label.textContent = `${week.n}주차 · 목표 ${goal}점 · ${fmtKo(week.s)}~${fmtKo(week.e)}`;
+    const excDates = new Set(); allExc.forEach((e) => e.dates.forEach((d) => excDates.add(d)));
+    bar.innerHTML = week.dates.map((d) => {
+      let cls = "attend";
+      if (d > now) cls = "future";
+      else if (excDates.has(d)) cls = "exception";
+      return `<div class="wd2 ${cls}${d === now ? " today" : ""}" title="${fmtKo(d)}"></div>`;
+    }).join("");
+    label.textContent = `${week.number}주차 · ${fmtKo(week.start)}~${fmtKo(week.end)} · 목표 3점`;
+    pill.textContent = "이번 주";
   }
 
   function renderHistory() {
     const el = document.getElementById("history");
-    const weeks = deriveSeason(CONFIG).weeks.filter(w => w.n > 0);
-    const rows = weeks.map(w => {
-      const excDates = new Set();
-      allExc.forEach(e => e.dates.forEach(d => excDates.add(d)));
-      const attend = w.d.filter(d => d <= todayKST()).length;
-      const exc = w.d.filter(d => excDates.has(d)).length;
-      const goal = Math.min(CONFIG.weeklyGoal, w.d.length);
-      const pct = attend > 0 || exc > 0 ? Math.round((attend + exc * 0.5) / goal * 100) : 0;
-      return `<div class="stat-line"><span>${w.n}주차</span><span class="val">${attend}회 출석${exc > 0 ? ` + ${exc}회 예외` : ""} · ${pct}%</span></div>`;
+    const now = today();
+    const excDates = new Set(); allExc.forEach((e) => e.dates.forEach((d) => excDates.add(d)));
+    const rows = weekInfo.weeks.map((w) => {
+      const attend = w.dates.filter((d) => d <= now && !excDates.has(d)).length;
+      const exc = w.dates.filter((d) => excDates.has(d)).length;
+      const done = w.end <= now;
+      return `<div class="stat-line"><span>${w.number}주차</span><span class="val">${attend}일 출석${exc ? ` + ${exc}일 예외` : ""}${done ? "" : " · 진행 중"}</span></div>`;
     });
-    el.innerHTML = rows.join("");
+    el.innerHTML = rows.join("") || '<p class="note-line">아직 주차가 없습니다.</p>';
+    const totalExc = allExc.reduce((s, e) => s + e.dates.length, 0);
+    document.getElementById("season-exc").textContent = `예외 ${totalExc}일`;
   }
 
-  function toggleExceptionForm() {
-    const f = document.getElementById("excForm");
-    f.className = f.className.includes("open") ? "exception-form" : "exception-form open";
+  function fmtDuration(sec) {
+    const s = Math.round(Number(sec) || 0);
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(s % 60).padStart(2, "0");
   }
 
-  function setupExceptionForm() {
-    const now = todayKST();
-    const derived = deriveSeason(CONFIG);
-    const week = weekContaining(derived.weeks, now);
-    if (!week || week.n === 0) {
-      document.getElementById("excDateOptions").innerHTML = "<p class='note'>현재 훈련 기간이 아닙니다.</p>";
-      return;
-    }
-    const past = week.d.filter(d => d < now);
-    const html = past.map(d => {
-      const exc = allExc.some(e => e.dates.includes(d));
-      return `<label style="display:flex;align-items:center;gap:6px;font-size:.85rem">
-        <input type="checkbox" value="${d}" ${exc ? "disabled" : ""}>
-        ${fmtKo(d)} ${exc ? '(이미 예외)' : ''}
-      </label>`;
-    }).join("");
-    document.getElementById("excDateOptions").innerHTML = html || "<p class='note'>이번 주 예외 가능한 날짜가 없습니다.</p>";
-  }
-
-  window.submitException = async function() {
-    const checked = [...document.querySelectorAll("#excDateOptions input[type=checkbox]:checked")].map(cb => cb.value);
-    if (checked.length === 0) { showExcError("날짜를 선택해 주세요."); return; }
-    const kind = document.getElementById("excKind").value;
-    const reason = document.getElementById("excReason").value.trim();
-    document.getElementById("excSubmitBtn").disabled = true;
-    const data = await api("submit-exception", { nickname: currentNick, kind, dates: checked, reason });
-    document.getElementById("excSubmitBtn").disabled = false;
-    if (!data.ok) { showExcError(data.error); return; }
-    document.getElementById("exceptionStatus").innerHTML = `<p style="color:#059669">✅ 예외가 제출됐습니다 (${checked.length}일, ${checked.length * 0.5}점)</p>`;
-    document.getElementById("excForm").className = "exception-form";
-    // Reload
-    const er = await fetch(`${API}?action=list-exceptions&nickname=${encodeURIComponent(currentNick)}`);
-    const ed = await er.json();
-    allExc = ed.ok ? ed.exceptions : [];
-    renderSummary();
-    renderCurrentWeek();
-    renderHistory();
-    setupExceptionForm();
-    if (typeof checkGarmin === "function") checkGarmin(currentNick);
-  };
-
-  // ─── Garmin ───
   async function checkGarmin(nickname) {
-    if (!nickname) return;
+    const el = document.getElementById("garminStatus");
     try {
-      const res = await fetch(`/api/garmin?action=garmin-status&nickname=${encodeURIComponent(nickname)}`);
-      const data = await res.json();
-      const el = document.getElementById("garminStatus");
-      if (el) {
-        if (data.ok && data.connected) {
-          el.innerHTML = `<span style="color:#059669">✅ Garmin 연동됨</span> · <a href="/api/garmin?action=garmin-auth&nickname=${encodeURIComponent(nickname)}" target="_blank">재연동</a>`;
-        } else {
-          el.innerHTML = `<a href="/api/garmin?action=garmin-auth&nickname=${encodeURIComponent(nickname)}" target="_blank">Garmin 연동하기</a>`;
-        }
-      }
-    } catch (_) {}
+      const data = await fetch(`/api/garmin?action=garmin-status&nickname=${encodeURIComponent(nickname)}`).then((r) => r.json());
+      el.innerHTML = data.ok && data.connected
+        ? 'Garmin 연동됨 · <a class="linkbtn" href="garmin.html">재연동</a>'
+        : '가민을 연결하면 거리가 쌓입니다. <a class="linkbtn" href="garmin.html">가민 연동하기</a>';
+    } catch (_) { el.innerHTML = '<a class="linkbtn" href="garmin.html">가민 연동하기</a>'; }
   }
 
-  function showExcError(msg) {
-    document.getElementById("excError").textContent = msg;
-    document.getElementById("excError").style.display = "";
+  async function saveGoal(v) {
+    const dev = JSON.parse(localStorage.getItem("dongbaek-device") || "null");
+    const msg = document.getElementById("goalMsg");
+    goal = Number(v) || 0;
+    if (!dev || !dev.token) { msg.style.color = "var(--danger)"; msg.textContent = "홈에서 출석(PIN) 후 저장할 수 있어요."; return; }
+    const data = await api("save-goal", { nickname: currentNick, weeklyKmGoal: goal, rememberToken: dev.token });
+    msg.style.color = data.ok ? "var(--ok)" : "var(--danger)";
+    msg.textContent = data.ok ? "저장됨" : (data.error || "저장 실패");
+    setTimeout(() => { msg.textContent = ""; }, 2000);
+    renderHero(); renderGoalChips();
   }
+
+  document.getElementById("saveGoalKm").addEventListener("click", () => saveGoal(Number(document.getElementById("weeklyGoalKm").value) || 0));
+  document.getElementById("weeklyGoalKm").addEventListener("input", () => { goal = Number(document.getElementById("weeklyGoalKm").value) || 0; renderHero(); });
 
   async function api(action, body = {}) {
-    const res = await fetch(`${API}?action=${action}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const res = await fetch(`${API}?action=${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     return await res.json();
   }
 
-  // init with remembered nickname from check-in
   try {
     const device = JSON.parse(localStorage.getItem("dongbaek-device") || "null");
-    if (device?.nickname) {
-      document.getElementById("myNick").value = device.nickname;
-      loadMyPage();
-    }
+    if (device && device.nickname) { document.getElementById("myNick").value = device.nickname; loadMyPage(); }
   } catch (_) {}
   </script>
 </body>

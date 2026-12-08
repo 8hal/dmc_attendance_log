@@ -5,58 +5,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>동백 운영</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="app.css">
   <style>
-    * { box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 0; background: #f5f5f5; color: #222; }
-    .shell { max-width: 800px; margin: 0 auto; }
-    .topbar { background: #000; color: #fff; padding: 12px 16px; display: flex; align-items: center; gap: 8px; }
-    .topbar h1 { font-size: 1rem; margin: 0; }
-    .topbar a { color: #7ad; font-size: .85rem; margin-left: auto; text-decoration: none; }
-    nav.tabs { display: flex; background: #fff; border-bottom: 2px solid #ddd; position: sticky; top: 0; z-index: 10; }
-    nav.tabs button { padding: 10px 16px; border: none; background: transparent; font-size: .9rem; cursor: pointer; border-bottom: 2px solid transparent; }
-    nav.tabs button.active { border-bottom-color: #2563eb; color: #2563eb; font-weight: 600; }
-    .main { padding: 12px 16px; }
+    .shell { max-width: 820px; margin: 0 auto; padding-bottom: 32px; }
+    .topbar { display: flex; align-items: center; gap: 10px; padding: 14px 16px 15px; }
+    .topbar h1 { font-size: 16px; margin: 0; font-weight: 800; }
+    .topbar a { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--cyan); text-decoration: none; border: 1px solid var(--on-ink-line); padding: 6px 12px; border-radius: 999px; }
+    nav.tabs { display: flex; gap: 4px; background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; padding: 0 10px; overflow-x: auto; }
+    nav.tabs button { padding: 12px 14px; border: none; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+    nav.tabs button.active { color: var(--cyan-ink); border-bottom-color: var(--cyan); }
+    .main { padding: 14px 16px; }
     .panel { display: none; }
     .panel.active { display: block; }
-    .stat-row { display: flex; gap: 10px; margin-bottom: 12px; }
-    .stat-card { flex: 1; background: #fff; border-radius: 8px; padding: 12px; text-align: center; }
-    .stat-card .num { font-size: 1.6rem; font-weight: 700; color: #2563eb; }
-    .stat-card .label { font-size: .75rem; color: #666; margin-top: 4px; }
-    .card { background: #fff; border-radius: 8px; padding: 14px; margin-bottom: 12px; }
-    .card h2 { font-size: .95rem; margin: 0 0 8px; color: #333; }
-    .card table { width: 100%; border-collapse: collapse; font-size: .8rem; }
-    .card th, .card td { padding: 5px 6px; border-bottom: 1px solid #eee; text-align: left; }
-    .card th { background: #f5f5f5; font-weight: 600; color: #555; }
-    .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .75rem; }
-    .badge.active { background: #d1fae5; color: #059669; }
-    .badge.inactive { background: #fee2e2; color: #dc2626; }
-    .badge.pending { background: #fef3c7; color: #d97706; }
-    .badge.ok { background: #dbeafe; color: #2563eb; }
-    .search-box { width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: .85rem; }
-    .toolbar { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; align-items: center; }
-    .toolbar button { padding: 6px 14px; border: none; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; font-size: .8rem; }
-    .toolbar button.danger { background: #e53e3e; }
-    .toolbar button.small { padding: 3px 10px; font-size: .75rem; background: #e5e7eb; color: #333; }
-    .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 10px 20px; border-radius: 8px; font-size: .85rem; z-index: 100; display: none; }
-    .foot { font-size: .75rem; color: #999; text-align: center; margin-top: 24px; }
-    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; z-index: 50; }
-    .modal { background: #fff; border-radius: 12px; padding: 20px; width: 90%; max-width: 400px; }
-    .modal h3 { margin: 0 0 12px; }
-    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
-    .modal-actions button { min-width: 72px; }
-    .btn-ghost { background: #e5e7eb; color: #333; }
-    .week-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 4px; margin-bottom: 8px; }
-    .week-cell { background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 4px; font-size: .65rem; text-align: center; }
-    .week-cell .day { font-weight: 600; }
-    .week-cell .count { color: #2563eb; }
-    @media (max-width: 480px) { .stat-row { flex-wrap: wrap; } .stat-card { min-width: 120px; } }
+    .stat-row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .stat-card { flex: 1; min-width: 108px; background: var(--surface); border-radius: var(--r); padding: 14px; text-align: center; box-shadow: var(--shadow-1); }
+    .stat-card .num { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+    .stat-card .label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .card { background: var(--surface); border-radius: var(--r); padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow-1); }
+    .card h2 { font-size: 15px; margin: 0 0 10px; font-weight: 800; }
+    .card table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .card th, .card td { padding: 8px; border-bottom: 1px solid var(--line-2); text-align: left; }
+    .card th { background: var(--surface-2); font-weight: 700; color: var(--muted); }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .badge.active { background: var(--ok-bg); color: var(--ok); }
+    .badge.inactive { background: var(--danger-bg); color: var(--danger); }
+    .badge.pending { background: var(--warn-bg); color: var(--warn); }
+    .badge.ok { background: var(--accent-tint); color: var(--cyan-ink); }
+    .search-box { flex: 1; min-width: 150px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); font: inherit; font-size: 14px; }
+    .search-box:focus { outline: none; border-color: var(--cyan-strong); box-shadow: var(--ring); }
+    .toolbar { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+    .toolbar button, .modal-actions button { padding: 9px 16px; border: none; border-radius: var(--r-sm); background: var(--ink); color: var(--on-ink); cursor: pointer; font: inherit; font-weight: 700; font-size: 13px; }
+    .toolbar button.danger, button.danger { background: var(--danger); }
+    .toolbar button.small { padding: 5px 11px; font-size: 12px; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--on-ink); padding: 11px 20px; border-radius: 999px; font-size: 13px; z-index: 100; display: none; box-shadow: var(--shadow-2); }
+    .foot { font-size: 12px; color: var(--faint); text-align: center; margin: 24px 0 8px; }
+    .modal-overlay { position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+    .modal { background: var(--surface); border-radius: var(--r-lg); padding: 20px; width: 100%; max-width: 400px; box-shadow: var(--shadow-2); }
+    .modal h3 { margin: 0 0 14px; }
+    .modal input, .modal select { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); font: inherit; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+    .btn-ghost { background: var(--surface-2) !important; color: var(--text) !important; border: 1px solid var(--line) !important; }
+    .week-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin-bottom: 8px; }
+    .week-cell { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 6px; font-size: 12px; text-align: center; }
+    .week-cell .count { color: var(--cyan-ink); font-weight: 700; }
+    input[type="date"], input[type="week"], #slotTitle { padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); font: inherit; }
+    .note { color: var(--muted); font-size: 13px; }
+    @media (max-width: 480px) { .stat-card { flex: 1 1 40%; } }
   </style>
 </head>
 <body>
   <div class="shell">
-    <header class="topbar">
+    <header class="topbar appbar">
       <h1>동백 운영</h1>
       <a href="index.html">홈</a>
     </header>
