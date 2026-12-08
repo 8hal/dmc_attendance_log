@@ -13,6 +13,7 @@
     "test:cheer": "node --test scripts/test/cheer-progress.test.js scripts/test/cheer-course.test.js scripts/test/event-bib-form.test.js scripts/test/cheer-lab-isolation.test.js scripts/test/cheer-ready-shot-page.test.js scripts/test/smartchip-splits.test.js",
     "test:update-bib-distance": "node --test scripts/test/update-bib-distance.test.js",
     "test:event-admin": "node --test scripts/test/event-admin-panels.test.js scripts/test/group-events-write-auth.test.js scripts/test/group-event-entry.test.js scripts/test/event-admin-prep-write.test.js scripts/test/event-admin-gap-manual.test.js scripts/test/group-ops-session.test.js scripts/test/event-bus-roster-filter.test.js scripts/test/event-admin-place-labels.test.js",
-    "test:members-sync:emulator": "bash scripts/test-members-sync-emulator.sh"
+    "test:members-sync:emulator": "bash scripts/test-members-sync-emulator.sh",
+    "test:persona": "node scripts/test/persona/persona-qa.mjs"
   }
 }

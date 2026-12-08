@@ -1,0 +1,249 @@
+// 동백 페르소나 QA — 실제 HTTP 로 각 사용자 페르소나의 TC 를 실행한다.
+//
+//   node scripts/test/persona/persona-qa.mjs [baseUrl]
+//   node scripts/test/persona/persona-qa.mjs https://dmc-attendance.web.app   # 라이브(읽기/부정만)
+//   node scripts/test/persona/persona-qa.mjs http://127.0.0.1:8778            # 로컬 목(쓰기 여정 전부)
+//
+// 라이브에는 쓰지 않는다: kind:'write' TC 는 LIVE 모드에서 SKIP(사유 기록)된다.
+// 결과는 personas-result.json + personas-result.md 로 저장된다.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const base = (process.argv[2] || "http://127.0.0.1:8778").replace(/\/$/, "");
+const isLive = /dmc-attendance\.web\.app/.test(base);
+const API = `${base}/api/dongbaek`;
+
+async function api(action, { query = {}, body } = {}) {
+  const qs = new URLSearchParams({ action, ...query }).toString();
+  const opts = body
+    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+    : {};
+  const res = await fetch(`${API}?${qs}`, opts);
+  let data = {};
+  try { data = await res.json(); } catch { data = { ok: false, error: "non-json" }; }
+  return { status: res.status, ...data };
+}
+async function page(p) {
+  const res = await fetch(`${base}/dongbaek/${p}`);
+  return { status: res.status, html: await res.text() };
+}
+
+const T = [];
+const tc = (persona, id, title, kind, run) => T.push({ persona, id, title, kind, run });
+const ok = (cond, expected, actual) => ({ pass: !!cond, expected, actual });
+
+// ─── P1. 비회원 방문자 (기기 토큰 없음) ──────────────────────────────
+tc("P1 비회원", "TC1-1", "홈·주간·팀·더보기·주차 링 페이지가 모두 열린다", "read", async () => {
+  const ps = ["", "my.html", "team.html", "more.html", "calendar.html", "join.html", "exception.html", "garmin.html"];
+  const codes = [];
+  for (const p of ps) codes.push(`${p || "index"}:${(await page(p)).status}`);
+  return ok(codes.every((c) => c.endsWith(":200")), "전부 200", codes.join(" "));
+});
+tc("P1 비회원", "TC1-2", "주차 링 화면에 4탭이 아닌 '더보기 ›' 진입 표시가 있다", "read", async () => {
+  const r = await page("calendar.html");
+  return ok(r.html.includes("more.html") && r.html.includes("주차 링"), "주차 링 + 더보기 링크", "calendar.html 내용 확인");
+});
+tc("P1 비회원", "TC1-3", "주간 마일리지 주차 정보(week-info)는 공개다", "read", async () => {
+  const r = await api("week-info");
+  return ok(r.ok === true && Array.isArray(r.weeks), "ok:true + weeks[]", JSON.stringify(r).slice(0, 90));
+});
+tc("P1 비회원", "TC1-4", "개인 액션은 닉네임 없이 호출하면 400", "read", async () => {
+  const r = await api("my-status");
+  return ok(r.status === 400 && /닉네임/.test(r.error || ""), "400 닉네임 요구", `${r.status} ${r.error}`);
+});
+tc("P1 비회원", "TC1-5", "목록성 액션(훈련표·기록·예외목록)은 닉네임 없이도 열린다", "read", async () => {
+  const [s, rec, exc] = [await api("list-slots", { query: { dates: "2026-12-11" } }), await api("list-records"), await api("list-exceptions")];
+  return ok(s.ok && rec.ok && exc.ok, "셋 다 ok", `slots:${s.ok} records:${rec.ok} exceptions:${exc.ok}`);
+});
+
+// ─── P2. 신규 회원 (가입) ─────────────────────────────────────────
+tc("P2 신규회원", "TC2-1", "명단 조회가 열린다(list-participants)", "read", async () => {
+  const r = await api("list-participants");
+  return ok(r.ok === true && Array.isArray(r.participants), "ok + participants[]", `ok:${r.ok} n=${(r.participants || []).length}`);
+});
+tc("P2 신규회원", "TC2-2", "명단에 없는 닉네임으로 가입하면 404", "read", async () => {
+  const r = await api("join", { body: { nickname: "없는사람_QA", pin: "9999", pinConfirm: "9999" } });
+  return ok(r.status === 404, "404 명단에 없음", `${r.status} ${r.error}`);
+});
+tc("P2 신규회원", "TC2-3", "PIN 확인 불일치면 400", "write", async () => {
+  const r = await api("join", { body: { nickname: "바다", pin: "1111", pinConfirm: "2222" } });
+  return ok(r.status === 400, "400 PIN 불일치", `${r.status} ${r.error}`);
+});
+tc("P2 신규회원", "TC2-4", "정상 가입 → rememberToken 발급", "write", async () => {
+  const r = await api("join", { body: { nickname: "바다", pin: "1357", pinConfirm: "1357", goalTime: "3:00:00", motto: "함께 달려요", weeklyKmGoal: 30 } });
+  return ok(r.ok && !!r.rememberToken, "ok + rememberToken", JSON.stringify(r).slice(0, 100));
+});
+tc("P2 신규회원", "TC2-5", "이미 가입된 닉네임 재가입은 409", "write", async () => {
+  const r = await api("join", { body: { nickname: "바다", pin: "1357", pinConfirm: "1357" } });
+  return ok(r.status === 409 || r.ok === false, "409", `${r.status} ${r.error}`);
+});
+tc("P2 신규회원", "TC2-6", "가입 후 my-status 가 registered:true", "write", async () => {
+  const r = await api("my-status", { query: { nickname: "바다" } });
+  return ok(r.ok && r.registered === true, "registered:true", `registered:${r.registered}`);
+});
+
+// ─── P3. 기존 회원 (출석) ────────────────────────────────────────
+let token = "";
+tc("P3 기존회원", "TC3-1", "로그인(기기 기억) → rememberToken", "write", async () => {
+  const r = await api("login", { body: { nickname: "바다", pin: "1357", remember: true } });
+  token = r.rememberToken || "";
+  return ok(r.ok && !!token, "ok + token", `${r.ok} token:${token ? "발급" : "없음"}`);
+});
+tc("P3 기존회원", "TC3-2", "오늘 상태 조회(summary) — 점수·목표", "read", async () => {
+  const r = await api("summary", { query: { nickname: "바다", date: "2026-12-15" } });
+  return ok(r.ok === true && "canCheckIn" in r && "weekScore" in r, "canCheckIn/weekScore", JSON.stringify(r).slice(0, 110));
+});
+tc("P3 기존회원", "TC3-3", "출석하기 → 성공하고 already 로 바뀐다", "write", async () => {
+  const before = await api("summary", { query: { nickname: "바다", date: "2026-12-15" } });
+  const r = await api("check-in", { body: { nickname: "바다", date: "2026-12-15", rememberToken: token } });
+  const after = await api("summary", { query: { nickname: "바다", date: "2026-12-15" } });
+  return ok(r.ok === true && after.already === true && after.weekScore >= before.weekScore, "출석 반영", `before:${before.weekScore} after:${after.weekScore} err:${r.error || "-"}`);
+});
+tc("P3 기존회원", "TC3-4", "같은 날 재출석은 거부된다", "write", async () => {
+  const r = await api("check-in", { body: { nickname: "바다", date: "2026-12-15", rememberToken: token } });
+  return ok(r.ok === false, "거부(ok:false)", JSON.stringify(r).slice(0, 90));
+});
+tc("P3 기존회원", "TC3-5", "오늘이 아닌 날짜 출석은 거부된다", "write", async () => {
+  const r = await api("check-in", { body: { nickname: "바다", date: "2026-12-10", rememberToken: token } });
+  return ok(r.ok === false && /오늘/.test(r.error || r.reason || ""), "오늘만 출석 가능", JSON.stringify(r).slice(0, 90));
+});
+tc("P3 기존회원", "TC3-6", "팀 명단(roster)에 내 출석이 반영된다", "read", async () => {
+  const r = await api("roster", { query: { date: "2026-12-15" } });
+  if (!r.ok) return ok(false, "roster ok", JSON.stringify(r).slice(0, 80));
+  if (!(r.members || []).length) return { skip: "회원 0명(시즌 시작 전) — 반영을 확인할 데이터가 없음" };
+  const me = (r.members || []).find((m) => m.nickname === "바다");
+  return ok(!!me && me.attendedToday === true, "명단에 포함 + 오늘 출석", me ? `attendedToday:${me.attendedToday}` : "없음");
+});
+
+// ─── P4. 가민 연동 회원 (거리·주차 링) ────────────────────────────
+tc("P4 가민회원", "TC4-1", "주간 목표 설정(save-goal weeklyKmGoal=40)", "write", async () => {
+  const r = await api("save-goal", { body: { nickname: "바다", weeklyKmGoal: 40, rememberToken: token } });
+  return ok(r.ok === true && r.goal.weeklyKmGoal === 40, "40 반영", JSON.stringify(r.goal || r).slice(0, 90));
+});
+tc("P4 가민회원", "TC4-2", "거리 저장(save-distance) → 주차 링에 반영", "write", async () => {
+  const r = await api("save-distance", {
+    body: { nickname: "바다", week: "2026-12-11", weekNumber: 1, km: 33.4, count: 3, goalKm: 40, rememberToken: token },
+  });
+  const w = await api("my-weeks", { query: { nickname: "바다" } });
+  const wk1 = (w.weeks || []).find((x) => x.number === 1);
+  return ok(r.ok && wk1 && Number(wk1.km) === 33.4, "1주차 km 33.4", wk1 ? `km:${wk1.km} goal:${wk1.goalKm}` : "주차 없음");
+});
+tc("P4 가민회원", "TC4-3", "지난 주 목표가 주차별로 보존된다(weeks 맵)", "write", async () => {
+  await api("save-distance", { body: { nickname: "바다", week: "2026-12-18", weekNumber: 2, km: 12, count: 1, goalKm: 25, rememberToken: token } });
+  const w = await api("my-weeks", { query: { nickname: "바다" } });
+  const w1 = (w.weeks || []).find((x) => x.number === 1);
+  const w2 = (w.weeks || []).find((x) => x.number === 2);
+  return ok(w1 && w2 && Number(w1.goalKm) === 40 && Number(w2.goalKm) === 25, "1주 40 / 2주 25", `1주:${w1?.goalKm} 2주:${w2?.goalKm}`);
+});
+tc("P4 가민회원", "TC4-4", "거리 공개 동의 → distance-board 에 노출", "write", async () => {
+  await api("set-distance-public", { body: { nickname: "바다", distancePublic: true, rememberToken: token } });
+  const b = await api("distance-board");
+  const me = (b.distances || []).find((d) => d.nickname === "바다");
+  return ok(b.ok && !!me, "공개 목록에 포함", me ? `km:${me.km} goal:${me.goalKm}` : "미포함");
+});
+tc("P4 가민회원", "TC4-5", "주차 링이 시즌 전체 주차를 돌려준다", "read", async () => {
+  const w = await api("my-weeks", { query: { nickname: "바다" } });
+  const nums = (w.weeks || []).map((x) => x.number);
+  return ok(w.ok && nums.length >= 10 && nums[0] > 0, "1주차부터 여러 주", `${nums.length}주`);
+});
+
+// ─── P5. 예외 신청 회원 ──────────────────────────────────────────
+tc("P5 예외신청", "TC5-1", "예외 신청(submit-exception)", "write", async () => {
+  const r = await api("submit-exception", {
+    body: { nickname: "바다", kind: "부상", dates: ["2026-12-18"], reason: "발목", rememberToken: token },
+  });
+  return ok(r.ok === true, "접수 ok", JSON.stringify(r).slice(0, 100));
+});
+tc("P5 예외신청", "TC5-2", "본인 예외 목록이 조회된다", "write", async () => {
+  const r = await api("list-exceptions", { query: { nickname: "바다" } });
+  return ok(r.ok && (r.exceptions || []).length > 0, "1건 이상", `${(r.exceptions || []).length}건`);
+});
+tc("P5 예외신청", "TC5-3", "승인 전 예외는 점수에 안 들어간다(0.5점 미반영)", "write", async () => {
+  const w = await api("my-weeks", { query: { nickname: "바다" } });
+  const w2 = (w.weeks || []).find((x) => x.number === 2);
+  return ok(!w2 || Number(w2.score) === 0, "2주차 점수 0", `2주차 score:${w2?.score}`);
+});
+
+// ─── P6. 운영진 ────────────────────────────────────────────────
+tc("P6 운영진", "TC6-1", "운영진 액션을 adminPw 없이 호출하면 401", "read", async () => {
+  const r = await api("review-exception", { body: { nickname: "바다", dates: ["2026-12-16"], decision: "approve" } });
+  return ok(r.status === 401, "401 운영진 비밀번호 필요", `${r.status} ${r.error}`);
+});
+tc("P6 운영진", "TC6-2", "운영 화면이 부르는 목록 액션은 닉네임 없이 통과한다", "read", async () => {
+  const [snap, slots] = [await api("get-snapshot"), await api("list-slots", { query: { dates: "2026-12-11" } })];
+  return ok(snap.status !== 400 && slots.ok === true, "400 아님(가드 통과)", `snapshot:${snap.status} slots:${slots.status}`);
+});
+tc("P6 운영진", "TC6-3", "관리 페이지가 열린다", "read", async () => {
+  const r = await page("admin.html");
+  return ok(r.status === 200, "200", String(r.status));
+});
+
+// ─── P6. 운영진 (쓰기: 목 전용 / 라이브는 SKIP) ──────────────────
+const ADMIN_PW = process.env.DONGBAEK_ADMIN_PW || "0000";
+const adminApi = (action, body = {}, query = {}) => api(action, { query, body: { ...body, adminPw: ADMIN_PW } });
+tc("P6 운영진", "TC6-4", "운영진이 훈련표(슬롯)를 저장하고 조회된다", "write", async () => {
+  const set = await adminApi("update-slot", { dates: ["2026-12-19"], kind: "training", label: "토요 훈련", start: "07:00" });
+  const got = await api("list-slots", { query: { dates: "2026-12-19" } });
+  return ok(set.ok && got.ok && got.slots && got.slots["2026-12-19"], "저장·조회", `set:${set.ok} got:${JSON.stringify(got.slots || {}).slice(0, 60)}`);
+});
+tc("P6 운영진", "TC6-5", "운영진이 명단에 회원을 추가하면 명단에 뜬다", "write", async () => {
+  const add = await adminApi("add-participant", { nickname: "QA_신규" });
+  const list = await api("list-participants");
+  return ok(add.ok && (list.participants || []).some((p) => p.nickname === "QA_신규"), "명단 반영", `add:${add.ok} n=${(list.participants || []).length}`);
+});
+tc("P6 운영진", "TC6-6", "예외를 승인하면 그 주 점수에 0.5점이 반영된다", "write", async () => {
+  const before = await api("my-weeks", { query: { nickname: "바다" } });
+  const b2 = (before.weeks || []).find((w) => w.number === 2);
+  const rev = await adminApi("review-exception", { nickname: "바다", dates: ["2026-12-18"], decision: "approve" });
+  const after = await api("my-weeks", { query: { nickname: "바다" } });
+  const a2 = (after.weeks || []).find((w) => w.number === 2);
+  return ok(rev.ok && Number(a2?.score) > Number(b2?.score || 0), "0.5 반영", `before:${b2?.score} after:${a2?.score} rev:${rev.ok}`);
+});
+tc("P6 운영진", "TC6-7", "스냅샷 생성 → get-snapshot 으로 조회", "write", async () => {
+  const made = await adminApi("snapshot");
+  const got = await api("get-snapshot");
+  return ok(made.ok && got.ok && !!got.snapshot, "생성·조회", `made:${made.ok} got:${got.ok}`);
+});
+
+// ─── 실행 ────────────────────────────────────────────────────
+const results = [];
+for (const t of T) {
+  const row = { persona: t.persona, id: t.id, title: t.title, kind: t.kind };
+  if (isLive && t.kind === "write") {
+    Object.assign(row, { verdict: "SKIP", reason: "라이브 쓰기 금지(실 시즌 데이터 보호)", expected: "-", actual: "-" });
+  } else {
+    try {
+      const r = await t.run();
+      if (r && r.skip) {
+        Object.assign(row, { verdict: "SKIP", reason: r.skip, expected: "-", actual: r.skip });
+      } else {
+        Object.assign(row, { verdict: r.pass ? "PASS" : "FAIL", expected: r.expected, actual: String(r.actual).slice(0, 200) });
+      }
+    } catch (e) {
+      Object.assign(row, { verdict: "FAIL", expected: "-", actual: "예외: " + String(e.message).slice(0, 160) });
+    }
+  }
+  results.push(row);
+  const icon = row.verdict === "PASS" ? "✓" : row.verdict === "SKIP" ? "–" : "✗";
+  console.log(`${icon} ${row.id} [${row.persona}] ${row.title}${row.verdict === "PASS" ? "" : ` → ${row.actual}`}`);
+}
+
+const by = (v) => results.filter((r) => r.verdict === v).length;
+const summary = { base, mode: isLive ? "LIVE(읽기/부정)" : "LOCAL MOCK(전체)", total: results.length, pass: by("PASS"), fail: by("FAIL"), skip: by("SKIP") };
+fs.writeFileSync(path.join(HERE, "personas-result.json"), JSON.stringify({ summary, results }, null, 1));
+const md = [
+  `# 동백 페르소나 QA 결과`,
+  ``,
+  `- 대상: \`${summary.base}\` (${summary.mode})`,
+  `- 실행: ${new Date().toISOString()}`,
+  `- 합계 ${summary.total} · 통과 ${summary.pass} · 실패 ${summary.fail} · 건너뜀 ${summary.skip}`,
+  ``,
+  `| TC | 페르소나 | 항목 | 종류 | 판정 | 실제 |`,
+  `|---|---|---|---|---|---|`,
+  ...results.map((r) => `| ${r.id} | ${r.persona} | ${r.title} | ${r.kind} | ${r.verdict} | ${String(r.actual).replace(/\|/g, "/")} |`),
+].join("\n");
+fs.writeFileSync(path.join(HERE, "personas-result.md"), md);
+console.log(`\n${summary.total} TC · PASS ${summary.pass} · FAIL ${summary.fail} · SKIP ${summary.skip}`);
+if (process.exitCode === undefined) process.exitCode = summary.fail ? 1 : 0;
