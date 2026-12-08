@@ -100,9 +100,16 @@ jobs:
       - name: Smoke test — dongbaek (함수 + 화면)
         if: inputs.deploy_target == 'functions-dongbaek' || inputs.deploy_target == 'hosting-and-dongbaek'
         run: |
-          body="$(curl -fsS "https://dmc-attendance.web.app/api/dongbaek?action=week-info")"
+          # 배포 직후엔 hosting rewrite / 함수 콜드스타트가 아직 전파되지 않아 404 를 받는다 — 재시도한다.
+          body=""
+          for i in $(seq 1 12); do
+            body="$(curl -fsS "https://dmc-attendance.web.app/api/dongbaek?action=week-info" 2>/dev/null || true)"
+            echo "$body" | grep -q '"ok":true' && break
+            echo "대기 ($i/12): ${body:-<no response>}"
+            sleep 10
+          done
           echo "$body"
-          echo "$body" | grep -q '"ok":true'
+          echo "$body" | grep -q '"ok":true' 
           code="$(curl -sS -o /dev/null -w "%{http_code}" "https://dmc-attendance.web.app/dongbaek/calendar.html")"
           echo "calendar.html HTTP $code"
           test "$code" = "200"

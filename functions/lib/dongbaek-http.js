@@ -20,6 +20,7 @@ async function loadDongbaek() {
   const weeksMod = await import("./dongbaek/weeks.js");
   return {
     config: configMod.DONGBAEK_SEASON,
+    ...seasonMod,
     kstDateKey: seasonMod.kstDateKey,
     ...checkinMod,
     ...pinMod,
