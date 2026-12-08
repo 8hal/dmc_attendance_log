@@ -1,5 +1,5 @@
 const { getFirestore } = require("firebase-admin/firestore");
-const { resolveStorageBucket, savePhotoToStorage } = require("./dongbaek/photo-storage");
+const { resolveStorageBucket, savePhotoToStorage } = require("./dongbaek-photo-storage");
 
 async function loadDongbaek() {
   const configMod = await import("./dongbaek/season-config.js");
