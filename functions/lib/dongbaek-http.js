@@ -104,6 +104,7 @@ async function handleDongbaekRequest(req, res) {
     participantDocId,
     computeWeeklyAchievements,
     publicAchievements,
+    buildRoster,
     deriveSeason,
     buildDistanceRecord,
     publicDistance,
@@ -112,6 +113,34 @@ async function handleDongbaekRequest(req, res) {
     buildWeekBoard,
     withWeekEntry,
     weekHistory,
+    // 구조분해가 빠져 런타임에 'X is not a function' 500 이 나던 도메인 함수들(2026-12 복원).
+    // refresh 목록이 통째로 재작성되며 사라졌다 — dongbaek-http-wiring 테스트가 재발을 막는다.
+    buildParticipantRecord,
+    publicParticipant,
+    validateExceptionRequest,
+    buildExceptionRecord,
+    exceptionDocId,
+    publicException,
+    adminException,
+    validatePhotoUpload,
+    parseImageBase64,
+    photoStoragePath,
+    buildPhotoRecord,
+    photoDocId,
+    publicPhoto,
+    publicSlot,
+    buildSlotRecord,
+    slotDocId,
+    validateRecord,
+    buildRecord,
+    recordDocId,
+    publicRecord,
+    formatTime,
+    computeSnapshot,
+    snapshotDocId,
+    snapshotToCsv,
+    publicSnapshot,
+    validateGoal,
   } = await loadDongbaek();
   const action = String(req.query.action || "");
   const body = readBody(req);
@@ -158,6 +187,31 @@ async function handleDongbaekRequest(req, res) {
       defaultWeeklyKmGoal: Number(config.defaultWeeklyKmGoal) || 0,
       currentWeek: currentWeek ? shape(currentWeek) : null,
       weeks: derived.weeks.map(shape),
+    });
+  }
+
+  // ─── 이번 주 거리 목표 달성도 (공개 동의자만 · 닉네임 불필요) ───
+  if (action === "distance-board") {
+    const derived = deriveSeason(config);
+    const cw = derived.weeks.find((w) => w.number > 0 && serverToday >= w.start && serverToday <= w.end) || null;
+    const [partSnap, distSnap] = await Promise.all([
+      db.collection("dongbaek_participants").get(),
+      db.collection("dongbaek_distance").get(),
+    ]);
+    const distByNick = new Map(
+      distSnap.docs.map((d) => d.data()).filter((r) => r.seasonId === config.id).map((r) => [r.nickname, r])
+    );
+    const list = partSnap.docs
+      .map((d) => d.data())
+      .filter((r) => r.seasonId === config.id && r.distancePublic === true)
+      .map((r) => {
+        const rec = distByNick.get(r.nickname) || { nickname: r.nickname, week: "", weekNumber: 0, km: 0, count: 0 };
+        return publicDistance(rec, { goalKm: Number(r.weeklyKmGoal) || 0, currentWeek: cw ? cw.start : null });
+      });
+    return res.json({
+      ok: true,
+      week: cw ? { number: cw.number, start: cw.start, end: cw.end } : null,
+      distances: list,
     });
   }
 
@@ -756,25 +810,6 @@ async function handleDongbaekRequest(req, res) {
     });
     await distRef.set(record, { merge: true });
     return res.json({ ok: true, distance: publicDistance(record, { goalKm: wkg.weeklyKmGoal, currentWeek: currentWeekStart }) });
-  }
-
-  if (action === "distance-board") {
-    const [partSnap, distSnap] = await Promise.all([participants.get(), distances.get()]);
-    const distByNick = new Map(
-      distSnap.docs.map((d) => d.data()).filter((r) => r.seasonId === config.id).map((r) => [r.nickname, r])
-    );
-    const list = partSnap.docs
-      .map((d) => d.data())
-      .filter((r) => r.seasonId === config.id && r.distancePublic === true)
-      .map((r) => {
-        const rec = distByNick.get(r.nickname) || { nickname: r.nickname, week: "", weekNumber: 0, km: 0, count: 0 };
-        return publicDistance(rec, { goalKm: Number(r.weeklyKmGoal) || 0, currentWeek: currentWeekStart });
-      });
-    return res.json({
-      ok: true,
-      week: currentWeek ? { number: currentWeek.number, start: currentWeek.start, end: currentWeek.end } : null,
-      distances: list,
-    });
   }
 
   if (action === "set-distance-public") {
