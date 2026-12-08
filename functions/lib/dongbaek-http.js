@@ -215,7 +215,16 @@ async function handleDongbaekRequest(req, res) {
     });
   }
 
-  if (!nickname && action !== "list-participants") return res.status(400).json({ ok: false, error: "닉네임을 입력해 주세요." });
+  // 닉네임이 꼭 필요한 건 '개인' 액션이다. 운영진 액션은 adminPw 로 스스로 인증하고(adminAuth),
+  // 목록성 액션(훈련표·사진·기록·스냅샷·예외 목록)은 클라이언트가 닉네임 없이 부른다 —
+  // 이 가드가 앞을 막아 운영 화면(admin.html)과 사진 목록이 통째로 400 이었다.
+  const adminPwInput = String(body.adminPw || req.query.adminPw || "");
+  const nonPersonal = new Set([
+    "list-participants", "list-exceptions", "list-photos", "list-slots", "list-records", "get-snapshot",
+  ]);
+  if (!nickname && !adminPwInput && !nonPersonal.has(action)) {
+    return res.status(400).json({ ok: false, error: "닉네임을 입력해 주세요." });
+  }
 
   const pins = db.collection("dongbaek_pins");
   const pinRef = pins.doc(pinDocId(config.id, nickname));

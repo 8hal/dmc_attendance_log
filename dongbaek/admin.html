@@ -212,9 +212,8 @@
     const pd = await pr.json();
     participants = (pd.ok ? pd.participants : []).sort((a, b) => a.nickname.localeCompare(b.nickname));
 
-    // 오늘 출석
-    const ar = await fetch(`${API}?action=list-exceptions`);
-    const ad = await ar.json();
+    // 예외 목록 — 운영진 비밀번호를 함께 보내야 사유·상태까지 온다(공개 응답은 요약뿐).
+    const ad = await api("list-exceptions");
     exceptions = (ad.ok ? ad.exceptions : []);
 
     const active = participants.filter(p => p.active);
