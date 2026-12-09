@@ -22,6 +22,9 @@
     .roster-item.selected { border-color: var(--cyan-strong); background: var(--accent-tint); }
     .roster-item .rn { font-weight: 700; }
     .roster-item .badge { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); padding: 2px 9px; border-radius: 999px; }
+    /* PIN 필드 — 브라우저 비밀번호 관리자에 안 잡히게 type=text + 마스킹(-webkit-text-security).
+       type=password + autocomplete=off 는 크롬이 무시하고 자동완성 시트를 띄운다. */
+    .pin-secure { -webkit-text-security: disc; letter-spacing: .35em; font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body>
@@ -63,10 +66,10 @@
         <div class="card-head"><h2 id="pin-title">PIN 만들기</h2></div>
         <p class="note-line" id="pin-note">출석할 때는 PIN을 쓰지 않습니다. 새 기기에서 로그인할 때만 씁니다.</p>
         <label class="field"><span>PIN (숫자 4자리)</span>
-          <input class="input" id="pin1" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+          <input class="input pin-secure" id="pin1" type="text" inputmode="numeric" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
         </label>
         <label class="field" id="pin2-label"><span>PIN 확인</span>
-          <input class="input" id="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+          <input class="input pin-secure" id="pin2" type="text" inputmode="numeric" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
         </label>
         <p class="note-line" id="pin-status"></p>
         <button type="button" class="btn btn-primary btn-block mt" id="btn-pin">PIN 만들고 계속</button>
