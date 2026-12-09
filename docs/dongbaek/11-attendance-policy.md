@@ -11,7 +11,7 @@
 - **다른 날짜로 테스트하려면 코드를 고치지 않고 env로 돌린다.**
   ```
   DONGBAEK_DAY1=2027-01-02 npm run test:dongbaek
-  DONGBAEK_DAY1=2027-01-02 python scripts/mock_dongbaek.py   # 프론트 미리보기
+  MOCK_TODAY=<오늘> DONGBAEK_DAY1=2027-01-02 node scripts/mock-dongbaek-server.mjs   # 프론트 미리보기
   ```
   `season-config.js`가 `process.env.DONGBAEK_DAY1`(형식 `YYYY-MM-DD`)을 읽는다. 브라우저엔 `process`가 없어 무시되고 가안이 쓰인다. 오버라이드 시 `day1Status: "override"`가 된다.
 - **테스트는 day1 상대다.** 시즌·체크인·사진·명단 테스트가 기대값을 `day1`에서 파생하므로 어떤 가안으로도 통과한다(110개).

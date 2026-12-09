@@ -1,0 +1,5 @@
+extends: existence
+message: "개발 맥락 문구 '%s' 금지 — 사용자 관점 문구로 바꾸세요."
+level: error
+ignorecase: true
+raw: '(자리표시|가안|가짜|placeholder|TODO|FIXME|목업|mock|임시 문구|시즌 공지)'

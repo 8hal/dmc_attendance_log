@@ -2,10 +2,10 @@
  "summary": {
   "base": "https://dmc-attendance.web.app",
   "mode": "LIVE(읽기/부정)",
-  "total": 32,
-  "pass": 12,
+  "total": 40,
+  "pass": 16,
   "fail": 0,
-  "skip": 20
+  "skip": 24
  },
  "results": [
   {
@@ -33,7 +33,7 @@
    "kind": "read",
    "verdict": "PASS",
    "expected": "ok:true + weeks[]",
-   "actual": "{\"status\":200,\"ok\":true,\"today\":\"2026-12-08\",\"defaultWeeklyKmGoal\":0,\"currentWeek\":null,\"w"
+   "actual": "{\"status\":200,\"ok\":true,\"today\":\"2026-12-09\",\"defaultWeeklyKmGoal\":0,\"currentWeek\":null,\"w"
   },
   {
    "persona": "P1 비회원",
@@ -60,7 +60,7 @@
    "kind": "read",
    "verdict": "PASS",
    "expected": "ok + participants[]",
-   "actual": "ok:true n=0"
+   "actual": "ok:true n=10"
   },
   {
    "persona": "P2 신규회원",
@@ -128,7 +128,7 @@
    "kind": "read",
    "verdict": "PASS",
    "expected": "canCheckIn/weekScore",
-   "actual": "{\"status\":200,\"ok\":true,\"canCheckIn\":true,\"already\":false,\"reason\":\"\",\"weekScore\":0,\"weekGoal\":3,\"seasonDays\":"
+   "actual": "{\"status\":200,\"ok\":true,\"canCheckIn\":false,\"already\":false,\"reason\":\"0주차는 출석 집계에 넣지 않습니다.\",\"weekScore\":0,\"week"
   },
   {
    "persona": "P3 기존회원",
@@ -143,7 +143,7 @@
   {
    "persona": "P3 기존회원",
    "id": "TC3-4",
-   "title": "같은 날 재출석은 거부된다",
+   "title": "같은 날 재출석은 중복 기록을 만들지 않는다(멱등)",
    "kind": "write",
    "verdict": "SKIP",
    "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
@@ -166,9 +166,9 @@
    "title": "팀 명단(roster)에 내 출석이 반영된다",
    "kind": "read",
    "verdict": "SKIP",
-   "reason": "회원 0명(시즌 시작 전) — 반영을 확인할 데이터가 없음",
+   "reason": "대상에 페르소나(바다) 데이터가 없음(라이브)",
    "expected": "-",
-   "actual": "회원 0명(시즌 시작 전) — 반영을 확인할 데이터가 없음"
+   "actual": "대상에 페르소나(바다) 데이터가 없음(라이브)"
   },
   {
    "persona": "P4 가민회원",
@@ -310,6 +310,82 @@
    "persona": "P6 운영진",
    "id": "TC6-7",
    "title": "스냅샷 생성 → get-snapshot 으로 조회",
+   "kind": "write",
+   "verdict": "SKIP",
+   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
+   "expected": "-",
+   "actual": "-"
+  },
+  {
+   "persona": "P6 운영진",
+   "id": "TC6-8",
+   "title": "클럽 명단(list-members)은 비밀번호 없으면 거부, 주면 명단을 준다",
+   "kind": "write",
+   "verdict": "SKIP",
+   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
+   "expected": "-",
+   "actual": "-"
+  },
+  {
+   "persona": "P6 운영진",
+   "id": "TC6-9",
+   "title": "참가자 추가는 명단에서 팀을 가져온다(팀 입력 불필요)",
+   "kind": "write",
+   "verdict": "SKIP",
+   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
+   "expected": "-",
+   "actual": "-"
+  },
+  {
+   "persona": "P5 예외신청",
+   "id": "TC5-4",
+   "title": "7일을 넘긴 날짜 예외는 거부된다",
+   "kind": "read",
+   "verdict": "PASS",
+   "expected": "거부(7일 초과)",
+   "actual": "400 예외는 오늘부터 7일 전까지만 신청할 수 있습니다."
+  },
+  {
+   "persona": "P5 예외신청",
+   "id": "TC5-5",
+   "title": "미래 날짜 예외는 거부된다",
+   "kind": "read",
+   "verdict": "PASS",
+   "expected": "거부(미래)",
+   "actual": "400 예외 날짜는 오늘 이후로 할 수 없습니다."
+  },
+  {
+   "persona": "P5 예외신청",
+   "id": "TC5-6",
+   "title": "허용되지 않은 예외 종류는 거부된다",
+   "kind": "read",
+   "verdict": "PASS",
+   "expected": "거부(종류)",
+   "actual": "400 예외 종류는 부상, 질병, 휴가, 경조사, 일정, 기타 중 하나여야 합니다."
+  },
+  {
+   "persona": "P3 기존회원",
+   "id": "TC3-7",
+   "title": "PIN 없이 출석하면 처음 출석 안내(needsSetup)",
+   "kind": "read",
+   "verdict": "PASS",
+   "expected": "needsSetup",
+   "actual": "400 {\"status\":400,\"ok\":false,\"error\":\"처음 출석입니다. PIN을 두 번 입력해 주세요.\",\"needsSetup\":true"
+  },
+  {
+   "persona": "P7 기록제출",
+   "id": "TC7-1",
+   "title": "대회 기록(완주+넷타임)을 제출한다",
+   "kind": "write",
+   "verdict": "SKIP",
+   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
+   "expected": "-",
+   "actual": "-"
+  },
+  {
+   "persona": "P7 기록제출",
+   "id": "TC7-2",
+   "title": "운영진이 기록 현황을 본다(records-status)",
    "kind": "write",
    "verdict": "SKIP",
    "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",

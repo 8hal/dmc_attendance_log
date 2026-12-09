@@ -53,7 +53,7 @@
         <div id="weekList"></div>
       </section>
 
-      <p class="foot">출석 점수(안)는 직접 누른 출석과 승인된 예외(0.5점)입니다. 거리(바깥)는 최신 주만 저장됩니다.</p>
+      <p class="foot">출석 점수(안)는 직접 누른 출석과 승인된 예외(0.5점)예요. 거리(바깥)는 최신 주만 저장돼요.</p>
     </div>
   </div>
   <script src="tabbar.js"></script>
@@ -69,9 +69,8 @@
     const done = model.phase === "training" ? model.trainingDates.indexOf(todayKey) + 1
       : (model.phase === "race" || model.phase === "after") ? total : 0;
     document.querySelector("#cal-progress").style.width = `${total ? Math.round(done / total * 100) : 0}%`;
-    document.querySelector("#cal-note").textContent = model.day1IsPlaceholder
-      ? `1일째 자리표시 ${formatKoreanDate(model.day1)} 기준 · 대회 ${formatKoreanDate(model.raceDate)}`
-      : `1일째 ${formatKoreanDate(model.day1)} · 대회 ${formatKoreanDate(model.raceDate)}`;
+    document.querySelector("#cal-note").textContent =
+      `1일째 ${formatKoreanDate(model.day1)} · 대회 ${formatKoreanDate(model.raceDate)}`;
   </script>
   <script>
     const API = "/api/dongbaek";
@@ -109,7 +108,7 @@
     async function load(nick) {
       const data = await fetch(`${API}?action=my-weeks&nickname=${encodeURIComponent(nick)}`)
         .then((r) => r.json()).catch(() => ({}));
-      if (!data.ok) { alert(data.error || "불러오지 못했습니다."); return; }
+      if (!data.ok) { alert(data.error || "불러오지 못했어요."); return; }
       document.getElementById("loginCard").hidden = true;
       document.getElementById("listCard").hidden = false;
       const weeks = data.weeks || [];

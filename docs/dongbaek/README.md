@@ -16,11 +16,15 @@
 | [06-watch-integration.md](06-watch-integration.md) | 워치 연동. 출석과 분리. 가민 Starter 승인됨, 주간 거리는 다음 단계. COROS는 파트너 신청, FIT가 공통 대안 |
 | [07-development-report.md](07-development-report.md) | 개발 완료 보고서 |
 | [08-migration-guide.md](08-migration-guide.md) | 이관 가이드 (춘백 → 동백) |
-| [09-ia-and-scenarios.md](09-ia-and-scenarios.md) | 하단 5탭 IA와 사용자 시나리오 (정상 흐름) |
+| [09-ia-and-scenarios.md](09-ia-and-scenarios.md) | 하단 4탭 IA와 사용자 시나리오 (정상 흐름) |
 | [10-states-and-flows.md](10-states-and-flows.md) | 상태 설계 — 온보딩·시즌 전·가민 미연동 등 '정상이 아닌' 상태부터 |
 | [11-attendance-policy.md](11-attendance-policy.md) | 출석 정책 — 점수·예외·벌금·보상 |
 | [12-design-principles.md](12-design-principles.md) | **화면 설계 원칙** (2026-12 리디자인). 화면별 규칙보다 상위 |
 | [13-design-references.md](13-design-references.md) | 참고 — 유사 디자인 원칙·토큰(Apple Activity Rings, DTCG 2025.10, 관련 스킬) |
+| [14-persona-qa.md](14-persona-qa.md) | 페르소나 QA — 화면을 사람 눈 대신 페르소나로 검수 |
+| [15-user-scenarios.md](15-user-scenarios.md) | 사용자 시나리오 U1~U6 (상세) |
+| [16-web-audit.md](16-web-audit.md) | 웹 검수 자동화(정적·런타임)와 이슈 인벤토리 |
+| [ssot.json](ssot.json) | **단일 진실(SSOT)** — 정책 값·문구 규칙·화면 목록. 검사기·Vale이 이 파일을 읽는다 |
 
 ## 정해진 것
 

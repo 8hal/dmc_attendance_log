@@ -98,12 +98,12 @@
               <span class="goal-msg" id="goalMsg"></span>
             </div>
             <div class="week-tabs" id="goalChips"></div>
-            <p class="note-line">한 주 목표를 정해 두면 이번 주 달성도가 링으로 보입니다. 매주 바꿀 수 있습니다.</p>
+            <p class="note-line">한 주 목표를 정해 두면 이번 주 달성도가 링으로 보여요. 매주 바꿀 수 있어요.</p>
           </div>
         </details>
       </div>
 
-      <p class="foot">주간 거리는 출석과 별개입니다 · <a class="linkbtn" href="exception.html">예외 신청</a> · 동백 · <a href="https://github.com/8hal/dmc_attendance_log">저장소</a></p>
+      <p class="foot">주간 거리는 출석과 별개예요 · <a class="linkbtn" href="exception.html">예외 신청</a> · 동백 · <a href="https://github.com/8hal/dmc_attendance_log">저장소</a></p>
     </div>
   </div>
 
@@ -140,7 +140,7 @@
 
     const pr = await fetch(`${API}?action=my-status&nickname=${enc}`).then((r) => r.json()).catch(() => ({}));
     if (!pr.ok || !pr.registered) {
-      document.getElementById("myDashboard").innerHTML = `<p class="card" style="color:var(--danger)">${nick} 님은 아직 동백에 참가하지 않았습니다. <a href="index.html">참가 신청</a> 먼저 해 주세요.</p>`;
+      document.getElementById("myDashboard").innerHTML = `<p class="card" style="color:var(--danger)">${nick} 님은 아직 동백에 참가하지 않았어요. <a href="index.html">참가 신청</a> 먼저 해 주세요.</p>`;
       return;
     }
     if (pr.participant) {
@@ -251,7 +251,7 @@
   function renderGarminList() {
     const el = document.getElementById("garminActivities");
     document.getElementById("garminCount").textContent = acts.length ? acts.length + "건" : "—";
-    if (!acts.length) { el.innerHTML = '<p class="note-line">가민 활동이 없습니다. 연동하면 쌓입니다.</p>'; return; }
+    if (!acts.length) { el.innerHTML = '<p class="note-line">가민 활동이 없어요. 연동하면 쌓여요.</p>'; return; }
     el.innerHTML = acts.slice(0, 20).map((a) => `
       <div class="stat-line"><span>${fmtKo(a.date)} · ${a.type}</span>
         <span class="val">${(a.dist / 1000).toFixed(2)}km${a.dur ? " · " + fmtDuration(a.dur) : ""}</span></div>`).join("");
@@ -293,7 +293,7 @@
       const done = w.end <= now;
       return `<div class="stat-line"><span>${w.number}주차</span><span class="val">${attend}일 출석${exc ? ` + ${exc}일 예외` : ""}${done ? "" : " · 진행 중"}</span></div>`;
     });
-    el.innerHTML = rows.join("") || '<p class="note-line">아직 주차가 없습니다.</p>';
+    el.innerHTML = rows.join("") || '<p class="note-line">아직 주차가 없어요.</p>';
     const totalExc = allExc.reduce((s, e) => s + e.dates.length, 0);
     document.getElementById("season-exc").textContent = `예외 ${totalExc}일`;
   }
@@ -310,7 +310,7 @@
       const data = await fetch(`/api/garmin?action=garmin-status&nickname=${encodeURIComponent(nickname)}`).then((r) => r.json());
       el.innerHTML = data.ok && data.connected
         ? 'Garmin 연동됨 · <a class="linkbtn" href="garmin.html">재연동</a>'
-        : '가민을 연결하면 거리가 쌓입니다. <a class="linkbtn" href="garmin.html">가민 연동하기</a>';
+        : '가민을 연결하면 거리가 쌓여요. <a class="linkbtn" href="garmin.html">가민 연동하기</a>';
     } catch (_) { el.innerHTML = '<a class="linkbtn" href="garmin.html">가민 연동하기</a>'; }
   }
 

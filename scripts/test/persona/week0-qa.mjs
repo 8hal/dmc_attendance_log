@@ -1,6 +1,6 @@
 // 동백 0주차(준비 기간) QA — 준비 기간 전용 TC.
 //
-//   0주차 목:  MOCK_TODAY=2026-12-08 python scripts/mock_dongbaek.py &   (day1 = 2026-12-11 기준)
+//   0주차 목:  MOCK_TODAY=2026-12-08 node scripts/mock-dongbaek-server.mjs &   (day1 = 2026-12-11 기준)
 //              node scripts/test/persona/week0-qa.mjs http://127.0.0.1:8778
 //   라이브:    node scripts/test/persona/week0-qa.mjs https://dmc-attendance.web.app
 //

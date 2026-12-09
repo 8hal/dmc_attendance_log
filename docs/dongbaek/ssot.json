@@ -1,0 +1,84 @@
+{
+  "_comment": "동백 SSOT — 사람과 기계(검사기)가 함께 읽는 단일 진실. 값을 바꾸면 검사·문구·화면이 이 파일을 따라온다.",
+  "season": {
+    "raceDate": "2027-03-21",
+    "raceName": "2027 서울마라톤 겸 제97회 동아마라톤",
+    "day1Confirmed": null,
+    "day1Placeholder": "2026-12-11",
+    "recordDeadline": "2027-03-28 24:00 KST",
+    "weeklyGoalPoints": 3,
+    "attendancePoint": 1,
+    "exceptionPoint": 0.5,
+    "week0Included": false
+  },
+  "copy": {
+    "tone": "해요체 기본 (약관·개인정보·경고는 합니다체)",
+    "toneMatrix": {
+      "안내·온보딩·빈 상태·성공/오류": "해요체",
+      "버튼·탭·메뉴": "명사형(종결어미 없음)",
+      "약관·개인정보·경고": "합니다체"
+    },
+    "bannedDevTerms": [
+      "자리표시",
+      "가안",
+      "가짜",
+      "placeholder",
+      "TODO",
+      "FIXME",
+      "목업",
+      "mock",
+      "임시 문구",
+      "시즌 공지"
+    ],
+    "formalEndings": [
+      "습니다",
+      "ㅂ니다",
+      "입니다",
+      "합니다",
+      "됩니다",
+      "하십시오",
+      "하시기 바랍니다"
+    ],
+    "legalPages": ["privacy.html", "privacy-en.html"]
+  },
+  "policies": {
+    "_comment": "정책 사실 — 화면 수치·문구가 이 값과 어긋나면 위반.",
+    "weeklyGoalPoints": 3,
+    "attendancePoint": 1,
+    "exceptionPoint": 0.5,
+    "seasonDays": 100,
+    "raceDate": "2027-03-21",
+    "deadline": "2027-03-28",
+    "allowedScoreTokens": ["0점", "1점", "0.5점", "3점"],
+    "forbiddenPhrases": ["주3회", "3회", "벌점", "미정", "추후공지", "TBD", "자리표시", "가안", "placeholder"]
+  },
+  "screens": {
+    "_comment": "화면별 목적 · 반드시 있어야 할 정보(must) · 있으면 안 될 정보(mustNot). 공백 무시하고 대조.",
+    "index.html": { "purpose": "오늘 출석과 이번 주 점수를 한 화면에서 끝낸다", "must": ["출석"], "mustNot": [] },
+    "my.html": { "purpose": "내 이번 주 목표 달성도(출석+거리)를 본다", "must": ["목표"], "mustNot": [] },
+    "team.html": { "purpose": "우리 팀 출석·공개 거리·사진을 순위 없이 본다", "must": ["사진"], "mustNot": [] },
+    "join.html": { "purpose": "명단에서 본인을 고르고 PIN·목표를 만든다", "must": ["주3점", "0.5점", "벌금"], "mustNot": ["가민"] },
+    "exception.html": { "purpose": "못 뛴 날을 예외로 신청한다(운영진 승인)", "must": ["0.5점", "승인"], "mustNot": [] },
+    "garmin.html": { "purpose": "가민을 연결해 주간 거리를 받는다", "must": ["가민"], "mustNot": [] },
+    "calendar.html": { "purpose": "주차별 출석·거리를 링으로 본다", "must": [], "mustNot": [] },
+    "admin.html": { "purpose": "운영진이 명단·출석·예외를 관리한다", "must": ["운영"], "mustNot": [] },
+    "more.html": { "purpose": "하위 화면 입구", "must": [], "mustNot": [] },
+    "privacy.html": { "purpose": "개인정보처리방침", "must": [], "mustNot": [] },
+    "privacy-en.html": { "purpose": "Privacy policy (EN)", "must": [], "mustNot": [] }
+  },
+  "pages": [
+    "index.html",
+    "my.html",
+    "team.html",
+    "more.html",
+    "join.html",
+    "admin.html",
+    "calendar.html",
+    "exception.html",
+    "garmin.html",
+    "privacy.html",
+    "privacy-en.html"
+  ],
+  "recordStates": ["미입력", "예정", "완주", "DNF", "DNS", "기타"],
+  "exceptions": ["부상", "출장", "질병", "가족", "회사", "기타"]
+}

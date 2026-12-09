@@ -6,12 +6,12 @@
 ## 실행 방법
 
 ```bash
-python scripts/mock_dongbaek.py &                                  # 목(쓰기 여정 전부)
+MOCK_TODAY=2026-12-15 node scripts/mock-dongbaek-server.mjs &      # 목(쓰기 여정 전부) — 실제 핸들러 + 인메모리 Firestore
 node scripts/test/persona/persona-qa.mjs http://127.0.0.1:8778
 node scripts/test/persona/persona-qa.mjs https://dmc-attendance.web.app   # 라이브(읽기·부정만)
 ```
 - 라이브에는 **쓰기 TC 를 의도적으로 실행하지 않는다**(실 시즌 데이터 보호) — SKIP 으로 기록된다.
-- 목은 상태를 실제로 바꾼다(출석 누적·예외 저장·주차별 거리/목표·운영진 액션). 관리자 비밀번호 `0000`.
+- 목은 **실제 핸들러**(`functions/lib/dongbaek-http.js`)를 그대로 돌린다(Firestore/Storage 만 인메모리 스텁). 상태를 실제로 바꾼다. 관리자 비밀번호 `0000`. **실행마다 새로 띄운다**(상태는 메모리에만).
 
 ## 페르소나
 
@@ -26,8 +26,8 @@ node scripts/test/persona/persona-qa.mjs https://dmc-attendance.web.app   # 라�
 
 ## 결과 요약
 
-- **로컬 목(전 구간)**: 32 TC · **PASS 32 · FAIL 0 · SKIP 0**
-- **라이브(읽기·부정)**: 32 TC · PASS 12 · FAIL 0 · SKIP 20 (쓰기 20건은 데이터 보호로 건너뜀)
+- **로컬 목(전 구간)**: 40 TC · **PASS 40 · FAIL 0 · SKIP 0** (`MOCK_TODAY=2026-12-15`)
+- **라이브(읽기·부정)**: 40 TC · PASS 16 · FAIL 0 · SKIP 24 (쓰기·페르소나 스레드 건너뜀)
 
 | TC | 페르소나 | 항목 | 종류 | 목 | 라이브 | 실제(목) |
 |---|---|---|---|---|---|---|

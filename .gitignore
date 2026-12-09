@@ -123,3 +123,6 @@ scripts/verify-dmc-members-gunsan.js
 scripts/verify-search-ohmyrace-fix.js
 gorunning-matcher.html
 scripts/dev/__pycache__/
+
+# 동백 QA 산출물(리포트·스크린샷, 생성물)
+qa-output/

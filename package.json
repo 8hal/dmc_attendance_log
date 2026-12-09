@@ -14,6 +14,14 @@
     "test:update-bib-distance": "node --test scripts/test/update-bib-distance.test.js",
     "test:event-admin": "node --test scripts/test/event-admin-panels.test.js scripts/test/group-events-write-auth.test.js scripts/test/group-event-entry.test.js scripts/test/event-admin-prep-write.test.js scripts/test/event-admin-gap-manual.test.js scripts/test/group-ops-session.test.js scripts/test/event-bus-roster-filter.test.js scripts/test/event-admin-place-labels.test.js",
     "test:members-sync:emulator": "bash scripts/test-members-sync-emulator.sh",
-    "test:persona": "node scripts/test/persona/persona-qa.mjs"
+    "test:persona": "node scripts/test/persona/persona-qa.mjs",
+    "audit:dongbaek": "node scripts/dongbaek-web-audit.mjs dongbaek",
+    "lint:copy": "node scripts/build-vale-style.mjs && node scripts/vale-run.mjs dongbaek/",
+    "smoke:dongbaek": "node scripts/dongbaek-runtime-smoke.mjs",
+    "smoke:dongbaek:live": "node scripts/dongbaek-runtime-smoke.mjs https://dmc-attendance.web.app/dongbaek",
+    "mock:dongbaek": "node scripts/mock-dongbaek-server.mjs",
+    "qa:admin": "node scripts/qa-admin-attendance.mjs",
+    "check:content": "node scripts/dongbaek-content-check.mjs",
+    "check:dongbaek": "npm run lint:copy && npm run check:content && npm run audit:dongbaek && npm run smoke:dongbaek:live"
   }
 }

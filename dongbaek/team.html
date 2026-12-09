@@ -44,19 +44,19 @@
 
       <section class="card">
         <div class="card-head"><h2>이번 주 거리 목표</h2><span class="pill" id="dist-count">—</span></div>
-        <p class="note-line">동의한 회원만 나옵니다. 회원을 눌러 이번 주 활동을 봅니다. 목표는 각자 정하고 매주 바꿀 수 있습니다. 경로·좌표·심박은 공개되지 않습니다.</p>
+        <p class="note-line">동의한 회원만 나와요. 회원을 눌러 이번 주 활동을 봐요. 목표는 각자 정하고 매주 바꿀 수 있어요. 경로·좌표·심박은 공개되지 않아요.</p>
         <div id="dist-list"><p class="photo-empty">—</p></div>
-        <p class="note-line" style="font-size:12px;margin-top:10px">데이터 출처: Garmin (Garmin Connect™). 각 회원이 공개에 동의한 활동 요약입니다.</p>
+        <p class="note-line" style="font-size:12px;margin-top:10px">데이터 출처: Garmin (Garmin Connect™). 각 회원이 공개에 동의한 활동 요약이에요.</p>
       </section>
 
       <section class="card">
         <div class="card-head"><h2>출석 사진</h2><span class="pill" id="photo-count">—</span></div>
-        <p class="note-line">훈련일에 남긴 사진만 올라옵니다. 예외 사유·부상 문장은 나가지 않습니다.</p>
+        <p class="note-line">훈련일에 남긴 사진만 올라와요. 예외 사유·부상 문장은 나가지 않아요.</p>
         <div id="photo-grid"></div>
         <p class="photo-empty" id="photo-hint" hidden></p>
       </section>
 
-      <p class="foot">팀 화면에는 닉네임·이번 주 출석(요일별)·주간 점수·공개한 이번 주 거리(목표 달성도)·사진만 나갑니다. 순위는 넣지 않습니다.</p>
+      <p class="foot">팀 화면에는 닉네임·이번 주 출석(요일별)·주간 점수·공개한 이번 주 거리(목표 달성도)·사진만 나가요. 순위는 넣지 않아요.</p>
     </div>
   </div>
   <script src="tabbar.js"></script>
@@ -75,7 +75,7 @@
       const data = await res.json().catch(() => ({}));
       const list = document.querySelector("#team-list");
       if (!data.ok) {
-        list.innerHTML = '<p class="photo-empty">' + (data.error || "명단을 불러오지 못했습니다.") + "</p>";
+        list.innerHTML = '<p class="photo-empty">' + (data.error || "명단을 불러오지 못했어요.") + "</p>";
         return;
       }
       const met = data.members.filter((m) => m.weekGoal != null && m.weekScore >= m.weekGoal).length;
@@ -125,7 +125,7 @@
         hint.textContent = "사진을 올리려면 홈에서 먼저 출석(PIN)해 주세요.";
       } else if (!canUpload) {
         hint.hidden = false;
-        hint.textContent = "오늘 사진은 최대 5장까지 올릴 수 있습니다.";
+        hint.textContent = "오늘 사진은 최대 5장까지 올릴 수 있어요.";
       } else {
         hint.hidden = true;
       }
@@ -155,7 +155,7 @@
         ? "달성 " + met + "/" + withGoal.length + "명"
         : "참여 " + list.length + "명";
       if (!list.length) {
-        el.innerHTML = '<p class="photo-empty">아직 공개한 회원이 없습니다.</p>';
+        el.innerHTML = '<p class="photo-empty">아직 공개한 회원이 없어요.</p>';
         return;
       }
       list.sort((a, b) => a.nickname.localeCompare(b.nickname, "ko"));
@@ -182,7 +182,7 @@
         const acts = d.activities || [];
         det.innerHTML = acts.length
           ? acts.slice(0, 15).map((a) => `<div class="stat-line"><span>${a.date} · ${a.type}</span><span class="val">${(a.dist / 1000).toFixed(2)}km · ${fmtDur(a.dur)}${fmtPace(a.dist, a.dur) ? " · " + fmtPace(a.dist, a.dur) : ""}</span></div>`).join("")
-          : '<p class="note-line">공개된 이번 주 활동이 없습니다.</p>';
+          : '<p class="note-line">공개된 이번 주 활동이 없어요.</p>';
         row.append(name, meta);
         row.addEventListener("click", () => {
           det.hidden = !det.hidden;

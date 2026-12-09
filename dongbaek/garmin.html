@@ -28,17 +28,17 @@
       <section class="card">
         <div class="card-head"><h2>가민 연결</h2><span class="pill" id="g-status">—</span></div>
         <ul class="guide-list">
-          <li><b>받는 것</b> — 활동 요약: 시작 시각, 종목, 거리, 시간. 출석은 별개입니다(출석은 직접 누릅니다).</li>
-          <li><b>공개(선택)</b> — 동의하면 <b>이번 주 누적 거리와 목표 달성도</b>만 주간 탭에 보입니다. <b>경로·좌표·심박은 절대 공개되지 않습니다</b>.</li>
-          <li>동의는 언제든 <b>주간</b> 탭에서 바꿀 수 있습니다. 연결을 끊으면 가져온 활동 요약을 지웁니다.</li>
+          <li><b>받는 것</b> — 활동 요약: 시작 시각, 종목, 거리, 시간. 출석은 별개예요(출석은 직접 눌러요).</li>
+          <li><b>공개(선택)</b> — 동의하면 <b>이번 주 누적 거리와 목표 달성도</b>만 주간 탭에 보여요. <b>경로·좌표·심박은 절대 공개되지 않아요</b>.</li>
+          <li>동의는 언제든 <b>주간</b> 탭에서 바꿀 수 있어요. 연결을 끊으면 가져온 활동 요약을 지워요.</li>
         </ul>
         <label class="checkline" style="margin-top:14px">
-          <input type="checkbox" id="g-pub"> 이번 주 누적 거리와 목표 달성도를 팀에 공개하는 것에 동의합니다
+          <input type="checkbox" id="g-pub"> 이번 주 누적 거리와 목표 달성도를 팀에 공개하는 것에 동의해요
         </label>
         <button type="button" class="btn btn-primary btn-block mt" id="g-start">가민 연동하기</button>
         <p class="note-line" id="g-msg"></p>
       </section>
-      <p class="foot">가민 계정 인증은 가민 화면에서 이뤄집니다. 동백은 비밀번호를 받지 않습니다.</p>
+      <p class="foot">가민 계정 인증은 가민 화면에서 이뤄져요. 동백은 비밀번호를 받지 않아요.</p>
     </div>
   </div>
   <script>
@@ -81,9 +81,9 @@
         const res = await fetch(`/api/garmin?action=garmin-auth&nickname=${encodeURIComponent(dev.nickname)}`);
         const data = await res.json();
         if (data.ok && data.authUrl) location.href = data.authUrl;
-        else { msg.textContent = data.error || "연동을 시작하지 못했습니다."; startBtn.disabled = false; }
+        else { msg.textContent = data.error || "연동을 시작하지 못했어요."; startBtn.disabled = false; }
       } catch (_) {
-        msg.textContent = "연동을 시작하지 못했습니다.";
+        msg.textContent = "연동을 시작하지 못했어요.";
         startBtn.disabled = false;
       }
     });

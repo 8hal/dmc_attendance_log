@@ -83,11 +83,11 @@
         </div>
         <div class="card">
           <h2>오늘 출석 <span id="todayCount" class="badge ok" style="font-size:.75rem;padding:1px 8px">0</span></h2>
-          <div id="todayList"><p style="color:#999;font-size:.85rem">오늘 출석 기록이 없습니다.</p></div>
+          <div id="todayList"><p style="color:#999;font-size:.85rem">오늘 출석 기록이 없어요.</p></div>
         </div>
         <div class="card">
           <h2>최근 예외 (7일)</h2>
-          <div id="recentExceptions"><p style="color:#999;font-size:.85rem">최근 예외가 없습니다.</p></div>
+          <div id="recentExceptions"><p style="color:#999;font-size:.85rem">최근 예외가 없어요.</p></div>
         </div>
       </section>
 
@@ -107,7 +107,10 @@
       <section class="panel" id="panel-attendance">
         <div class="card">
           <h2>주차별 출석</h2>
-          <div id="weekGrid"></div>
+          <div class="toolbar">
+            <select id="attWeek" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit"></select>
+          </div>
+          <div id="weekGrid"><p class="note">주차를 불러오는 중…</p></div>
         </div>
         <div class="card">
           <h2>날짜 검색</h2>
@@ -123,7 +126,7 @@
       <section class="panel" id="panel-slots">
         <div class="card">
           <h2>휴무일 설정</h2>
-          <p style="font-size:.85rem;color:#666">날짜를 선택하고 휴무로 표시하거나 제목을 바꿀 수 있습니다.</p>
+          <p style="font-size:.85rem;color:#666">날짜를 선택해 휴무로 표시하거나 제목을 바꿀 수 있어요.</p>
           <div class="toolbar">
             <input type="date" id="slotDate">
             <label style="font-size:.85rem"><input type="checkbox" id="slotRestDay"> 휴무</label>
@@ -133,12 +136,13 @@
           <div id="slotResult" style="margin-top:6px;font-size:.85rem;color:#666"></div>
         </div>
         <div class="card">
-          <h2>주차별 훈련일</h2>
-          <div style="display:flex;gap:6px;margin-bottom:8px">
-            <input type="week" id="slotWeek" style="padding:6px;border:1px solid #ccc;border-radius:6px">
-            <button onclick="loadWeekSlots()">조회</button>
+          <h2>주차별 훈련일 (일괄 입력)</h2>
+          <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+            <select id="slotWeekSel" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit"></select>
+            <button onclick="loadWeekSlots()">불러오기</button>
+            <button onclick="saveWeekSlots()">이 주차 저장</button>
           </div>
-          <div id="weekSlotsResult"><p class="note">조회할 주차를 선택하세요.</p></div>
+          <div id="weekSlotsResult"><p class="note">주차를 불러와 휴무·제목을 고친 뒤 저장하세요.</p></div>
         </div>
       </section>
 
@@ -178,7 +182,7 @@
   <div class="modal-overlay" id="pwGate" style="display:none">
     <div class="modal">
       <h3>운영진 비밀번호</h3>
-      <p class="note" style="margin:0 0 12px">동백 운영 화면입니다. 계속하려면 운영진 비밀번호를 입력하세요.</p>
+      <p class="note" style="margin:0 0 12px">동백 운영 화면이에요. 계속하려면 운영진 비밀번호를 입력해 주세요.</p>
       <input id="pwInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
              data-lpignore="true" data-1p-ignore data-form-type="other" class="pw-secure" placeholder="비밀번호"
              style="width:100%" onkeydown="if(event.key==='Enter')submitAuth()">
@@ -193,7 +197,7 @@
   <script>
   const API = "/api/dongbaek";
   let participants = [], exceptions = [], password = sessionStorage.getItem("dongbaek-admin-pw") || "";
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);  // KST
 
   function toast(msg, type) {
     const el = document.getElementById("toast");
@@ -214,7 +218,7 @@
     // (PWA·일부 모바일 웹뷰에서 prompt 는 막혀 아무것도 안 뜬다).
     if (!data.ok && res.status === 401) {
       password = ""; sessionStorage.removeItem("dongbaek-admin-pw");
-      showAuth(data.error || "운영진 비밀번호가 필요합니다.");
+      showAuth(data.error || "운영진 비밀번호가 필요해요.");
     }
     return data;
   }
@@ -241,13 +245,13 @@
       });
       const data = await res.json().catch(() => ({ ok: false, error: "네트워크 오류" }));
       if (!data.ok) {
-        errEl.textContent = data.error || "운영진 비밀번호가 맞지 않습니다.";
+        errEl.textContent = data.error || "운영진 비밀번호가 맞지 않아요.";
         errEl.style.display = "block"; input.value = ""; input.focus();
         return;
       }
       password = pw; sessionStorage.setItem("dongbaek-admin-pw", pw);
       errEl.style.display = "none"; hideAuth();
-      await loadDashboard();
+      await afterAuth();
     } finally {
       btn.disabled = false;
     }
@@ -278,7 +282,7 @@
     document.getElementById("seasonStatus").innerHTML = `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:.85rem">
         <span>상태: <strong>준비 중</strong></span>
-        <span>1일째: <strong>2026-12-11 (자리표시)</strong></span>
+        <span>1일째: <strong>2026-12-11</strong></span>
         <span>대회일: <strong>2027-03-21</strong></span>
         <span>D-day: <strong>${Math.ceil((new Date("2027-03-21T00:00:00+09:00") - new Date()) / 86400000)}</strong></span>
       </div>
@@ -347,7 +351,7 @@
     if (!nickname) { document.getElementById("modalError").textContent = "동마클 회원을 골라 주세요."; document.getElementById("modalError").style.display = ""; return; }
     const list = clubMembers || await loadMembers();
     if (!list.some(m => m.nickname === nickname)) {
-      document.getElementById("modalError").textContent = "동마클 회원 명단에 없는 닉네임입니다. 명단에서 골라 주세요.";
+      document.getElementById("modalError").textContent = "동마클 회원 명단에 없는 닉네임이에요. 명단에서 골라 주세요.";
       document.getElementById("modalError").style.display = "";
       return;
     }
@@ -409,34 +413,96 @@
     else document.getElementById("slotResult").textContent = "오류: " + (data.error || "");
   };
 
+  // ─── 시즌 주차 (week-info) ───
+  let seasonWeeks = [];
+  const weekDates = (n) => (seasonWeeks.find((w) => String(w.number) === String(n)) || {}).dates || [];
+  const dow = (d) => { const [y, m, dd] = d.split("-").map(Number); return ["일","월","화","수","목","금","토"][new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]; };
+  async function loadWeeks() {
+    const data = await api("week-info");
+    seasonWeeks = (data.weeks || []).filter((w) => w.number > 0);
+    const opts = seasonWeeks.map((w) => `<option value="${w.number}">${w.number}주차 (${w.start} ~ ${w.end})</option>`).join("");
+    const cur = (data.currentWeek && data.currentWeek.number) || (seasonWeeks[0] && seasonWeeks[0].number) || "";
+    for (const id of ["attWeek", "slotWeekSel"]) { const el = document.getElementById(id); if (el) { el.innerHTML = opts; if (cur) el.value = String(cur); } }
+  }
+
+  // 훈련 입력(일괄) — 한 주차의 7일을 휴무·제목과 함께 저장한다.
   window.loadWeekSlots = async function() {
-    const weekVal = document.getElementById("slotWeek").value;
-    if (!weekVal) return;
-    // Convert HTML week "2026-W51" to dates
-    const [year, weekNum] = weekVal.split("-W").map(Number);
-    const jan4 = new Date(year, 0, 4);
-    const dayOffset = (weekNum - 1) * 7 + (1 - jan4.getDay()); // Monday
-    const monday = new Date(year, 0, 4 + dayOffset);
-    const dates = [];
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + i);
-      dates.push(d.toISOString().slice(0, 10));
-    }
+    const dates = weekDates(document.getElementById("slotWeekSel").value);
+    if (!dates.length) { document.getElementById("weekSlotsResult").innerHTML = '<p class="note">주차를 불러오지 못했어요.</p>'; return; }
     const res = await fetch(`${API}?action=list-slots&dates=${dates.join(",")}`);
     const data = await res.json();
     const slotMap = data.ok ? data.slots : {};
-    document.getElementById("weekSlotsResult").innerHTML = 
-      '<table><thead><tr><th>날짜</th><th>요일</th><th>상태</th><th>제목</th></tr></thead><tbody>' +
-      dates.map(d => {
-        const wd = ["일","월","화","수","목","금","토"][new Date(d).getDay()];
-        const s = slotMap[d];
-        const status = s ? (s.isRestDay ? "<span class='badge inactive'>휴무</span>" : "<span class='badge ok'>훈련</span>") : "<span class='badge ok'>훈련</span>";
-        const title = s ? (s.title || "") : "";
-        return `<tr><td>${d}</td><td>${wd}</td><td>${status}</td><td>${title}</td></tr>`;
-      }).join("") +
-      '</tbody></table>';
+    document.getElementById("weekSlotsResult").innerHTML =
+      '<table><thead><tr><th>날짜</th><th>요일</th><th>휴무</th><th>제목</th></tr></thead><tbody>' +
+      dates.map((d) => {
+        const s = slotMap[d] || {};
+        return `<tr data-date="${d}"><td>${d}</td><td>${dow(d)}</td>` +
+          `<td style="text-align:center"><input type="checkbox" class="ws-rest" ${s.isRestDay ? "checked" : ""}></td>` +
+          `<td><input class="ws-title" value="${esc(s.title || "")}" placeholder="제목 (선택)" style="width:100%;padding:6px;border:1px solid #ccc;border-radius:6px"></td></tr>`;
+      }).join("") + "</tbody></table>";
   };
+
+  window.saveWeekSlots = async function() {
+    const rows = [...document.querySelectorAll("#weekSlotsResult tr[data-date]")];
+    if (!rows.length) { toast("먼저 주차를 불러와 주세요.", "error"); return; }
+    const slots = rows.map((tr) => ({ date: tr.dataset.date, isRestDay: tr.querySelector(".ws-rest").checked, title: tr.querySelector(".ws-title").value.trim() }));
+    const data = await api("bulk-slots", { slots });
+    if (data.ok) { toast(`${data.count}일 저장됨`); await loadWeekSlots(); await loadWeekGrid(); }
+    else toast("오류: " + (data.error || ""), "error");
+  };
+
+  // 출석부 — 주차별로 훈련(휴무/제목)과 그날 출석 인원을 함께 본다.
+  window.loadWeekGrid = async function() {
+    const el = document.getElementById("weekGrid");
+    const dates = weekDates(document.getElementById("attWeek").value);
+    if (!dates.length) { el.innerHTML = '<p class="note">주차 정보가 없어요.</p>'; return; }
+    el.innerHTML = '<p class="note">불러오는 중…</p>';
+    const sd = await (await fetch(`${API}?action=list-slots&dates=${dates.join(",")}`)).json();
+    const slotMap = sd.ok ? sd.slots : {};
+    const rows = [];
+    for (const d of dates) {
+      const slot = slotMap[d] || {};
+      let cell = "—";
+      if (d <= today) { const rd = await (await fetch(`${API}?action=roster&date=${d}`)).json(); if (rd.ok) cell = `${rd.summary.attended} / ${rd.summary.total}`; }
+      const train = slot.isRestDay ? '<span class="badge inactive">휴무</span>' : '<span class="badge ok">훈련</span>';
+      rows.push(`<tr><td>${d}</td><td>${dow(d)}</td><td>${train}</td><td>${esc(slot.title || "")}</td><td>${cell}</td></tr>`);
+    }
+    el.innerHTML = '<table><thead><tr><th>날짜</th><th>요일</th><th>훈련</th><th>제목</th><th>출석</th></tr></thead><tbody>' + rows.join("") + "</tbody></table>";
+  };
+
+  // 날짜 검색 — 하루의 훈련 정보 + 출석부.
+  window.searchDate = async function() {
+    const d = document.getElementById("searchDate").value;
+    const el = document.getElementById("dateResult");
+    if (!d) { el.innerHTML = '<p class="note">날짜를 선택하세요.</p>'; return; }
+    el.innerHTML = '<p class="note">불러오는 중…</p>';
+    const [sd, rd] = await Promise.all([
+      fetch(`${API}?action=list-slots&dates=${d}`).then((r) => r.json()),
+      fetch(`${API}?action=roster&date=${d}`).then((r) => r.json()),
+    ]);
+    if (!rd.ok) { el.innerHTML = `<p class="note">불러오지 못했어요. ${esc(rd.error || "")}</p>`; return; }
+    const slot = (sd.slots || {})[d] || {};
+    const teamOf = (n) => (participants.find((p) => p.nickname === n) || {}).team || "-";
+    const head = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">` +
+      `<strong>${d} (${dow(d)})</strong>` +
+      `<span class="badge ${slot.isRestDay ? "inactive" : "ok"}">${slot.isRestDay ? "휴무" : "훈련"}</span>` +
+      (slot.title ? `<span class="note">${esc(slot.title)}</span>` : "") +
+      `<span class="note" style="margin-left:auto">출석 ${rd.summary.attended} / ${rd.summary.total}</span></div>`;
+    const table = '<table><thead><tr><th>닉네임</th><th>팀</th><th>출석</th><th>이번주</th><th>시즌</th></tr></thead><tbody>' +
+      rd.members.map((m) => `<tr><td>${esc(m.nickname)}</td><td>${esc(teamOf(m.nickname))}</td>` +
+        `<td>${m.attendedToday ? '<span class="badge active">출석</span>' : m.exceptionToday ? `<span class="badge pending">예외·${esc(m.exceptionToday)}</span>` : '<span class="note">—</span>'}</td>` +
+        `<td>${m.weekScore} / ${m.weekGoal == null ? "-" : m.weekGoal}</td><td>${m.seasonDays}</td></tr>`).join("") +
+      "</tbody></table>";
+    el.innerHTML = head + table;
+  };
+
+  async function afterAuth() {
+    await loadDashboard();
+    await loadWeeks();
+    const sd = document.getElementById("slotDate"); if (sd && !sd.value) sd.value = today;
+    await loadWeekSlots();
+    await loadWeekGrid();
+  }
 
   // ─── 탭 ───
   document.getElementById("tabs").querySelectorAll("button").forEach(btn => {
@@ -445,8 +511,12 @@
       btn.className = "active";
       document.querySelectorAll(".panel").forEach(p => p.className = "panel");
       document.getElementById("panel-" + btn.dataset.tab).className = "panel active";
+      if (btn.dataset.tab === "attendance") loadWeekGrid();
+      if (btn.dataset.tab === "slots") loadWeekSlots();
     });
   });
+  document.getElementById("attWeek").addEventListener("change", loadWeekGrid);
+  document.getElementById("slotWeekSel").addEventListener("change", loadWeekSlots);
 
   // ─── init ───
   (async function init() {
@@ -456,7 +526,7 @@
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ adminPw: password }),
       });
       const data = await res.json().catch(() => ({ ok: false }));
-      if (data.ok) { await loadDashboard(); return; }
+      if (data.ok) { await afterAuth(); return; }
       password = ""; sessionStorage.removeItem("dongbaek-admin-pw");
     }
     showAuth();

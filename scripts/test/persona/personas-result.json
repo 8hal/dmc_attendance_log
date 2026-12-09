@@ -1,11 +1,11 @@
 {
  "summary": {
-  "base": "https://dmc-attendance.web.app",
-  "mode": "LIVE(읽기/부정)",
-  "total": 34,
-  "pass": 12,
+  "base": "http://127.0.0.1:8792",
+  "mode": "LOCAL MOCK(전체)",
+  "total": 41,
+  "pass": 41,
   "fail": 0,
-  "skip": 22
+  "skip": 0
  },
  "results": [
   {
@@ -33,7 +33,7 @@
    "kind": "read",
    "verdict": "PASS",
    "expected": "ok:true + weeks[]",
-   "actual": "{\"status\":200,\"ok\":true,\"today\":\"2026-12-08\",\"defaultWeeklyKmGoal\":0,\"currentWeek\":null,\"w"
+   "actual": "{\"status\":200,\"ok\":true,\"today\":\"2026-12-15\",\"defaultWeeklyKmGoal\":0,\"currentWeek\":{\"numbe"
   },
   {
    "persona": "P1 비회원",
@@ -60,7 +60,7 @@
    "kind": "read",
    "verdict": "PASS",
    "expected": "ok + participants[]",
-   "actual": "ok:true n=0"
+   "actual": "ok:true n=2"
   },
   {
    "persona": "P2 신규회원",
@@ -76,50 +76,45 @@
    "id": "TC2-3",
    "title": "PIN 확인 불일치면 400",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "400 PIN 불일치",
+   "actual": "400 PIN이 서로 다릅니다."
   },
   {
    "persona": "P2 신규회원",
    "id": "TC2-4",
    "title": "정상 가입 → rememberToken 발급",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "ok + rememberToken",
+   "actual": "{\"status\":200,\"ok\":true,\"rememberToken\":\"c0a7e2569f3867d694f51313356e2154b37d93f83fd823cf15c0644eb8b"
   },
   {
    "persona": "P2 신규회원",
    "id": "TC2-5",
    "title": "이미 가입된 닉네임 재가입은 409",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "409",
+   "actual": "409 이미 가입돼 있습니다. PIN으로 로그인해 주세요."
   },
   {
    "persona": "P2 신규회원",
    "id": "TC2-6",
    "title": "가입 후 my-status 가 registered:true",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "registered:true",
+   "actual": "registered:true"
   },
   {
    "persona": "P3 기존회원",
    "id": "TC3-1",
    "title": "로그인(기기 기억) → rememberToken",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "ok + token",
+   "actual": "true token:발급"
   },
   {
    "persona": "P3 기존회원",
@@ -135,80 +130,72 @@
    "id": "TC3-3",
    "title": "출석하기 → 성공하고 already 로 바뀐다",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "출석 반영",
+   "actual": "before:0 after:1 err:-"
   },
   {
    "persona": "P3 기존회원",
    "id": "TC3-4",
-   "title": "같은 날 재출석은 거부된다",
+   "title": "같은 날 재출석은 중복 기록을 만들지 않는다(멱등)",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "멱등: 이미 출석·중복 기록 없음",
+   "actual": "ok:true already:true weekScore:1"
   },
   {
    "persona": "P3 기존회원",
    "id": "TC3-5",
    "title": "오늘이 아닌 날짜 출석은 거부된다",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "오늘만 출석 가능",
+   "actual": "{\"status\":400,\"ok\":false,\"error\":\"출석은 오늘만 남길 수 있습니다.\"}"
   },
   {
    "persona": "P3 기존회원",
    "id": "TC3-6",
    "title": "팀 명단(roster)에 내 출석이 반영된다",
    "kind": "read",
-   "verdict": "SKIP",
-   "reason": "회원 0명(시즌 시작 전) — 반영을 확인할 데이터가 없음",
-   "expected": "-",
-   "actual": "회원 0명(시즌 시작 전) — 반영을 확인할 데이터가 없음"
+   "verdict": "PASS",
+   "expected": "명단에 포함 + 오늘 출석",
+   "actual": "attendedToday:true"
   },
   {
    "persona": "P4 가민회원",
    "id": "TC4-1",
    "title": "주간 목표 설정(save-goal weeklyKmGoal=40)",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "40 반영",
+   "actual": "{\"goalTime\":null,\"pb\":null,\"motto\":\"\",\"weeklyKmGoal\":40}"
   },
   {
    "persona": "P4 가민회원",
    "id": "TC4-2",
    "title": "거리 저장(save-distance) → 주차 링에 반영",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "1주차 km 33.4",
+   "actual": "km:33.4 goal:40"
   },
   {
    "persona": "P4 가민회원",
    "id": "TC4-3",
    "title": "지난 주 목표가 주차별로 보존된다(weeks 맵)",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "1주 40 / 2주 25",
+   "actual": "1주:40 2주:25"
   },
   {
    "persona": "P4 가민회원",
    "id": "TC4-4",
    "title": "거리 공개 동의 → distance-board 에 노출",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "공개 목록에 포함",
+   "actual": "km:0 goal:40"
   },
   {
    "persona": "P4 가민회원",
@@ -224,30 +211,27 @@
    "id": "TC5-1",
    "title": "예외 신청(submit-exception)",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "접수 ok",
+   "actual": "{\"status\":200,\"ok\":true,\"exception\":{\"id\":null,\"nickname\":\"바다\",\"kind\":\"부상\",\"dates\":[\"2026-12-14\"],\"d"
   },
   {
    "persona": "P5 예외신청",
    "id": "TC5-2",
    "title": "본인 예외 목록이 조회된다",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "1건 이상",
+   "actual": "1건"
   },
   {
    "persona": "P5 예외신청",
    "id": "TC5-3",
    "title": "승인 전 예외는 점수에 안 들어간다(0.5점 미반영)",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "1주차 점수 1(출석만, 예외 미승인)",
+   "actual": "1주차 score:1"
   },
   {
    "persona": "P6 운영진",
@@ -281,60 +265,117 @@
    "id": "TC6-4",
    "title": "운영진이 훈련표(슬롯)를 저장하고 조회된다",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "저장·조회",
+   "actual": "set:true got:{\"2026-12-19\":{\"date\":\"2026-12-19\",\"isRestDay\":false,\"title\""
   },
   {
    "persona": "P6 운영진",
    "id": "TC6-5",
    "title": "운영진이 명단에 회원을 추가하면 명단에 뜬다",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "명단 반영",
+   "actual": "add:true n=3"
   },
   {
    "persona": "P6 운영진",
    "id": "TC6-6",
    "title": "예외를 승인하면 그 주 점수에 0.5점이 반영된다",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "0.5 반영(1주차)",
+   "actual": "before:1 after:1.5 rev:true"
   },
   {
    "persona": "P6 운영진",
    "id": "TC6-7",
    "title": "스냅샷 생성 → get-snapshot 으로 조회",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "생성·조회",
+   "actual": "made:true got:true"
   },
   {
    "persona": "P6 운영진",
    "id": "TC6-8",
    "title": "클럽 명단(list-members)은 비밀번호 없으면 거부, 주면 명단을 준다",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "무비번 거부 + 명단 반환(hidden 제외)",
+   "actual": "noPw:401/false n:4 hidden노출:false"
   },
   {
    "persona": "P6 운영진",
    "id": "TC6-9",
    "title": "참가자 추가는 명단에서 팀을 가져온다(팀 입력 불필요)",
    "kind": "write",
-   "verdict": "SKIP",
-   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
-   "expected": "-",
-   "actual": "-"
+   "verdict": "PASS",
+   "expected": "별하 추가 + 팀 T1(명단값)",
+   "actual": "add:true team:T1"
+  },
+  {
+   "persona": "P5 예외신청",
+   "id": "TC5-4",
+   "title": "7일을 넘긴 날짜 예외는 거부된다",
+   "kind": "read",
+   "verdict": "PASS",
+   "expected": "거부(7일 초과)",
+   "actual": "400 예외는 오늘부터 7일 전까지만 신청할 수 있습니다."
+  },
+  {
+   "persona": "P5 예외신청",
+   "id": "TC5-5",
+   "title": "미래 날짜 예외는 거부된다",
+   "kind": "read",
+   "verdict": "PASS",
+   "expected": "거부(미래)",
+   "actual": "400 예외 날짜는 오늘 이후로 할 수 없습니다."
+  },
+  {
+   "persona": "P5 예외신청",
+   "id": "TC5-6",
+   "title": "허용되지 않은 예외 종류는 거부된다",
+   "kind": "read",
+   "verdict": "PASS",
+   "expected": "거부(종류)",
+   "actual": "400 예외 종류는 부상, 질병, 휴가, 경조사, 일정, 기타 중 하나여야 합니다."
+  },
+  {
+   "persona": "P3 기존회원",
+   "id": "TC3-7",
+   "title": "PIN 없이 출석하면 처음 출석 안내(needsSetup)",
+   "kind": "read",
+   "verdict": "PASS",
+   "expected": "needsSetup",
+   "actual": "400 {\"status\":400,\"ok\":false,\"error\":\"처음 출석입니다. PIN을 두 번 입력해 주세요.\",\"needsSetup\":true"
+  },
+  {
+   "persona": "P7 기록제출",
+   "id": "TC7-1",
+   "title": "대회 기록(완주+넷타임)을 제출한다",
+   "kind": "write",
+   "verdict": "PASS",
+   "expected": "ok + record",
+   "actual": "{\"status\":200,\"ok\":true,\"record\":{\"nickname\":\"바다\",\"status\":\"완주\",\"netTime\":10493,\"netTimeDisplay\":\"2:54:53\",\"go"
+  },
+  {
+   "persona": "P7 기록제출",
+   "id": "TC7-2",
+   "title": "운영진이 기록 현황을 본다(records-status)",
+   "kind": "write",
+   "verdict": "PASS",
+   "expected": "total>=1",
+   "actual": "total:1 by:{\"완주\":1}"
+  },
+  {
+   "persona": "P6 운영진",
+   "id": "TC6-10",
+   "title": "주차 훈련을 일괄 저장한다(bulk-slots)",
+   "kind": "write",
+   "verdict": "PASS",
+   "expected": "2일 저장·조회",
+   "actual": "set:true/2 rest:true"
   }
  ]
 }
