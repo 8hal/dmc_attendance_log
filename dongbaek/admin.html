@@ -53,6 +53,8 @@
     .week-cell .count { color: var(--cyan-ink); font-weight: 700; }
     input[type="date"], input[type="week"], #slotTitle { padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); font: inherit; }
     .note { color: var(--muted); font-size: 13px; }
+    /* 게이트 비밀번호도 브라우저 비밀번호 관리자에 안 잡히게 — PIN 과 동일 패턴(type=text + 마스킹). */
+    .pw-secure { -webkit-text-security: disc; }
     @media (max-width: 480px) { .stat-card { flex: 1 1 40%; } }
   </style>
 </head>
@@ -173,6 +175,19 @@
       </div>
     </div>
   </div>
+  <div class="modal-overlay" id="pwGate" style="display:none">
+    <div class="modal">
+      <h3>운영진 비밀번호</h3>
+      <p class="note" style="margin:0 0 12px">동백 운영 화면입니다. 계속하려면 운영진 비밀번호를 입력하세요.</p>
+      <input id="pwInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+             data-lpignore="true" data-1p-ignore data-form-type="other" class="pw-secure" placeholder="비밀번호"
+             style="width:100%" onkeydown="if(event.key==='Enter')submitAuth()">
+      <div id="pwError" style="color:var(--danger);font-size:.82rem;margin-top:8px;display:none"></div>
+      <div class="modal-actions">
+        <button id="pwSubmit" onclick="submitAuth()">확인</button>
+      </div>
+    </div>
+  </div>
   <div class="toast" id="toast"></div>
 
   <script>
@@ -195,12 +210,48 @@
       body: JSON.stringify(body),
     });
     let data = await res.json();
-    if (!data.ok && res.status === 401 && action !== "list-participants" && action !== "list-exceptions") {
-      const pw = prompt("운영진 비밀번호를 입력해 주세요.");
-      if (pw) { password = pw; sessionStorage.setItem("dongbaek-admin-pw", pw); return api(action, body); }
+    // 비밀번호가 없거나 틀리면 앱 안 인증 화면을 띄운다 — prompt() 를 쓰지 않는다
+    // (PWA·일부 모바일 웹뷰에서 prompt 는 막혀 아무것도 안 뜬다).
+    if (!data.ok && res.status === 401) {
+      password = ""; sessionStorage.removeItem("dongbaek-admin-pw");
+      showAuth(data.error || "운영진 비밀번호가 필요합니다.");
     }
     return data;
   }
+
+  // ─── 운영진 인증 (앱 안 비밀번호 입력) ───
+  function showAuth(msg) {
+    const gate = document.getElementById("pwGate");
+    gate.style.display = "flex";
+    if (msg) { const e = document.getElementById("pwError"); e.textContent = msg; e.style.display = "block"; }
+    const input = document.getElementById("pwInput");
+    if (input) setTimeout(() => input.focus(), 30);
+  }
+  function hideAuth() { document.getElementById("pwGate").style.display = "none"; }
+  window.submitAuth = async function() {
+    const input = document.getElementById("pwInput");
+    const errEl = document.getElementById("pwError");
+    const pw = input.value.trim();
+    if (!pw) { errEl.textContent = "비밀번호를 입력해 주세요."; errEl.style.display = "block"; return; }
+    const btn = document.getElementById("pwSubmit");
+    btn.disabled = true;
+    try {
+      const res = await fetch(`${API}?action=list-members`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ adminPw: pw }),
+      });
+      const data = await res.json().catch(() => ({ ok: false, error: "네트워크 오류" }));
+      if (!data.ok) {
+        errEl.textContent = data.error || "운영진 비밀번호가 맞지 않습니다.";
+        errEl.style.display = "block"; input.value = ""; input.focus();
+        return;
+      }
+      password = pw; sessionStorage.setItem("dongbaek-admin-pw", pw);
+      errEl.style.display = "none"; hideAuth();
+      await loadDashboard();
+    } finally {
+      btn.disabled = false;
+    }
+  };
 
   // ─── 대시보드 ───
   async function loadDashboard() {
@@ -398,7 +449,18 @@
   });
 
   // ─── init ───
-  loadDashboard();
+  (async function init() {
+    if (password) {
+      // 저장된 비밀번호가 아직 유효한지 확인하고, 틀리면 인증 화면으로 보낸다.
+      const res = await fetch(`${API}?action=list-members`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ adminPw: password }),
+      });
+      const data = await res.json().catch(() => ({ ok: false }));
+      if (data.ok) { await loadDashboard(); return; }
+      password = ""; sessionStorage.removeItem("dongbaek-admin-pw");
+    }
+    showAuth();
+  })();
   </script>
 </body>
 </html>
