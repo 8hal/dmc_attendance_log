@@ -151,6 +151,10 @@ async function handleDongbaekRequest(req, res) {
   const now = Date.now();
 
   const db = getFirestore();
+  // 휴무(슬롯 isRestDay) 는 훈련일에서 빠진다 — 집계·차단에 쓰려고 한 번에 읽는다.
+  const restDaysQuery = () => db.collection("dongbaek_slots").where("seasonId", "==", config.id).get();
+  const restDaysFrom = (snap) => new Set(snap.docs.map((d) => d.data()).filter((s) => s.isRestDay === true).map((s) => String(s.date).slice(0, 10)));
+  const loadRestDays = async () => restDaysFrom(await restDaysQuery());
 
   // ─── 명단: 다른 회원 출석 확인 (닉네임 불필요, 공개 필드만) ───
   if (action === "roster") {
@@ -158,11 +162,12 @@ async function handleDongbaekRequest(req, res) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return res.status(400).json({ ok: false, error: "date (YYYY-MM-DD) required" });
     }
-    const [partSnap, attSnap, excSnap, photoSnap] = await Promise.all([
+    const [partSnap, attSnap, excSnap, photoSnap, restSnap] = await Promise.all([
       db.collection("dongbaek_participants").get(),
       db.collection("dongbaek_attendance").get(),
       db.collection("dongbaek_exceptions").get(),
       db.collection("dongbaek_photos").get(),
+      restDaysQuery(),
     ]);
     const roster = buildRoster(config, {
       date,
@@ -171,6 +176,7 @@ async function handleDongbaekRequest(req, res) {
       exceptions: excSnap.docs.map((d) => d.data()),
       photos: photoSnap.docs.map((d) => d.data()),
       todayKey: serverToday,
+      restDays: restDaysFrom(restSnap),
     });
     return res.json({ ok: true, ...roster });
   }
@@ -241,11 +247,13 @@ async function handleDongbaekRequest(req, res) {
       db.collection("dongbaek_participants").doc(participantDocId(config.id, nickname)).get(),
       db.collection("dongbaek_distance").doc(distanceDocId(config.id, nickname)).get(),
     ]);
+    const restDays = await loadRestDays();
     const weeks = buildWeekBoard(config, {
       nickname,
       attendance: attSnap.docs.map((d) => d.data()),
       exceptions: excSnap.docs.map((d) => d.data()),
       todayKey: serverToday,
+      restDays,
     });
     const derived = deriveSeason(config);
     const cw = derived.weeks.find((w) => w.number > 0 && serverToday >= w.start && serverToday <= w.end) || null;
@@ -360,6 +368,7 @@ async function handleDongbaekRequest(req, res) {
       dates: body.dates,
       reason: body.reason,
       todayKey: serverToday,
+      restDays: await loadRestDays(),
     });
     if (!validation.ok) return res.status(400).json({ ok: false, error: validation.error });
     const { nickname: vNick, kind: vKind, dates: vDates, reason: vReason } = validation;
@@ -511,6 +520,9 @@ async function handleDongbaekRequest(req, res) {
     if (!body.date || !/^\d{4}-\d{2}-\d{2}$/.test(body.date)) {
       return res.status(400).json({ ok: false, error: "date (YYYY-MM-DD) required" });
     }
+    if (body.isRestDay && body.date < serverToday) {
+      return res.status(400).json({ ok: false, error: "지난 날짜는 휴무로 지정할 수 없습니다." });
+    }
     const record = buildSlotRecord(config.id, {
       date: body.date,
       isRestDay: body.isRestDay || false,
@@ -530,6 +542,8 @@ async function handleDongbaekRequest(req, res) {
     if (!Array.isArray(entries) || entries.length === 0) {
       return res.status(400).json({ ok: false, error: "slots array required" });
     }
+    const badRest = entries.find((e) => e && e.isRestDay && typeof e.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.date < serverToday);
+    if (badRest) return res.status(400).json({ ok: false, error: "지난 날짜는 휴무로 지정할 수 없습니다." });
     const batch = db.batch();
     const results = [];
     for (const entry of entries) {
@@ -603,7 +617,7 @@ async function handleDongbaekRequest(req, res) {
     const allAtts = attSnap.docs.map((d) => d.data()).filter((d) => d.seasonId === config.id);
     const allExcs = excSnap.docs.map((d) => d.data()).filter((d) => d.seasonId === config.id);
     const allRecs = recSnap.docs.map((d) => d.data()).filter((d) => d.seasonId === config.id);
-    const snap = computeSnapshot(config, allParts, allAtts, allExcs, allRecs);
+    const snap = computeSnapshot(config, allParts, allAtts, allExcs, allRecs, await loadRestDays());
     const docId = snapshotDocId(config.id);
     await db.collection("dongbaek_snapshots").doc(docId).set(snap, { merge: true });
     if (body.format === "csv") {
@@ -879,6 +893,7 @@ async function handleDongbaekRequest(req, res) {
   const attRecords = attendance.docs.map((doc) => doc.data()).filter((row) => row.seasonId === config.id);
 
   if (action === "summary") {
+    const restDays = await loadRestDays();
     const partDoc = await participants.doc(participantDocId(config.id, nickname)).get();
     const part = partDoc.exists ? partDoc.data() : {};
     const attendedSet = new Set(attRecords.filter((r) => r.kind === "attend").map((r) => r.date));
@@ -887,49 +902,64 @@ async function handleDongbaekRequest(req, res) {
       leaveDate: part.leaveDate,
       attendedDates: attendedSet,
       todayKey: date,
+      restDays,
     });
     return res.json({
-      ...publicSummary(summarizeCheckIn(config, date, attRecords), pin, now),
+      ...publicSummary(summarizeCheckIn(config, date, attRecords, restDays), pin, now),
       achievements: publicAchievements(ach),
     });
   }
 
   if (action === "check-in") {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
-    const dateError = checkInDateError(requested || serverToday, serverToday);
+    const restDays = await loadRestDays();
+    const targetDate = requested || serverToday;
+    // "오늘만"이 아니라 "그 주 안". 회원은 그 주 일요일 마감까지, 운영진은 잠기지 않는다.
+    const dateError = checkInDateError(targetDate, serverToday, { restDays, nowMs: now, admin: Boolean(adminPwInput) });
     if (dateError) return res.status(400).json({ ok: false, error: dateError });
-    if (!pin) {
+    const isAdmin = Boolean(adminPwInput);
+    if (!pin && !isAdmin) {
       return res.status(400).json({ ok: false, error: "처음 출석입니다. PIN을 두 번 입력해 주세요.", needsSetup: true });
     }
     let nextPin = pin;
     let issuedToken = "";
-    if (body.rememberToken) {
-      if (!rememberMatches(pin, body.rememberToken)) {
-        return res.status(401).json({ ok: false, error: "이 기기의 기억이 맞지 않습니다. PIN을 다시 입력해 주세요." });
-      }
-    } else {
-      const verdict = verifyPin(pin, body.pin, now);
-      nextPin = verdict.record;
-      if (!verdict.ok) {
+    // 운영진(adminPw)은 PIN·주 마감 없이 시즌 전체의 출석을 대신 남기거나 지운다.
+    if (!isAdmin) {
+      if (body.rememberToken) {
+        if (!rememberMatches(pin, body.rememberToken)) {
+          return res.status(401).json({ ok: false, error: "이 기기의 기억이 맞지 않습니다. PIN을 다시 입력해 주세요." });
+        }
+      } else {
+        const verdict = verifyPin(pin, body.pin, now);
+        nextPin = verdict.record;
+        if (!verdict.ok) {
+          await pinRef.set(nextPin);
+          return res.status(401).json({ ok: false, error: verdict.error, locked: Boolean(nextPin.lockedUntil && now < nextPin.lockedUntil) });
+        }
+        if (body.remember === true && !nextPin.rememberHash) {
+          issuedToken = newRememberToken();
+          nextPin = { ...nextPin, rememberHash: hashRememberToken(issuedToken) };
+        }
         await pinRef.set(nextPin);
-        return res.status(401).json({ ok: false, error: verdict.error, locked: Boolean(nextPin.lockedUntil && now < nextPin.lockedUntil) });
       }
-      if (body.remember === true && !nextPin.rememberHash) {
-        issuedToken = newRememberToken();
-        nextPin = { ...nextPin, rememberHash: hashRememberToken(issuedToken) };
-      }
-      await pinRef.set(nextPin);
+    }
+    const id = `${config.id}_${encodeURIComponent(nickname)}_${targetDate}`;
+    if (body.remove === true || body.attended === false) {
+      // 취소 — 그 날 출석을 지운다. "재출석"이 아니라 남긴 기록을 없애는 것.
+      await db.collection("dongbaek_attendance").doc(id).delete();
+      const next = attRecords.filter((row) => row.date !== targetDate);
+      const payload = publicSummary(summarizeCheckIn(config, targetDate, next, restDays), pin, now);
+      return res.json({ ok: true, removed: true, ...payload });
     }
     let record;
     try {
-      record = buildAttendanceRecord(config, nickname, serverToday);
+      record = buildAttendanceRecord(config, nickname, targetDate, restDays);
     } catch (err) {
       return res.status(400).json({ ok: false, error: err.message });
     }
-    const id = `${config.id}_${encodeURIComponent(nickname)}_${serverToday}`;
     await db.collection("dongbaek_attendance").doc(id).set(record, { merge: true });
-    const next = attRecords.filter((row) => row.date !== serverToday).concat([record]);
-    const payload = publicSummary(summarizeCheckIn(config, serverToday, next), nextPin, now);
+    const next = attRecords.filter((row) => row.date !== targetDate).concat([record]);
+    const payload = publicSummary(summarizeCheckIn(config, targetDate, next, restDays), nextPin, now);
     const partDoc = await participants.doc(participantDocId(config.id, nickname)).get();
     const part = partDoc.exists ? partDoc.data() : {};
     payload.achievements = publicAchievements(
@@ -937,7 +967,8 @@ async function handleDongbaekRequest(req, res) {
         joinDate: part.joinDate,
         leaveDate: part.leaveDate,
         attendedDates: new Set(next.filter((r) => r.kind === "attend").map((r) => r.date)),
-        todayKey: serverToday,
+        todayKey: targetDate,
+        restDays,
       })
     );
     if (issuedToken) payload.rememberToken = issuedToken;

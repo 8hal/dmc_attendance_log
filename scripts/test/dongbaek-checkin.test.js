@@ -48,9 +48,33 @@ describe("dongbaek check-in", async () => {
     assert.equal(DONGBAEK_SEASON.mileageVisibility, "private");
   });
 
-  it("rejects a check-in date that is not server today", () => {
-    assert.equal(checkInDateError("2026-12-15", "2026-11-29"), "출석은 오늘만 남길 수 있습니다.");
-    assert.equal(checkInDateError("2026-11-29", "2026-11-29"), "");
+  it("allows a date within the week; blocks future, rest days, and closed weeks", () => {
+    const today = add(4); // 1주차 안(day1+4)
+    const restDay = add(1);
+    const rest = new Set([restDay]);
+    const beforeClose = season.weekSundayDeadlineKst(add(2)).getTime() - 1000;
+    const afterClose = season.weekSundayDeadlineKst(add(2)).getTime() + 1000;
+    // 같은 주의 지난 날짜 — 마감 전이면 허용("오늘만"이 아니다)
+    assert.equal(checkInDateError(add(2), today, { restDays: rest, nowMs: beforeClose }), "");
+    // 미래 금지
+    assert.equal(checkInDateError(add(5), today, { restDays: rest, nowMs: beforeClose }), "출석은 오늘 이후로 남길 수 없습니다.");
+    // 휴무 금지
+    assert.equal(checkInDateError(restDay, today, { restDays: rest, nowMs: beforeClose }), "휴무일은 출석할 수 없습니다.");
+    // 주(일요일) 마감 뒤에는 회원 잠금
+    assert.equal(checkInDateError(add(2), today, { restDays: rest, nowMs: afterClose }), "이 주는 마감되어 회원은 출석을 고칠 수 없습니다.");
+    // 운영진은 잠기지 않는다
+    assert.equal(checkInDateError(add(2), today, { restDays: rest, nowMs: afterClose, admin: true }), "");
+  });
+
+  it("treats a rest day as not a training day and shrinks the week goal", () => {
+    const rest = new Set([add(0), add(1), add(2), add(3), add(4)]);
+    const s = summarizeCheckIn(DONGBAEK_SEASON, add(5), [], rest);
+    assert.equal(s.canCheckIn, true);
+    assert.equal(s.weekGoal, 2); // 그 주 훈련일이 2일로 줄었다
+
+    const restDay = summarizeCheckIn(DONGBAEK_SEASON, add(1), [], new Set([add(1)]));
+    assert.equal(restDay.canCheckIn, false);
+    assert.equal(restDay.reason, "휴무일은 출석할 수 없습니다.");
   });
 
   it("keeps the function copy inside the functions package", () => {

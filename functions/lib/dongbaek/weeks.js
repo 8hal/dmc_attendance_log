@@ -7,10 +7,10 @@ import { deriveSeason, kstDateKey } from "./season.js";
 import { exceptionCountsForScore } from "./exception.js";
 import { isWeekClosed } from "./fine.js";
 
-export function buildWeekBoard(config, { nickname, attendance, exceptions, todayKey } = {}) {
+export function buildWeekBoard(config, { nickname, attendance, exceptions, todayKey, restDays } = {}) {
   const nick = normalizeNickname(nickname);
   const today = todayKey || kstDateKey();
-  const weeks = deriveSeason(config).weeks.filter((w) => w.number > 0);
+  const weeks = deriveSeason(config, restDays).weeks.filter((w) => w.number > 0);
 
   const attended = new Set(
     (attendance || [])
@@ -27,12 +27,12 @@ export function buildWeekBoard(config, { nickname, attendance, exceptions, today
   const defaultGoal = Number(config.weeklyGoal) || 3;
   return weeks.map((w) => {
     let score = 0;
-    for (const d of w.dates) {
+    for (const d of w.trainingDates || w.dates) {
       if (attended.has(d)) score += 1;
       else if (excused.has(d)) score += 0.5;
     }
     score = Math.round(score * 10) / 10;
-    const goal = Math.min(defaultGoal, w.dates.length) || defaultGoal;
+    const goal = Math.min(defaultGoal, (w.trainingDates || w.dates).length) || defaultGoal;
     const closed = isWeekClosed(w, today);
     const current = today >= w.start && today <= w.end;
     return {

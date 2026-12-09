@@ -49,6 +49,15 @@
     "seasonDays": 100,
     "raceDate": "2027-03-21",
     "deadline": "2027-03-28",
+    "attendance": {
+      "editWindow": "current-week",
+      "weekClose": "week-sunday-23:59:59-KST",
+      "memberEditAfterClose": false,
+      "adminEditAfterClose": true,
+      "restDayBlocksCheckIn": true,
+      "duplicateCheckIn": "idempotent",
+      "futureDateAllowed": false
+    },
     "allowedScoreTokens": ["0점", "1점", "0.5점", "3점"],
     "forbiddenPhrases": ["주3회", "3회", "벌점", "미정", "추후공지", "TBD", "자리표시", "가안", "placeholder"]
   },

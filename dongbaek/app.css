@@ -186,6 +186,11 @@ a { color: inherit; }
 .dot i { font-size: 11px; font-style: normal; font-weight: 600; opacity: 0.75; }
 .dot.on { background: linear-gradient(160deg, var(--cyan-strong), var(--cyan)); color: var(--on-accent); border-color: transparent; }
 .dot.today { outline: 2px solid var(--cyan); outline-offset: 1px; }
+button.dot { font: inherit; cursor: pointer; }
+.dot:disabled { cursor: default; opacity: 0.55; }
+.dot.attend { background: linear-gradient(160deg, var(--cyan-strong), var(--cyan)); color: var(--on-accent); border-color: transparent; }
+.dot.exception { background: var(--warn-bg); color: var(--warn); }
+.dot.rest { color: var(--faint); background: repeating-linear-gradient(135deg, var(--surface-2), var(--surface-2) 5px, var(--line) 5px, var(--line) 6px); }
 
 /* ── 주간 목표 핍 (●●○) — 점수는 숫자보다 점으로 먼저 읽힌다 ── */
 .goal-pips { display: flex; align-items: center; gap: 10px; margin-top: 12px; }

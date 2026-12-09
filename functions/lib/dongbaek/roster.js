@@ -10,13 +10,14 @@ function weekContaining(weeks, key) {
   return weeks.find((week) => key >= week.start && key <= week.end) || null;
 }
 
-export function buildRoster(config, { date, participants, attendance, exceptions, photos, todayKey } = {}) {
+export function buildRoster(config, { date, participants, attendance, exceptions, photos, todayKey, restDays } = {}) {
   const today = todayKey || kstDateKey();
   const day = date || today;
-  const derived = deriveSeason(config);
+  const derived = deriveSeason(config, restDays);
+  const rest = restDays instanceof Set ? restDays : new Set(restDays || []);
   const week = weekContaining(derived.weeks, day);
   const goal = week ? weekGoal(config, week) : null;
-  const weekDates = new Set(week && week.number > 0 ? week.dates : []);
+  const weekDates = new Set(week && week.number > 0 ? (week.trainingDates || week.dates) : []);
 
   const attByNick = new Map();
   for (const row of attendance || []) {
@@ -59,7 +60,7 @@ export function buildRoster(config, { date, participants, attendance, exceptions
       // 주간 출석 카드용 — 이번 주 요일별 상태(attend/exception/none/future)
       const weekDays = (week && week.number > 0 ? week.dates : []).map((d) => ({
         date: d,
-        state: d > day ? "future" : dates.has(d) ? "attend" : exc.has(d) ? "exception" : "none",
+        state: d > day ? "future" : rest.has(d) ? "rest" : dates.has(d) ? "attend" : exc.has(d) ? "exception" : "none",
       }));
       return {
         nickname,

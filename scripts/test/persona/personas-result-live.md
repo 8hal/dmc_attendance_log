@@ -1,8 +1,8 @@
 # 동백 페르소나 QA 결과
 
 - 대상: `https://dmc-attendance.web.app` (LIVE(읽기/부정))
-- 실행: 2026-12-09T05:13:39.142Z
-- 합계 40 · 통과 16 · 실패 0 · 건너뜀 24
+- 실행: 2026-12-09T06:44:04.198Z
+- 합계 47 · 통과 16 · 실패 0 · 건너뜀 31
 
 | TC | 페르소나 | 항목 | 종류 | 판정 | 실제 |
 |---|---|---|---|---|---|
@@ -21,7 +21,8 @@
 | TC3-2 | P3 기존회원 | 오늘 상태 조회(summary) — 점수·목표 | read | PASS | {"status":200,"ok":true,"canCheckIn":false,"already":false,"reason":"0주차는 출석 집계에 넣지 않습니다.","weekScore":0,"week |
 | TC3-3 | P3 기존회원 | 출석하기 → 성공하고 already 로 바뀐다 | write | SKIP | - |
 | TC3-4 | P3 기존회원 | 같은 날 재출석은 중복 기록을 만들지 않는다(멱등) | write | SKIP | - |
-| TC3-5 | P3 기존회원 | 오늘이 아닌 날짜 출석은 거부된다 | write | SKIP | - |
+| TC3-5 | P3 기존회원 | 미래 날짜 출석은 거부된다 | write | SKIP | - |
+| TC3-5b | P3 기존회원 | 마감된 주의 출석은 회원이 못 고친다 | write | SKIP | - |
 | TC3-6 | P3 기존회원 | 팀 명단(roster)에 내 출석이 반영된다 | read | SKIP | 대상에 페르소나(바다) 데이터가 없음(라이브) |
 | TC4-1 | P4 가민회원 | 주간 목표 설정(save-goal weeklyKmGoal=40) | write | SKIP | - |
 | TC4-2 | P4 가민회원 | 거리 저장(save-distance) → 주차 링에 반영 | write | SKIP | - |
@@ -46,3 +47,9 @@
 | TC3-7 | P3 기존회원 | PIN 없이 출석하면 처음 출석 안내(needsSetup) | read | PASS | 400 {"status":400,"ok":false,"error":"처음 출석입니다. PIN을 두 번 입력해 주세요.","needsSetup":true |
 | TC7-1 | P7 기록제출 | 대회 기록(완주+넷타임)을 제출한다 | write | SKIP | - |
 | TC7-2 | P7 기록제출 | 운영진이 기록 현황을 본다(records-status) | write | SKIP | - |
+| TC6-10 | P6 운영진 | 주차 훈련을 일괄 저장한다(bulk-slots) | write | SKIP | - |
+| TC3-8 | P3 기존회원 | 휴무로 지정한 날은 출석이 거부된다 | write | SKIP | - |
+| TC3-9 | P3 기존회원 | 같은 주의 지난 날짜에도 출석을 남길 수 있다 | write | SKIP | - |
+| TC3-10 | P3 기존회원 | 남긴 출석을 취소한다(삭제) | write | SKIP | - |
+| TC6-11 | P6 운영진 | 지난 날짜는 휴무로 지정할 수 없다 | write | SKIP | - |
+| TC6-12 | P6 운영진 | 운영진이 지난 날짜 출석을 대신 남기고 취소한다 | write | SKIP | - |

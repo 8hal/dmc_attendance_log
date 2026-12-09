@@ -255,7 +255,8 @@ node scripts/test/persona/persona-qa.mjs https://dmc-attendance.web.app   # 라�
 ```
 
 - 목은 **실제 핸들러**(`functions/lib/dongbaek-http.js`)를 그대로 돌린다(도메인 재구현 없음). 상태는 메모리에만 산다 — **실행마다 새로 띄운다.**
-- 2026-12-09 결과: 목 **40/40 PASS**, 라이브 16 PASS / 0 FAIL / 24 SKIP.
+- 2026-12-09 결과: 목 **47/47 PASS**, 라이브 16 PASS / 0 FAIL / 31 SKIP.
+- 2026-12-09 추가: 주 내 출석(남기기/취소)·휴무 차단·주 마감(일요일) TC(TC3-5/5b, 3-8~3-10, 6-11, 6-12)를 넣었다.
 - 운영 화면: 훈련표 탭에서 **주차 일괄 입력**(`bulk-slots`), 출석 탭에 **출석부**(주차별 출석 + 날짜 검색) — 훈련/휴무·제목과 출석 인원을 함께 본다. 렌더 확인은 `npm run qa:admin http://127.0.0.1:8791/dongbaek`.
 - 이 스위트가 잡아낸 것: ① 문서가 참조하던 `mock_dongbaek.py` 가 **저장소에 없었다**(쓰기 TC 실행 불가) → Node 목으로 대체. ② `update-slot` 인자가 `dates/kind/label` → `date/title` 로 바뀌었는데 TC 가 안 따라갔다(**드리프트**). ③ 재출석 정책 불일치(§6-6).
 

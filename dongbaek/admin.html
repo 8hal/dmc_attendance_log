@@ -488,12 +488,23 @@
       `<span class="badge ${slot.isRestDay ? "inactive" : "ok"}">${slot.isRestDay ? "휴무" : "훈련"}</span>` +
       (slot.title ? `<span class="note">${esc(slot.title)}</span>` : "") +
       `<span class="note" style="margin-left:auto">출석 ${rd.summary.attended} / ${rd.summary.total}</span></div>`;
-    const table = '<table><thead><tr><th>닉네임</th><th>팀</th><th>출석</th><th>이번주</th><th>시즌</th></tr></thead><tbody>' +
+    const table = '<table><thead><tr><th>닉네임</th><th>팀</th><th>출석</th><th>이번주</th><th>시즌</th><th></th></tr></thead><tbody>' +
       rd.members.map((m) => `<tr><td>${esc(m.nickname)}</td><td>${esc(teamOf(m.nickname))}</td>` +
         `<td>${m.attendedToday ? '<span class="badge active">출석</span>' : m.exceptionToday ? `<span class="badge pending">예외·${esc(m.exceptionToday)}</span>` : '<span class="note">—</span>'}</td>` +
-        `<td>${m.weekScore} / ${m.weekGoal == null ? "-" : m.weekGoal}</td><td>${m.seasonDays}</td></tr>`).join("") +
+        `<td>${m.weekScore} / ${m.weekGoal == null ? "-" : m.weekGoal}</td><td>${m.seasonDays}</td>` +
+        `<td><button class="mini" data-nick="${esc(m.nickname)}" data-remove="${m.attendedToday ? 1 : 0}">${m.attendedToday ? "취소" : "출석"}</button></td></tr>`).join("") +
       "</tbody></table>";
     el.innerHTML = head + table;
+    el.querySelectorAll("button.mini").forEach((b) =>
+      b.addEventListener("click", () => adminCheck(d, b.dataset.nick, b.dataset.remove === "1"))
+    );
+  };
+
+  // 운영진이 그 날짜의 출석을 대신 남기거나 취소한다(시즌 전체 가능, 주 마감·PIN 없음).
+  window.adminCheck = async function (date, nickname, remove) {
+    const data = await api("check-in", { nickname, date, remove });
+    if (data.ok) { toast(remove ? `${nickname} 출석을 취소했어요` : `${nickname} 출석을 남겼어요`); await searchDate(); await loadWeekGrid(); }
+    else toast("오류: " + (data.error || ""), "error");
   };
 
   async function afterAuth() {

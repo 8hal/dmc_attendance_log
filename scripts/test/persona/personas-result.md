@@ -1,8 +1,8 @@
 # 동백 페르소나 QA 결과
 
-- 대상: `http://127.0.0.1:8792` (LOCAL MOCK(전체))
-- 실행: 2026-12-09T05:38:04.677Z
-- 합계 41 · 통과 41 · 실패 0 · 건너뜀 0
+- 대상: `http://127.0.0.1:8795` (LOCAL MOCK(전체))
+- 실행: 2026-12-09T06:42:05.377Z
+- 합계 47 · 통과 47 · 실패 0 · 건너뜀 0
 
 | TC | 페르소나 | 항목 | 종류 | 판정 | 실제 |
 |---|---|---|---|---|---|
@@ -14,14 +14,15 @@
 | TC2-1 | P2 신규회원 | 명단 조회가 열린다(list-participants) | read | PASS | ok:true n=2 |
 | TC2-2 | P2 신규회원 | 명단에 없는 닉네임으로 가입하면 404 | read | PASS | 404 명단에 없는 닉네임입니다. 운영진에게 문의해 주세요. |
 | TC2-3 | P2 신규회원 | PIN 확인 불일치면 400 | write | PASS | 400 PIN이 서로 다릅니다. |
-| TC2-4 | P2 신규회원 | 정상 가입 → rememberToken 발급 | write | PASS | {"status":200,"ok":true,"rememberToken":"c0a7e2569f3867d694f51313356e2154b37d93f83fd823cf15c0644eb8b |
+| TC2-4 | P2 신규회원 | 정상 가입 → rememberToken 발급 | write | PASS | {"status":200,"ok":true,"rememberToken":"3d6577392dd221d82ec1244b8b6b49cea1d0eb1c8158c263b0a37cf507b |
 | TC2-5 | P2 신규회원 | 이미 가입된 닉네임 재가입은 409 | write | PASS | 409 이미 가입돼 있습니다. PIN으로 로그인해 주세요. |
 | TC2-6 | P2 신규회원 | 가입 후 my-status 가 registered:true | write | PASS | registered:true |
 | TC3-1 | P3 기존회원 | 로그인(기기 기억) → rememberToken | write | PASS | true token:발급 |
 | TC3-2 | P3 기존회원 | 오늘 상태 조회(summary) — 점수·목표 | read | PASS | {"status":200,"ok":true,"canCheckIn":true,"already":false,"reason":"","weekScore":0,"weekGoal":3,"seasonDays": |
 | TC3-3 | P3 기존회원 | 출석하기 → 성공하고 already 로 바뀐다 | write | PASS | before:0 after:1 err:- |
 | TC3-4 | P3 기존회원 | 같은 날 재출석은 중복 기록을 만들지 않는다(멱등) | write | PASS | ok:true already:true weekScore:1 |
-| TC3-5 | P3 기존회원 | 오늘이 아닌 날짜 출석은 거부된다 | write | PASS | {"status":400,"ok":false,"error":"출석은 오늘만 남길 수 있습니다."} |
+| TC3-5 | P3 기존회원 | 미래 날짜 출석은 거부된다 | write | PASS | {"status":400,"ok":false,"error":"출석은 오늘 이후로 남길 수 없습니다."} |
+| TC3-5b | P3 기존회원 | 마감된 주의 출석은 회원이 못 고친다 | write | PASS | 2026-12-08 → 이 주는 마감되어 회원은 출석을 고칠 수 없습니다. |
 | TC3-6 | P3 기존회원 | 팀 명단(roster)에 내 출석이 반영된다 | read | PASS | attendedToday:true |
 | TC4-1 | P4 가민회원 | 주간 목표 설정(save-goal weeklyKmGoal=40) | write | PASS | {"goalTime":null,"pb":null,"motto":"","weeklyKmGoal":40} |
 | TC4-2 | P4 가민회원 | 거리 저장(save-distance) → 주차 링에 반영 | write | PASS | km:33.4 goal:40 |
@@ -47,3 +48,8 @@
 | TC7-1 | P7 기록제출 | 대회 기록(완주+넷타임)을 제출한다 | write | PASS | {"status":200,"ok":true,"record":{"nickname":"바다","status":"완주","netTime":10493,"netTimeDisplay":"2:54:53","go |
 | TC7-2 | P7 기록제출 | 운영진이 기록 현황을 본다(records-status) | write | PASS | total:1 by:{"완주":1} |
 | TC6-10 | P6 운영진 | 주차 훈련을 일괄 저장한다(bulk-slots) | write | PASS | set:true/2 rest:true |
+| TC3-8 | P3 기존회원 | 휴무로 지정한 날은 출석이 거부된다 | write | PASS | 400 휴무일은 출석할 수 없습니다. |
+| TC3-9 | P3 기존회원 | 같은 주의 지난 날짜에도 출석을 남길 수 있다 | write | PASS | ok:true already:true week:2 |
+| TC3-10 | P3 기존회원 | 남긴 출석을 취소한다(삭제) | write | PASS | removed:true already:false |
+| TC6-11 | P6 운영진 | 지난 날짜는 휴무로 지정할 수 없다 | write | PASS | 400 지난 날짜는 휴무로 지정할 수 없습니다. |
+| TC6-12 | P6 운영진 | 운영진이 지난 날짜 출석을 대신 남기고 취소한다 | write | PASS | set:true already:true del:true after:false |

@@ -19,6 +19,7 @@
 | `npm run smoke:dongbaek [url]` | **런타임 QA** — 각 페이지 로드 → 콘솔/예외 · 실패요청 · 무동작 · 빈 영역 + **스크린샷 + `qa-output/report.md`** |
 | `npm run smoke:dongbaek:live` | 위를 라이브(`/dongbaek`)에 실행 |
 | `npm run qa:admin [base]` | **운영 출석부 렌더 확인** — 헤드리스 크롬으로 로그인→출석 탭→주차별·날짜 검색 렌더 + 스크린샷 (목: `mock:dongbaek`) |
+| `npm run qa:member-home [base]` | **회원 홈 주 내 출석 확인** — 도트를 눌러 출석 남기기/취소가 실제로 되는지 |
 | `npm run check:dongbaek` | 위 전부(문구→내용→구조→런타임) 한 번에. **배포 게이트용** |
 
 - Vale 실행은 `scripts/vale-run.mjs`(PATH 의존 없이 winget 설치 경로 자동 탐색).

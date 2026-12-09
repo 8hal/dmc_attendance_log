@@ -6,8 +6,8 @@ import { deriveSeason } from "./season.js";
 
 export const BADGE_LABEL = "풀출석";
 
-export function computeWeeklyAchievements(config, { joinDate, leaveDate, attendedDates, todayKey } = {}) {
-  const derived = deriveSeason(config);
+export function computeWeeklyAchievements(config, { joinDate, leaveDate, attendedDates, todayKey, restDays } = {}) {
+  const derived = deriveSeason(config, restDays);
   const attended = attendedDates instanceof Set ? attendedDates : new Set(attendedDates || []);
   const weeks = derived.weeks.filter((w) => w.number > 0);
 
@@ -17,7 +17,7 @@ export function computeWeeklyAchievements(config, { joinDate, leaveDate, attende
   let currentMissing = 0;
 
   for (const week of weeks) {
-    const dates = week.dates.filter(
+    const dates = (week.trainingDates || week.dates).filter(
       (d) => (!joinDate || d >= joinDate) && (!leaveDate || d <= leaveDate)
     );
     if (dates.length === 0) continue;

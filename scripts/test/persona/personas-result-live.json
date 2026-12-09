@@ -2,10 +2,10 @@
  "summary": {
   "base": "https://dmc-attendance.web.app",
   "mode": "LIVE(읽기/부정)",
-  "total": 40,
+  "total": 47,
   "pass": 16,
   "fail": 0,
-  "skip": 24
+  "skip": 31
  },
  "results": [
   {
@@ -153,7 +153,17 @@
   {
    "persona": "P3 기존회원",
    "id": "TC3-5",
-   "title": "오늘이 아닌 날짜 출석은 거부된다",
+   "title": "미래 날짜 출석은 거부된다",
+   "kind": "write",
+   "verdict": "SKIP",
+   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
+   "expected": "-",
+   "actual": "-"
+  },
+  {
+   "persona": "P3 기존회원",
+   "id": "TC3-5b",
+   "title": "마감된 주의 출석은 회원이 못 고친다",
    "kind": "write",
    "verdict": "SKIP",
    "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
@@ -386,6 +396,66 @@
    "persona": "P7 기록제출",
    "id": "TC7-2",
    "title": "운영진이 기록 현황을 본다(records-status)",
+   "kind": "write",
+   "verdict": "SKIP",
+   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
+   "expected": "-",
+   "actual": "-"
+  },
+  {
+   "persona": "P6 운영진",
+   "id": "TC6-10",
+   "title": "주차 훈련을 일괄 저장한다(bulk-slots)",
+   "kind": "write",
+   "verdict": "SKIP",
+   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
+   "expected": "-",
+   "actual": "-"
+  },
+  {
+   "persona": "P3 기존회원",
+   "id": "TC3-8",
+   "title": "휴무로 지정한 날은 출석이 거부된다",
+   "kind": "write",
+   "verdict": "SKIP",
+   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
+   "expected": "-",
+   "actual": "-"
+  },
+  {
+   "persona": "P3 기존회원",
+   "id": "TC3-9",
+   "title": "같은 주의 지난 날짜에도 출석을 남길 수 있다",
+   "kind": "write",
+   "verdict": "SKIP",
+   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
+   "expected": "-",
+   "actual": "-"
+  },
+  {
+   "persona": "P3 기존회원",
+   "id": "TC3-10",
+   "title": "남긴 출석을 취소한다(삭제)",
+   "kind": "write",
+   "verdict": "SKIP",
+   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
+   "expected": "-",
+   "actual": "-"
+  },
+  {
+   "persona": "P6 운영진",
+   "id": "TC6-11",
+   "title": "지난 날짜는 휴무로 지정할 수 없다",
+   "kind": "write",
+   "verdict": "SKIP",
+   "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",
+   "expected": "-",
+   "actual": "-"
+  },
+  {
+   "persona": "P6 운영진",
+   "id": "TC6-12",
+   "title": "운영진이 지난 날짜 출석을 대신 남기고 취소한다",
    "kind": "write",
    "verdict": "SKIP",
    "reason": "라이브 쓰기 금지(실 시즌 데이터 보호)",

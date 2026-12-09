@@ -21,6 +21,7 @@
     "smoke:dongbaek:live": "node scripts/dongbaek-runtime-smoke.mjs https://dmc-attendance.web.app/dongbaek",
     "mock:dongbaek": "node scripts/mock-dongbaek-server.mjs",
     "qa:admin": "node scripts/qa-admin-attendance.mjs",
+    "qa:member-home": "node scripts/qa-member-home.mjs",
     "check:content": "node scripts/dongbaek-content-check.mjs",
     "check:dongbaek": "npm run lint:copy && npm run check:content && npm run audit:dongbaek && npm run smoke:dongbaek:live"
   }

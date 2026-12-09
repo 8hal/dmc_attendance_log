@@ -53,7 +53,7 @@ export function calendarDays(a, b) {
   return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86400000);
 }
 
-export function validateExceptionRequest(config, { nickname, kind, dates, reason, todayKey }) {
+export function validateExceptionRequest(config, { nickname, kind, dates, reason, todayKey, restDays }) {
   const name = normalizeNickname(nickname);
   if (!name) return { ok: false, error: "닉네임을 입력해 주세요." };
 
@@ -92,7 +92,7 @@ export function validateExceptionRequest(config, { nickname, kind, dates, reason
   if (rsn.length > EXCEPTION_MAX_REASON) return { ok: false, error: `사유는 최대 ${EXCEPTION_MAX_REASON}자입니다.` };
 
   // 훈련일만 허용
-  const derived = deriveSeason(config);
+  const derived = deriveSeason(config, restDays);
   const trainingSet = new Set(derived.trainingDates);
   const validDates = sorted.filter((d) => trainingSet.has(d));
   if (validDates.length === 0) return { ok: false, error: "선택한 날짜 중 훈련일이 없습니다." };

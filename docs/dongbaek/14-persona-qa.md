@@ -26,8 +26,8 @@ node scripts/test/persona/persona-qa.mjs https://dmc-attendance.web.app   # 라�
 
 ## 결과 요약
 
-- **로컬 목(전 구간)**: 40 TC · **PASS 40 · FAIL 0 · SKIP 0** (`MOCK_TODAY=2026-12-15`)
-- **라이브(읽기·부정)**: 40 TC · PASS 16 · FAIL 0 · SKIP 24 (쓰기·페르소나 스레드 건너뜀)
+- **로컬 목(전 구간)**: 47 TC · **PASS 47 · FAIL 0 · SKIP 0** (`MOCK_TODAY=2026-12-15`)
+- **라이브(읽기·부정)**: 47 TC · PASS 16 · FAIL 0 · SKIP 31 (쓰기·페르소나 스레드 건너뜀)
 
 | TC | 페르소나 | 항목 | 종류 | 목 | 라이브 | 실제(목) |
 |---|---|---|---|---|---|---|

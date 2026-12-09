@@ -109,9 +109,14 @@ tc("P3 기존회원", "TC3-4", "같은 날 재출석은 중복 기록을 만들�
   // ⚠️ docs 15 §U2 는 재출석을 400 으로 적었지만 현재 구현은 멱등(중복 기록 없음)이다 — 정책 확인 필요.
   return ok(r.already === true && r.canCheckIn === false, "멱등: 이미 출석·중복 기록 없음", `ok:${r.ok} already:${r.already} weekScore:${r.weekScore}`);
 });
-tc("P3 기존회원", "TC3-5", "오늘이 아닌 날짜 출석은 거부된다", "write", async () => {
-  const r = await api("check-in", { body: { nickname: "바다", date: "2026-12-10", rememberToken: token } });
-  return ok(r.ok === false && /오늘/.test(r.error || r.reason || ""), "오늘만 출석 가능", JSON.stringify(r).slice(0, 90));
+tc("P3 기존회원", "TC3-5", "미래 날짜 출석은 거부된다", "write", async () => {
+  const r = await api("check-in", { body: { nickname: "바다", date: daysAgo(-1), rememberToken: token } });
+  return ok(r.ok === false && /오늘 이후/.test(r.error || ""), "거부(미래)", JSON.stringify(r).slice(0, 90));
+});
+tc("P3 기존회원", "TC3-5b", "마감된 주의 출석은 회원이 못 고친다", "write", async () => {
+  const closed = daysAgo(7); // 그 주 일요일이 이미 지난 날짜
+  const r = await api("check-in", { body: { nickname: "바다", date: closed, rememberToken: token } });
+  return ok(r.ok === false && /마감|훈련일이 아닙니다/.test(r.error || ""), "거부(마감 주)", `${closed} → ${r.error}`);
 });
 tc("P3 기존회원", "TC3-6", "팀 명단(roster)에 내 출석이 반영된다", "read", async () => {
   const r = await api("roster", { query: { date: TODAY } });
@@ -260,10 +265,46 @@ tc("P7 기록제출", "TC7-2", "운영진이 기록 현황을 본다(records-sta
 });
 
 tc("P6 운영진", "TC6-10", "주차 훈련을 일괄 저장한다(bulk-slots)", "write", async () => {
-  const set = await adminApi("bulk-slots", { slots: [{ date: "2026-12-11", title: "개막" }, { date: "2026-12-13", isRestDay: true, title: "휴무" }] });
-  const got = await api("list-slots", { query: { dates: "2026-12-11,2026-12-13" } });
-  const okRows = got.ok && got.slots && got.slots["2026-12-13"] && got.slots["2026-12-13"].isRestDay === true && got.slots["2026-12-11"].title === "개막";
-  return ok(set.ok && set.count === 2 && okRows, "2일 저장·조회", `set:${set.ok}/${set.count} rest:${got.slots && got.slots["2026-12-13"] && got.slots["2026-12-13"].isRestDay}`);
+  const past = daysAgo(1), future = daysAgo(-2); // 휴무는 지난 날짜에 못 준다 → 미래 날짜에 준다
+  const set = await adminApi("bulk-slots", { slots: [{ date: past, title: "지난 훈련" }, { date: future, isRestDay: true, title: "휴무" }] });
+  const got = await api("list-slots", { query: { dates: `${past},${future}` } });
+  const okRows = got.ok && got.slots && got.slots[future] && got.slots[future].isRestDay === true && got.slots[past].title === "지난 훈련";
+  return ok(set.ok && set.count === 2 && okRows, "2일 저장·조회", `set:${set.ok}/${set.count} rest:${got.slots && got.slots[future] && got.slots[future].isRestDay}`);
+});
+
+// ─── P3. 주 내 수정 · 휴무 (2026-12 정책) ─────────────────────
+tc("P3 기존회원", "TC3-8", "휴무로 지정한 날은 출석이 거부된다", "write", async () => {
+  await adminApi("update-slot", { date: TODAY, isRestDay: true });
+  const r = await api("check-in", { body: { nickname: "바다", date: TODAY, rememberToken: token } });
+  await adminApi("update-slot", { date: TODAY, isRestDay: false }); // 원복
+  return ok(r.ok === false && /휴무/.test(r.error || ""), "거부(휴무)", `${r.status} ${r.error}`);
+});
+
+tc("P3 기존회원", "TC3-9", "같은 주의 지난 날짜에도 출석을 남길 수 있다", "write", async () => {
+  const d = daysAgo(1);
+  const r = await api("check-in", { body: { nickname: "바다", date: d, rememberToken: token } });
+  return ok(r.ok === true && r.already === true, "ok + already", `ok:${r.ok} already:${r.already} week:${r.weekScore}`);
+});
+
+tc("P3 기존회원", "TC3-10", "남긴 출석을 취소한다(삭제)", "write", async () => {
+  const d = daysAgo(1);
+  const r = await api("check-in", { body: { nickname: "바다", date: d, rememberToken: token, remove: true } });
+  const s = await api("summary", { query: { nickname: "바다", date: d } });
+  return ok(r.ok === true && r.removed === true && s.already === false, "removed + 사라짐", `removed:${r.removed} already:${s.already}`);
+});
+
+tc("P6 운영진", "TC6-11", "지난 날짜는 휴무로 지정할 수 없다", "write", async () => {
+  const r = await adminApi("update-slot", { date: daysAgo(1), isRestDay: true });
+  return ok(r.ok === false && /지난 날짜/.test(r.error || ""), "거부(지난 날짜)", `${r.status} ${r.error}`);
+});
+
+tc("P6 운영진", "TC6-12", "운영진이 지난 날짜 출석을 대신 남기고 취소한다", "write", async () => {
+  const d = daysAgo(3); // 시즌 안 지난 날짜(회원이면 마감됐을 수 있음)
+  const set = await adminApi("check-in", { nickname: "가람", date: d });
+  const sum = await api("summary", { query: { nickname: "가람", date: d } });
+  const del = await adminApi("check-in", { nickname: "가람", date: d, remove: true });
+  const sum2 = await api("summary", { query: { nickname: "가람", date: d } });
+  return ok(set.ok && sum.already === true && del.ok && del.removed === true && sum2.already === false, "대신 남기기/취소", `set:${set.ok} already:${sum.already} del:${del.removed} after:${sum2.already}`);
 });
 
 const results = [];

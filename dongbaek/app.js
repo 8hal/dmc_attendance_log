@@ -39,17 +39,67 @@ const weekActive = model.phase !== "race" && model.phase !== "after";
 const goalEl = document.querySelector("#week-goal");
 const dotsEl = document.querySelector("#week-dots");
 
-function renderWeekDots(dates) {
+const WEEK_STATE_LABEL = { attend: "출석", exception: "예외", rest: "휴무", none: "출석 전", future: "예정" };
+let weekDatesShown = [];
+let weekStates = {};
+
+// 요일 도트 = 그 주의 출석 상태이자 입력 버튼. 눌러서 그 날 출석을 남기거나 취소한다.
+function renderWeekDots(dates, states) {
+  if (dates) weekDatesShown = dates;
+  if (states) weekStates = states;
   dotsEl.innerHTML = "";
-  for (const d of dates || []) {
-    const el = document.createElement("span");
-    el.className = "dot" + (d === todayKey ? " today" : "");
+  for (const d of weekDatesShown) {
+    const st = weekStates[d] || "none";
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "dot " + st + (d === todayKey ? " today" : "");
+    el.title = `${formatKoreanDate(d)} · ${WEEK_STATE_LABEL[st] || st}`;
+    if (st === "future" || st === "rest") el.disabled = true;
+    else el.addEventListener("click", () => toggleDay(d));
     const day = document.createElement("b");
     day.textContent = weekdayKo(d);
     const num = document.createElement("i");
     num.textContent = String(Number(d.slice(8)));
     el.append(day, num);
     dotsEl.append(el);
+  }
+}
+
+// 그 주 안에서 날짜를 눌러 출석을 남기거나(remove=false) 취소한다(remove=true).
+// "재출석"이 아니라 이미 남긴 기록을 지우는 것이다. 회원은 그 주 일요일 마감까지만.
+async function toggleDay(date) {
+  if (!device || preview) return;
+  const remove = (weekStates[date] || "none") === "attend";
+  paint(null, remove ? "취소하는 중…" : "저장하는 중…");
+  try {
+    const res = await fetch(`${API}?action=check-in`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nickname: device.nickname, rememberToken: device.token, date, remove }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      if (res.status === 401) { writeDevice(null); device = null; forgetBtn.hidden = true; showLogin(); return; }
+      paint(null, data.error || "저장하지 못했습니다.");
+      return;
+    }
+    if (data.rememberToken) writeDevice({ nickname: device.nickname, token: data.rememberToken });
+    paint(data);
+    loadWeekStates();
+  } catch (_) {
+    paint(null, "저장하지 못했습니다.");
+  }
+}
+
+async function loadWeekStates() {
+  if (!device || !current || !current.counted) return;
+  try {
+    const res = await fetch(`${API}?action=roster&date=${todayKey}`);
+    const data = await res.json();
+    const me = data && data.ok ? (data.members || []).find((m) => m.nickname === device.nickname) : null;
+    if (me && me.weekDays) renderWeekDots(null, Object.fromEntries(me.weekDays.map((w) => [w.date, w.state])));
+  } catch (_) {
+    /* 상태를 못 받아도 기본 도트는 남는다 */
   }
 }
 
@@ -268,6 +318,7 @@ async function loadSaved() {
     const res = await fetch(`${API}?action=summary&nickname=${encodeURIComponent(device.nickname)}&date=${todayKey}`);
     const data = await res.json();
     paint(data && data.ok ? data : null, data && data.ok ? "" : "불러오지 못했습니다.");
+    if (data && data.ok) loadWeekStates();
   } catch (_) {
     paint(null, "불러오지 못했습니다.");
   }
@@ -298,6 +349,7 @@ cta.addEventListener("click", async () => {
     }
     if (data.rememberToken) writeDevice({ nickname: device.nickname, token: data.rememberToken });
     paint(data);
+    loadWeekStates();
     if (window.__refreshHomePhotos) window.__refreshHomePhotos();
   } catch (_) {
     paint(null, "저장하지 못했습니다.");

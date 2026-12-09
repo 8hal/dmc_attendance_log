@@ -10,8 +10,8 @@ export function snapshotDocId(seasonId) {
   return `${seasonId}_close`;
 }
 
-export function computeSnapshot(config, participants, attendanceRecords, exceptionRecords, raceRecords) {
-  const derived = deriveSeason(config);
+export function computeSnapshot(config, participants, attendanceRecords, exceptionRecords, raceRecords, restDays) {
+  const derived = deriveSeason(config, restDays);
   const trainingSet = new Set(derived.trainingDates);
 
   // 출석 집계
@@ -55,13 +55,13 @@ export function computeSnapshot(config, participants, attendanceRecords, excepti
     if (week.number === 0) continue;
     for (const [nick, data] of Object.entries(byNickname)) {
       const weekAttends = (attendanceRecords || []).filter(
-        (a) => a.nickname === nick && a.kind === "attend" && week.dates.includes(a.date)
+        (a) => a.nickname === nick && a.kind === "attend" && (week.trainingDates || week.dates).includes(a.date)
       ).length;
       const weekExceptions = (exceptionRecords || []).filter(
         (e) => e.nickname === nick && exceptionCountsForScore(e) && e.dates?.some((d) => week.dates.includes(d))
       ).length;
       const weekScore = weekAttends + weekExceptions * 0.5;
-      const goal = Math.min(config.weeklyGoal, week.dates.length);
+      const goal = Math.min(config.weeklyGoal, (week.trainingDates || week.dates).length);
       if (weekScore < goal) data.weekShortfalls += 1;
     }
   }

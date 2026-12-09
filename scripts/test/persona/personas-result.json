@@ -1,9 +1,9 @@
 {
  "summary": {
-  "base": "http://127.0.0.1:8792",
+  "base": "http://127.0.0.1:8795",
   "mode": "LOCAL MOCK(전체)",
-  "total": 41,
-  "pass": 41,
+  "total": 47,
+  "pass": 47,
   "fail": 0,
   "skip": 0
  },
@@ -87,7 +87,7 @@
    "kind": "write",
    "verdict": "PASS",
    "expected": "ok + rememberToken",
-   "actual": "{\"status\":200,\"ok\":true,\"rememberToken\":\"c0a7e2569f3867d694f51313356e2154b37d93f83fd823cf15c0644eb8b"
+   "actual": "{\"status\":200,\"ok\":true,\"rememberToken\":\"3d6577392dd221d82ec1244b8b6b49cea1d0eb1c8158c263b0a37cf507b"
   },
   {
    "persona": "P2 신규회원",
@@ -146,11 +146,20 @@
   {
    "persona": "P3 기존회원",
    "id": "TC3-5",
-   "title": "오늘이 아닌 날짜 출석은 거부된다",
+   "title": "미래 날짜 출석은 거부된다",
    "kind": "write",
    "verdict": "PASS",
-   "expected": "오늘만 출석 가능",
-   "actual": "{\"status\":400,\"ok\":false,\"error\":\"출석은 오늘만 남길 수 있습니다.\"}"
+   "expected": "거부(미래)",
+   "actual": "{\"status\":400,\"ok\":false,\"error\":\"출석은 오늘 이후로 남길 수 없습니다.\"}"
+  },
+  {
+   "persona": "P3 기존회원",
+   "id": "TC3-5b",
+   "title": "마감된 주의 출석은 회원이 못 고친다",
+   "kind": "write",
+   "verdict": "PASS",
+   "expected": "거부(마감 주)",
+   "actual": "2026-12-08 → 이 주는 마감되어 회원은 출석을 고칠 수 없습니다."
   },
   {
    "persona": "P3 기존회원",
@@ -376,6 +385,51 @@
    "verdict": "PASS",
    "expected": "2일 저장·조회",
    "actual": "set:true/2 rest:true"
+  },
+  {
+   "persona": "P3 기존회원",
+   "id": "TC3-8",
+   "title": "휴무로 지정한 날은 출석이 거부된다",
+   "kind": "write",
+   "verdict": "PASS",
+   "expected": "거부(휴무)",
+   "actual": "400 휴무일은 출석할 수 없습니다."
+  },
+  {
+   "persona": "P3 기존회원",
+   "id": "TC3-9",
+   "title": "같은 주의 지난 날짜에도 출석을 남길 수 있다",
+   "kind": "write",
+   "verdict": "PASS",
+   "expected": "ok + already",
+   "actual": "ok:true already:true week:2"
+  },
+  {
+   "persona": "P3 기존회원",
+   "id": "TC3-10",
+   "title": "남긴 출석을 취소한다(삭제)",
+   "kind": "write",
+   "verdict": "PASS",
+   "expected": "removed + 사라짐",
+   "actual": "removed:true already:false"
+  },
+  {
+   "persona": "P6 운영진",
+   "id": "TC6-11",
+   "title": "지난 날짜는 휴무로 지정할 수 없다",
+   "kind": "write",
+   "verdict": "PASS",
+   "expected": "거부(지난 날짜)",
+   "actual": "400 지난 날짜는 휴무로 지정할 수 없습니다."
+  },
+  {
+   "persona": "P6 운영진",
+   "id": "TC6-12",
+   "title": "운영진이 지난 날짜 출석을 대신 남기고 취소한다",
+   "kind": "write",
+   "verdict": "PASS",
+   "expected": "대신 남기기/취소",
+   "actual": "set:true already:true del:true after:false"
   }
  ]
 }
