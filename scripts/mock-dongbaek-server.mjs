@@ -21,7 +21,7 @@ const MOCK_TODAY = (process.env.MOCK_TODAY || "").trim(); // YYYY-MM-DD (KST)
 
 // ─── 관리자 비밀번호(런너와 동일하게 0000), 시즌 day1 ─────────────
 process.env.DMC_ADMIN_PW = process.env.DMC_ADMIN_PW || "0000";
-if (!process.env.DONGBAEK_DAY1) process.env.DONGBAEK_DAY1 = "2026-12-11";
+if (!process.env.DONGBAEK_DAY1) process.env.DONGBAEK_DAY1 = "2026-12-21";
 
 // ─── 고정 시계(선택) — check-in '오늘' 판정에 쓰인다 ─────────────
 if (/^\d{4}-\d{2}-\d{2}$/.test(MOCK_TODAY)) {

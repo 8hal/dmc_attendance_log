@@ -34,8 +34,11 @@ const T = [];
 const tc = (persona, id, title, kind, run) => T.push({ persona, id, title, kind, run });
 const ok = (cond, expected, actual) => ({ pass: !!cond, expected, actual });
 const kstToday = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-const TODAY = process.env.MOCK_TODAY || (isLive ? kstToday() : "2026-12-15"); // 목은 MOCK_TODAY, 라이브는 실제 오늘
+const TODAY = process.env.MOCK_TODAY || (isLive ? kstToday() : "2026-12-22"); // 목은 MOCK_TODAY, 라이브는 실제 오늘 (day1=2026-12-21 → 1주차)
 const daysAgo = (n) => { const d = new Date(Date.UTC(+TODAY.slice(0, 4), +TODAY.slice(5, 7) - 1, +TODAY.slice(8, 10))); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+// 주 시작일은 서버(week-info)에서 온다 — day1이 바뀌어도 하드코딩이 깨지지 않는다.
+const WI = await api("week-info");
+const weekStart = (n) => { const w = (WI.weeks || []).find((x) => x.number === n); return w ? w.start : null; };
 
 // ─── P1. 비회원 방문자 (기기 토큰 없음) ──────────────────────────────
 tc("P1 비회원", "TC1-1", "홈·주간·팀·더보기·주차 링 페이지가 모두 열린다", "read", async () => {
@@ -134,14 +137,14 @@ tc("P4 가민회원", "TC4-1", "주간 목표 설정(save-goal weeklyKmGoal=40)"
 });
 tc("P4 가민회원", "TC4-2", "거리 저장(save-distance) → 주차 링에 반영", "write", async () => {
   const r = await api("save-distance", {
-    body: { nickname: "바다", week: "2026-12-11", weekNumber: 1, km: 33.4, count: 3, goalKm: 40, rememberToken: token },
+    body: { nickname: "바다", week: weekStart(1), weekNumber: 1, km: 33.4, count: 3, goalKm: 40, rememberToken: token },
   });
   const w = await api("my-weeks", { query: { nickname: "바다" } });
   const wk1 = (w.weeks || []).find((x) => x.number === 1);
   return ok(r.ok && wk1 && Number(wk1.km) === 33.4, "1주차 km 33.4", wk1 ? `km:${wk1.km} goal:${wk1.goalKm}` : "주차 없음");
 });
 tc("P4 가민회원", "TC4-3", "지난 주 목표가 주차별로 보존된다(weeks 맵)", "write", async () => {
-  await api("save-distance", { body: { nickname: "바다", week: "2026-12-18", weekNumber: 2, km: 12, count: 1, goalKm: 25, rememberToken: token } });
+  await api("save-distance", { body: { nickname: "바다", week: weekStart(2), weekNumber: 2, km: 12, count: 1, goalKm: 25, rememberToken: token } });
   const w = await api("my-weeks", { query: { nickname: "바다" } });
   const w1 = (w.weeks || []).find((x) => x.number === 1);
   const w2 = (w.weeks || []).find((x) => x.number === 2);
@@ -194,9 +197,9 @@ tc("P6 운영진", "TC6-3", "관리 페이지가 열린다", "read", async () =>
 const ADMIN_PW = process.env.DONGBAEK_ADMIN_PW || "0000";
 const adminApi = (action, body = {}, query = {}) => api(action, { query, body: { ...body, adminPw: ADMIN_PW } });
 tc("P6 운영진", "TC6-4", "운영진이 훈련표(슬롯)를 저장하고 조회된다", "write", async () => {
-  const set = await adminApi("update-slot", { date: "2026-12-19", title: "토요 훈련" });
-  const got = await api("list-slots", { query: { dates: "2026-12-19" } });
-  return ok(set.ok && got.ok && got.slots && got.slots["2026-12-19"], "저장·조회", `set:${set.ok} got:${JSON.stringify(got.slots || {}).slice(0, 60)}`);
+  const set = await adminApi("update-slot", { date: weekStart(1), title: "토요 훈련" });
+  const got = await api("list-slots", { query: { dates: weekStart(1) } });
+  return ok(set.ok && got.ok && got.slots && got.slots[weekStart(1)], "저장·조회", `set:${set.ok} got:${JSON.stringify(got.slots || {}).slice(0, 60)}`);
 });
 tc("P6 운영진", "TC6-5", "운영진이 명단에 회원을 추가하면 명단에 뜬다", "write", async () => {
   const add = await adminApi("add-participant", { nickname: "QA_신규" });

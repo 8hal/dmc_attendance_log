@@ -57,8 +57,9 @@ export function buildRoster(config, { date, participants, attendance, exceptions
       // 이번 주 지금까지 지난 훈련일을 모두 출석했나 (주 풀출석)
       const weekElapsed = [...weekDates].filter((d) => d <= day);
       const weekPerfect = weekElapsed.length > 0 && weekElapsed.every((d) => dates.has(d));
-      // 주간 출석 카드용 — 이번 주 요일별 상태(attend/exception/none/future)
-      const weekDays = (week && week.number > 0 ? week.dates : []).map((d) => ({
+      // 주간 출석 카드용 — 이번 주 요일별 상태(attend/exception/none/future).
+      // 0주차(시범운영)도 상태만 보여준다 — 점수(weekScore)는 위에서 제외된다.
+      const weekDays = (week ? week.dates : []).map((d) => ({
         date: d,
         state: d > day ? "future" : rest.has(d) ? "rest" : dates.has(d) ? "attend" : exc.has(d) ? "exception" : "none",
       }));

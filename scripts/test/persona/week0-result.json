@@ -1,12 +1,12 @@
 {
  "summary": {
-  "base": "https://dmc-attendance.web.app",
-  "mode": "LIVE",
+  "base": "http://127.0.0.1:8778",
+  "mode": "LOCAL MOCK(0주차)",
   "prep": true,
   "total": 12,
-  "pass": 9,
+  "pass": 12,
   "fail": 0,
-  "skip": 3
+  "skip": 0
  },
  "results": [
   {
@@ -14,7 +14,7 @@
    "title": "대상이 0주차 상태다(week-info.currentWeek 없음 + 0주차 주가 있다)",
    "kind": "read",
    "verdict": "PASS",
-   "actual": "currentWeek:null w0:2026-12-04~2026-12-10"
+   "actual": "currentWeek:null w0:2026-12-14~2026-12-20"
   },
   {
    "id": "W0-1",
@@ -25,17 +25,17 @@
   },
   {
    "id": "W0-2",
-   "title": "홈이 0주차를 준비 기간으로 안다(배포된 시즌 설정 + 오늘)",
+   "title": "홈이 0주차를 준비 기간으로 안다(배포된 시즌 설정 + 서버 오늘)",
    "kind": "read",
    "verdict": "PASS",
-   "actual": "day1=2026-12-11 오늘=2026-12-08 → 0주차"
+   "actual": "day1=2026-12-21 오늘=2026-12-16 → 0주차"
   },
   {
    "id": "W0-3",
-   "title": "오늘 상태(summary)가 출석을 막고 0주차 사유를 준다",
+   "title": "오늘 상태(summary)가 0주차에도 출석을 허용한다(집계 제외)",
    "kind": "read",
    "verdict": "PASS",
-   "actual": "canCheckIn:false reason:0주차는 출석 집계에 넣지 않습니다."
+   "actual": "canCheckIn:true weekGoal:null"
   },
   {
    "id": "W0-4",
@@ -49,7 +49,7 @@
    "title": "팀 명단이 0주차(집계 제외)를 표시한다",
    "kind": "read",
    "verdict": "PASS",
-   "actual": "week:{\"number\":0,\"start\":\"2026-12-04\",\"end\":\"2026-12-10\",\"goal\":null}"
+   "actual": "week:{\"number\":0,\"start\":\"2026-12-14\",\"end\":\"2026-12-20\",\"goal\":null}"
   },
   {
    "id": "W0-6",
@@ -74,24 +74,24 @@
   },
   {
    "id": "W0-9",
-   "title": "0주차에 출석을 시도하면 거부된다",
+   "title": "0주차에도 출석을 남길 수 있다(점수·집계 제외)",
    "kind": "write",
-   "verdict": "SKIP",
-   "actual": "라이브 쓰기 금지(실 시즌 데이터 보호)"
+   "verdict": "PASS",
+   "actual": "ok:true already:true 총점:0"
   },
   {
    "id": "W0-10",
    "title": "0주차에도 가입은 막지 않는다(명단에 있으면)",
    "kind": "write",
-   "verdict": "SKIP",
-   "actual": "라이브 쓰기 금지(실 시즌 데이터 보호)"
+   "verdict": "PASS",
+   "actual": "joined:true"
   },
   {
    "id": "W0-11",
-   "title": "0주차 예외 신청은 접수돼도 점수에 영향이 없다",
+   "title": "0주차 날짜는 예외 신청 대상이 아니다(훈련일 아님) — 점수 영향 없음",
    "kind": "write",
-   "verdict": "SKIP",
-   "actual": "라이브 쓰기 금지(실 시즌 데이터 보호)"
+   "verdict": "PASS",
+   "actual": "sub.ok:false err:선택한 날짜 중 훈련일이 없습니다. before:0 after:0"
   }
  ]
 }

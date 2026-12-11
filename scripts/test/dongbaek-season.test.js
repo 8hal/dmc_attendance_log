@@ -93,11 +93,11 @@ describe("dongbaek season", async () => {
   });
 
   it("lowers a short week goal to the number of training days", () => {
-    const model = season.buildHomeModel(DONGBAEK_SEASON, add(day1, -10));
-    const last = model.weeks.at(-1);
-    assert.equal(last.dates.length < DONGBAEK_SEASON.weeklyGoal, true);
-    assert.equal(last.goal, last.dates.length);
-    assert.equal(model.weeks[1].goal, DONGBAEK_SEASON.weeklyGoal);
+    const short = { number: 1, dates: ["a", "b"], trainingDates: ["a", "b"] };
+    assert.equal(season.weekGoal(DONGBAEK_SEASON, short), 2);
+    const full = { number: 1, dates: ["a", "b", "c", "d", "e", "f", "g"], trainingDates: ["a", "b", "c", "d", "e", "f", "g"] };
+    assert.equal(season.weekGoal(DONGBAEK_SEASON, full), DONGBAEK_SEASON.weeklyGoal);
+    assert.equal(season.weekGoal(DONGBAEK_SEASON, { number: 0, dates: [], trainingDates: [] }), null);
   });
 
   it("does not put a name next to an exception reason", () => {
@@ -117,19 +117,21 @@ describe("dongbaek season", async () => {
     assert.equal(JSON.stringify(row).includes("무릎"), false);
   });
 
-  it("writes the placeholder date only in the season config", () => {
+  it("writes the day1 date only in the season config", () => {
     const files = ["season.js", "season-config.js", "app.js", "index.html"];
     const hits = files.filter((name) =>
-      fs.readFileSync(path.join(root, "dongbaek", name), "utf8").includes("2026-12-11")
+      fs.readFileSync(path.join(root, "dongbaek", name), "utf8").includes("2026-12-21")
     );
     assert.deepEqual(hits, ["season-config.js"]);
   });
 
-  it("keeps the day1 placeholder in config and accepts a DONGBAEK_DAY1 override", () => {
-    assert.match(DONGBAEK_SEASON.day1Placeholder, /^\d{4}-\d{2}-\d{2}$/);
-    assert.ok(["placeholder", "override"].includes(DONGBAEK_SEASON.day1Status));
+  it("pins the confirmed day1 and accepts a DONGBAEK_DAY1 override", () => {
+    assert.match(DONGBAEK_SEASON.day1Confirmed, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(["confirmed", "override"].includes(DONGBAEK_SEASON.day1Status));
     assert.equal(DONGBAEK_SEASON.raceDate, "2027-03-21");
-    // 자리표시(가안)는 대회일과 정확히 100일 차이가 나야 한다.
-    assert.equal(season.daysUntil(DONGBAEK_SEASON.day1Placeholder, DONGBAEK_SEASON.raceDate), 100);
+    // 1일째는 2026-12-21(월) 확정 — 시범운영 주(0주차)가 12-14~12-20, 정식 오픈이 12-21.
+    assert.equal(DONGBAEK_SEASON.day1Confirmed, "2026-12-21");
+    // 시즌 길이는 대회일까지 90일이다(춘백처럼 100일이 아니다).
+    assert.equal(season.daysUntil(DONGBAEK_SEASON.day1Confirmed, DONGBAEK_SEASON.raceDate), 90);
   });
 });

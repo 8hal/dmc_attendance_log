@@ -3,8 +3,9 @@
   "season": {
     "raceDate": "2027-03-21",
     "raceName": "2027 서울마라톤 겸 제97회 동아마라톤",
-    "day1Confirmed": null,
-    "day1Placeholder": "2026-12-11",
+    "day1Confirmed": "2026-12-21",
+    "week0Start": "2026-12-14",
+    "week0End": "2026-12-20",
     "recordDeadline": "2027-03-28 24:00 KST",
     "weeklyGoalPoints": 3,
     "attendancePoint": 1,
@@ -46,7 +47,7 @@
     "weeklyGoalPoints": 3,
     "attendancePoint": 1,
     "exceptionPoint": 0.5,
-    "seasonDays": 100,
+    "seasonDays": 90,
     "raceDate": "2027-03-21",
     "deadline": "2027-03-28",
     "attendance": {
@@ -55,6 +56,7 @@
       "memberEditAfterClose": false,
       "adminEditAfterClose": true,
       "restDayBlocksCheckIn": true,
+      "week0CheckIn": "allowed-excluded",
       "duplicateCheckIn": "idempotent",
       "futureDateAllowed": false
     },

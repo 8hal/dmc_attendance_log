@@ -26,7 +26,8 @@ export function checkInDateError(requestedDate, serverToday, options = {}) {
 }
 
 export function checkInBlockReason(model) {
-  if (model.phase === "prep") return "0주차는 출석 집계에 넣지 않습니다.";
+  // 0주차(시범운영)도 출석을 남길 수 있다 — 점수·집계에서는 뺀다(춘백 방식).
+  if (model.phase === "prep") return "";
   if (model.phase === "race") return "대회 당일에는 훈련 출석이 없습니다.";
   if (model.phase === "after") return "시즌 훈련이 끝났습니다.";
   if (model.phase === "rest") return "휴무일은 출석할 수 없습니다.";
@@ -38,8 +39,10 @@ export function summarizeCheckIn(config, todayKey, records, restDays) {
   const model = buildHomeModel(config, todayKey, restDays);
   const derived = deriveSeason(config, restDays);
   const attended = new Set();
+  let attendedToday = false;
   for (const record of records || []) {
     if (record.kind !== "attend") continue;
+    if (record.date === todayKey) attendedToday = true;
     if (!countsTowardAttendance(derived, record.date)) continue;
     attended.add(record.date);
   }
@@ -52,7 +55,7 @@ export function summarizeCheckIn(config, todayKey, records, restDays) {
     if (weekDates.has(date)) weekScore += 1;
   }
   const block = checkInBlockReason(model);
-  const already = attended.has(todayKey);
+  const already = attendedToday;
   return {
     canCheckIn: block === "" && !already,
     already,

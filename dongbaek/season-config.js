@@ -1,9 +1,10 @@
 // 동백 시즌 문서. 날짜를 적는 곳은 이 파일뿐이다.
-// day1은 아직 미결이라 자리표시(가안)를 쓴다. 이 값을 바꾸면 0주차·주차·훈련일 수가 따라온다.
+// 1일째(day1)는 2026-12-21(월)로 확정됐다. 시범운영 주(0주차)는 12-14~12-20, 정식 오픈(1주차)이 12-21.
+// 이 값을 바꾸면 0주차·주차·훈련일 수가 따라온다.
 // 테스트/미리보기에서 다른 날짜로 돌려보려면 DONGBAEK_DAY1=YYYY-MM-DD (브라우저엔 process가 없어 무시된다).
 // dongbaek/season-config.js 와 functions/lib/dongbaek/season-config.js 는 바이트 동일이어야 한다.
 
-const DAY1_PLACEHOLDER = "2026-12-11";
+const DAY1 = "2026-12-21";
 
 function day1Override() {
   try {
@@ -21,15 +22,15 @@ export const DONGBAEK_SEASON = {
   id: "dongbaek-2027",
   name: "동백",
   raceName: "2027 서울마라톤 겸 제97회 동아마라톤",
-  day1: override || DAY1_PLACEHOLDER,
-  day1Placeholder: DAY1_PLACEHOLDER,
-  day1Status: override ? "override" : "placeholder",
+  day1: override || DAY1,
+  day1Confirmed: DAY1,
+  day1Status: override ? "override" : "confirmed",
   raceDate: "2027-03-21",
   weeklyGoal: 3,
   recordDeadline: "2027-03-28",
   recordDeadlineTime: "24:00",
   recordDeadlineZone: "Asia/Seoul",
-  status: "preparing",
+  status: "open",
   mileageVisibility: "private",
 
   // 주간 마일리지 — 회원이 정하는 주간 목표 거리(km). 0이면 "미설정"(화면에서 입력 유도).

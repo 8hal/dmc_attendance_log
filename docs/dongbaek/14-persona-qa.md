@@ -6,7 +6,7 @@
 ## 실행 방법
 
 ```bash
-MOCK_TODAY=2026-12-15 node scripts/mock-dongbaek-server.mjs &      # 목(쓰기 여정 전부) — 실제 핸들러 + 인메모리 Firestore
+MOCK_TODAY=2026-12-22 node scripts/mock-dongbaek-server.mjs &      # 목(쓰기 여정 전부) — 실제 핸들러 + 인메모리 Firestore (day1=2026-12-21 → 1주차)
 node scripts/test/persona/persona-qa.mjs http://127.0.0.1:8778
 node scripts/test/persona/persona-qa.mjs https://dmc-attendance.web.app   # 라이브(읽기·부정만)
 ```
@@ -90,5 +90,5 @@ node scripts/test/persona/persona-qa.mjs https://dmc-attendance.web.app   # 라�
 - **라이브 쓰기 여정은 실행하지 않았다.** 실 시즌 데이터에 가짜 회원·출석을 남기지 않기 위해서다.
   라이브 쓰기까지 검증하려면 운영진 명단 등록(비밀번호 필요)이나 별도 스테이징 프로젝트가 필요하다.
 - 현재 라이브 회원 0명 → P2~P5 의 쓰기 경로는 라이브에서 **미검증**이다.
-- `day1` 은 아직 자리표시(`2026-12-11`)이고 화면에 그대로 노출된다.
+- `day1` 은 2026-12-21로 확정됐다(시범운영 주는 0주차).
 - 목은 계약을 흉내낸 것이지 실제 Firestore 가 아니다(권한·인덱스·트랜잭션 동작은 라이브 점검으로 확인).

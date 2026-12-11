@@ -3,8 +3,8 @@ import { buildHomeModel, formatKoreanDate, weekdayKo, kstDateKey } from "./seaso
 
 // 동백 홈 — 로그인(기기 토큰)이 있으면 출석, 없으면 로그인/가입 유도.
 // 출석에는 PIN을 쓰지 않는다. PIN은 가입·로그인(join.html)에서만.
-// 홈의 주인공은 '이번 주 3점'(달성 가능한 목표). 100일 전체 진행은 달성 가능성이 낮아
-// 홈에 두지 않는다 — 달력 탭에 있다.
+// 홈의 주인공은 '이번 주 3점'(달성 가능한 목표). 시즌 전체 진행은 달성 가능성이 낮아
+// 홈에 두지 않는다 — 주차 링에 있다.
 const API = "/api/dongbaek";
 const DEVICE_KEY = "dongbaek-device";
 
@@ -27,7 +27,7 @@ const todayKey = params.get("today") || kstDateKey();
 const model = buildHomeModel(DONGBAEK_SEASON, todayKey);
 
 // ─── 히어로 헤드: 주차 상태 + D-day ───
-// 홈에서는 "100일 중 n일째"를 쓰지 않는다 — 100일 전체를 전면에 두면 부담이 된다.
+// 홈에서는 "며칠째"를 쓰지 않는다 — 시즌 전체를 전면에 두면 부담이 된다.
 document.querySelector("#status-line").textContent =
   model.phase === "training" && model.currentWeek ? `${model.currentWeek.number}주차` : model.statusLine;
 document.querySelector("#dday").textContent = model.ddayLabel;
@@ -92,7 +92,7 @@ async function toggleDay(date) {
 }
 
 async function loadWeekStates() {
-  if (!device || !current || !current.counted) return;
+  if (!device || !current) return;
   try {
     const res = await fetch(`${API}?action=roster&date=${todayKey}`);
     const data = await res.json();

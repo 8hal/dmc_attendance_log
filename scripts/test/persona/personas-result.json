@@ -1,6 +1,6 @@
 {
  "summary": {
-  "base": "http://127.0.0.1:8795",
+  "base": "http://127.0.0.1:8778",
   "mode": "LOCAL MOCK(전체)",
   "total": 47,
   "pass": 47,
@@ -33,7 +33,7 @@
    "kind": "read",
    "verdict": "PASS",
    "expected": "ok:true + weeks[]",
-   "actual": "{\"status\":200,\"ok\":true,\"today\":\"2026-12-15\",\"defaultWeeklyKmGoal\":0,\"currentWeek\":{\"numbe"
+   "actual": "{\"status\":200,\"ok\":true,\"today\":\"2026-12-22\",\"defaultWeeklyKmGoal\":0,\"currentWeek\":{\"numbe"
   },
   {
    "persona": "P1 비회원",
@@ -87,7 +87,7 @@
    "kind": "write",
    "verdict": "PASS",
    "expected": "ok + rememberToken",
-   "actual": "{\"status\":200,\"ok\":true,\"rememberToken\":\"3d6577392dd221d82ec1244b8b6b49cea1d0eb1c8158c263b0a37cf507b"
+   "actual": "{\"status\":200,\"ok\":true,\"rememberToken\":\"f0fc265b4842e7a1c5edc5829cfffc39c43ea7689dfec35382e86113abb"
   },
   {
    "persona": "P2 신규회원",
@@ -159,7 +159,7 @@
    "kind": "write",
    "verdict": "PASS",
    "expected": "거부(마감 주)",
-   "actual": "2026-12-08 → 이 주는 마감되어 회원은 출석을 고칠 수 없습니다."
+   "actual": "2026-12-15 → 이 주는 마감되어 회원은 출석을 고칠 수 없습니다."
   },
   {
    "persona": "P3 기존회원",
@@ -213,7 +213,7 @@
    "kind": "read",
    "verdict": "PASS",
    "expected": "1주차부터 여러 주",
-   "actual": "15주"
+   "actual": "13주"
   },
   {
    "persona": "P5 예외신청",
@@ -222,7 +222,7 @@
    "kind": "write",
    "verdict": "PASS",
    "expected": "접수 ok",
-   "actual": "{\"status\":200,\"ok\":true,\"exception\":{\"id\":null,\"nickname\":\"바다\",\"kind\":\"부상\",\"dates\":[\"2026-12-14\"],\"d"
+   "actual": "{\"status\":200,\"ok\":true,\"exception\":{\"id\":null,\"nickname\":\"바다\",\"kind\":\"부상\",\"dates\":[\"2026-12-21\"],\"d"
   },
   {
    "persona": "P5 예외신청",
@@ -276,7 +276,7 @@
    "kind": "write",
    "verdict": "PASS",
    "expected": "저장·조회",
-   "actual": "set:true got:{\"2026-12-19\":{\"date\":\"2026-12-19\",\"isRestDay\":false,\"title\""
+   "actual": "set:true got:{\"2026-12-21\":{\"date\":\"2026-12-21\",\"isRestDay\":false,\"title\""
   },
   {
    "persona": "P6 운영진",
