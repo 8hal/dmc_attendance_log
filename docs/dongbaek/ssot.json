@@ -10,7 +10,8 @@
     "weeklyGoalPoints": 3,
     "attendancePoint": 1,
     "exceptionPoint": 0.5,
-    "week0Included": false
+    "week0Included": false,
+    "label": "동백 시즌 2027"
   },
   "copy": {
     "tone": "해요체 기본 (약관·개인정보·경고는 합니다체)",
@@ -44,6 +45,12 @@
   },
   "policies": {
     "_comment": "정책 사실 — 화면 수치·문구가 이 값과 어긋나면 위반.",
+    "seasonNaming": {
+      "_comment": "시즌 표기 규칙 — 방 이름 + 연도. 전역 시즌 번호(s1~s4)를 쓰지 않는다(춘백·동백이 번갈아 나와 어색). 과거 춘백은 '춘백 시즌3'로 둔다.",
+      "scheme": "room-year",
+      "label": "동백 시즌 2027",
+      "globalNumber": false
+    },
     "weeklyGoalPoints": 3,
     "attendancePoint": 1,
     "exceptionPoint": 0.5,

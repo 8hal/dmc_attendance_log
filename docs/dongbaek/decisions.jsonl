@@ -13,3 +13,4 @@
 {"ts":"2026-12-11","area":"home","decision":"가민 미연동 홈 히어로는 마일리지 링을 그리지 않고 출석 링만(1겹) 둔다.","docs":["06-watch-integration.md"]}
 {"ts":"2026-12-11","area":"distance","decision":"가입 화면에서 주간 목표(km)를 계속 묻는다 — 앞선 '묻지 않는다' 결정을 번복(수동 거리 입력이 생겨 시계 없어도 채울 수 있다).","sets":{"policies.distance.joinAsksWeeklyKmGoal":true}}
 {"ts":"2026-12-11","area":"etc","decision":"SSOT에 코드 사실 3종 추가: finePolicy(주 미달당 5,000원·가안)·mileageVisibility(private)·defaultWeeklyKmGoal(0=미설정).","sets":{"policies.finePolicy.enabled":true,"policies.finePolicy.perWeek":5000,"policies.finePolicy.settle":"week-close","policies.mileageVisibility":"private","policies.distance.defaultWeeklyKmGoal":0}}
+{"ts":"2026-12-11","area":"naming","decision":"시즌 표기는 방 이름 + 연도('동백 시즌 2027'), 전역 시즌 번호를 쓰지 않는다","sets":{"season.label":"동백 시즌 2027","policies.seasonNaming.scheme":"room-year","policies.seasonNaming.label":"동백 시즌 2027","policies.seasonNaming.globalNumber":false}}

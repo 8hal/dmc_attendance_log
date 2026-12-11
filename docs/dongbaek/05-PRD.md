@@ -1,6 +1,6 @@
 # 동백 PRD
 
-2027 서울마라톤(제97회 동아마라톤)을 향한 시즌 출석부입니다. 춘백 시즌3 앱을 이어서 고치지 않고, 같은 저장소에 새 시즌으로 만듭니다.
+동백 시즌 2027 — 2027 서울마라톤(제97회 동아마라톤)을 향한 시즌 출석부입니다. 춘백 시즌3 앱을 이어서 고치지 않고, 같은 저장소에 새 시즌으로 만듭니다. 시즌 표기는 방 이름 + 연도로 하고 전역 시즌 번호를 붙이지 않습니다(춘백·동백이 번갈아 나와 번호가 어색).
 
 문제 정의는 [Lenny의 1-pager](https://www.lennysnewsletter.com/p/my-favorite-templates-issue-37)와 [Atlassian PRD](https://www.atlassian.com/software/confluence/templates/product-requirements)를 따릅니다. 앞의 출시 문장은 [Working Backwards PR/FAQ](https://workingbackwards.com/resources/working-backwards-pr-faq/)를 동호회 규모에 맞게 줄인 것입니다.
 

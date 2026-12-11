@@ -1,7 +1,7 @@
 {
   "name": "동백",
   "short_name": "동백",
-  "description": "동마클 동아마라톤 시즌 준비",
+  "description": "동마클 동백 시즌 2027 준비",
   "start_url": "/dongbaek/",
   "scope": "/dongbaek/",
   "display": "standalone",

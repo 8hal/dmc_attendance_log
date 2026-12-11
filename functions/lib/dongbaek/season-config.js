@@ -21,6 +21,7 @@ const override = day1Override();
 export const DONGBAEK_SEASON = {
   id: "dongbaek-2027",
   name: "동백",
+  label: "동백 시즌 2027",
   raceName: "2027 서울마라톤 겸 제97회 동아마라톤",
   day1: override || DAY1,
   day1Confirmed: DAY1,
