@@ -37,8 +37,8 @@ export const DONGBAEK_SEASON = {
   status: "open",
   mileageVisibility: "private",
 
-  // 주간 마일리지 — 회원이 정하는 주간 목표 거리(km). 0이면 "미설정"(화면에서 입력 유도).
-  defaultWeeklyKmGoal: 0,
+  // 주간 마일리지 — 회원이 정하는 주간 목표 거리(km). 가입 기본값 50km(2026-12 결정), 회원이 0으로 두면 "미설정".
+  defaultWeeklyKmGoal: 50,
 
   // 예외는 운영진 승인 뒤에만 점수(0.5)로 인정된다.
   exceptionApprovalRequired: true,
