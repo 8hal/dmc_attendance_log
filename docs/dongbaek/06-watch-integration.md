@@ -28,7 +28,7 @@ Starter는 조직이 신청합니다. Activity API로 JSON 요약과 FIT를 받�
 
 Enterprise는 백필, Ping/Pull, 1,000명 초과, 기술 지원이 있고 요금이 있습니다. 40명에는 필요 없습니다.
 
-2026-11-29, Garmin Connect Developer 앱 `dongbaek`이 Starter로 승인되었습니다. 제품은 Activity API만입니다. OAuth2 리다이렉트는 `https://dmc-attendance.web.app/dongbaek/garmin/callback` 입니다. Client ID와 Secret은 저장소에 적지 않습니다. Firebase Functions에서는 `defineSecret`으로 `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET`만 읽습니다. 1단계 시즌 달력에는 이 호출을 넣지 않습니다. 주간 거리는 그 다음입니다.
+2026-11-29, Garmin Connect Developer 앱 `dongbaek`이 Starter로 승인되었습니다. 제품은 Activity API만입니다. OAuth2 리다이렉트는 `https://dmc-attendance.web.app/dongbaek/garmin/callback` 입니다. Client ID와 Secret은 저장소에 적지 않습니다. Firebase Functions에서는 `defineSecret`으로 `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET`만 읽습니다. 1단계(주차 링·출석)에는 이 호출을 넣지 않습니다. 주간 거리는 그 다음입니다.
 
 신청에는 공개 웹사이트와 개인정보 처리방침 URL이 필요합니다. 백필이 없으므로, 연결 전 활동은 API로 못 채웁니다. Health API는 신청하지 않습니다.
 
@@ -77,6 +77,16 @@ API 없이 Training Hub에서 활동을 FIT로 내보낼 수 있습니다. COROS
 4. COROS 파트너 API는 신청합니다. 전제는 신청 주체, 기술 담당자, 공개 웹사이트, 개인정보 처리방침입니다. 가민 Starter와 같은 시기에 넣습니다. 심사 기간은 공개되어 있지 않으므로 1일째를 기다리지 않습니다. 늦거나 거절되면 FIT 업로드가 대안입니다. MCP만으로 클럽 푸시를 만들지 않습니다.
 
 5. Strava는 선택이고 후순위입니다. 클럽 활동 API는 없습니다. Strava 원본으로 다른 회원에게 거리나 순위를 보여 주지 않습니다.
+
+## 시계 없는 회원 — 수동 거리 (2026-12 확정)
+
+가민 시계가 없는 회원(약 5% — 애플워치·COROS·무시계)도 주간 거리 목표를 쓸 수 있게 **수동 입력**을 연다. 거리는 여전히 출석 점수와 분리된다.
+
+- **입력 경로는 배타적이다.** 가민 **미연동이면 수동 입력만** 신뢰한다('그 날' 시트의 "이 날 거리"에 km·시간을 직접 기록). 가민 **연동이면 가민 데이터만** 신뢰하고 수동 입력 UI는 숨긴다(연동 전 수동분은 표시하지 않는다).
+- **공개 기본값이 다르다.** 수동 거리는 **기본 공개**(팀 탭에 표시) — 회원이 직접 적은 값이라. 가민 거리는 **기본 비공개**, 동의(opt-in) 시에만 팀에 공개한다(가민 약관·동의, 06 §개인정보).
+- **사진은 선택.** 사진이 있으면 OCR(Google Gemini — 일달천금과 같은 키)로 km·시간을 채운다. 실패·미첨부면 수동 입력 그대로.
+- **가입 화면에서 주간 목표(km)를 계속 묻는다**(2026-12 번복 — 수동 거리 입력이 생겨 시계 없는 회원도 채울 수 있는 값이 됐다). 거리 화면에서 언제든 바꾼다.
+- 미연동 홈 히어로는 마일리지 링을 그리지 않고 **출석 링만(1겹)** 둔다 — 빈 트랙을 남기지 않는다.
 
 ## 개인정보
 

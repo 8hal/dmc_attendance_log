@@ -4,6 +4,8 @@
 > 저장소: https://github.com/8hal/dmc_attendance_log
 > 프로젝트: 2027 서울마라톤(제97회 동아마라톤)을 향한 시즌 출석부
 
+> ⚠ **이 문서는 2026-11-29 시점 스냅샷이다.** 화면 이름·테스트 수(75개)·브랜치 상태는 이후 바뀌었다(예: '시즌 달력' → **주차 링**, 탭 5개 → **4개**, 테스트 **141개**, 1일째 확정). **현재 상태는 [09-ia-and-scenarios.md](09-ia-and-scenarios.md)·[10-states-and-flows.md](10-states-and-flows.md)를 본다.**
+
 ---
 
 ## 1. 개발 범위
@@ -63,7 +65,7 @@
 
 | 페이지 | 경로 | 용도 |
 |--------|------|------|
-| 메인 | `/dongbaek/index.html` | 시즌 달력, 출석 체크인, 참가 신청 |
+| 홈 | `/dongbaek/index.html` | 오늘 출석 체크인, 이번 주 점수 |
 | 내 기록 | `/dongbaek/my.html` | 개인 출석 요약, 예외 신청, 주간 현황 |
 | 운영 | `/dongbaek/admin.html` | 대시보드, 참가자·출석·예외·훈련표 관리 |
 
@@ -75,7 +77,7 @@
 
 | 모듈 | 파일 | 테스트 수 |
 |------|------|----------|
-| 시즌 달력 | `dongbaek-season.test.js` | 9 |
+| 시즌(주차 링) | `dongbaek-season.test.js` | 9 |
 | 체크인 | `dongbaek-checkin.test.js` | 6 |
 | PIN | `dongbaek-pin.test.js` | 5 |
 | **참가 관리** | **`dongbaek-participant.test.js`** | **13** |
@@ -92,7 +94,7 @@
 
 | 브랜치 | 상태 | 포함 기능 |
 |--------|------|-----------|
-| `main` | 배포 완료 | 시즌 달력, PIN 출석 |
+| `main` | 배포 완료 | 홈·출석, 주차 링 |
 | `feat/dongbaek-participant` | 푸시 완료 | 참가 관리, 예외 시스템 |
 | `feat/dongbaek-admin-dashboard` | 푸시 완료 | 운영 대시보드, 마이페이지 |
 | `feat/dongbaek-slots` | 푸시 완료 | 훈련표/슬롯 관리 |

@@ -23,6 +23,9 @@
     "qa:admin": "node scripts/qa-admin-attendance.mjs",
     "qa:member-home": "node scripts/qa-member-home.mjs",
     "check:content": "node scripts/dongbaek-content-check.mjs",
-    "check:dongbaek": "npm run lint:copy && npm run check:content && npm run audit:dongbaek && npm run smoke:dongbaek:live"
+    "ssot:check": "node scripts/dongbaek-ssot-sync.mjs check",
+    "ssot:log": "node scripts/dongbaek-ssot-sync.mjs log",
+    "ssot:list": "node scripts/dongbaek-ssot-sync.mjs list",
+    "check:dongbaek": "npm run ssot:check && npm run lint:copy && npm run check:content && npm run audit:dongbaek && npm run smoke:dongbaek:live"
   }
 }

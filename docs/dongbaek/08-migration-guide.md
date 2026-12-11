@@ -63,7 +63,7 @@ dmc_attendance_log/
 │   ├── my.html          # 회원 마이페이지
 │   ├── admin.html       # 운영 대시보드
 │   ├── app.js           # 출석 체크인 앱
-│   ├── season.js        # 시즌 달력 엔진 (클라이언트)
+│   ├── season.js        # 시즌 엔진 (클라이언트)
 │   ├── season-config.js # 시즌 설정 (day1, raceDate 등)
 │   └── checkin.js       # 출석 검증 (클라이언트)
 ├── functions/
@@ -137,7 +137,7 @@ firebase deploy
 
 | 모듈 | 테스트 수 |
 |------|----------|
-| 시즌 달력 | 9 |
+| 시즌 | 9 |
 | 체크인 | 6 |
 | PIN | 5 |
 | 참가 | 13 |

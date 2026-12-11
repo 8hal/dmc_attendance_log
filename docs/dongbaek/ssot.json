@@ -50,6 +50,7 @@
     "seasonDays": 90,
     "raceDate": "2027-03-21",
     "deadline": "2027-03-28",
+    "mileageVisibility": "private",
     "attendance": {
       "editWindow": "current-week",
       "weekClose": "week-sunday-23:59:59-KST",
@@ -61,12 +62,32 @@
       "futureDateAllowed": false
     },
     "allowedScoreTokens": ["0점", "1점", "0.5점", "3점"],
-    "forbiddenPhrases": ["주3회", "3회", "벌점", "미정", "추후공지", "TBD", "자리표시", "가안", "placeholder"]
+    "forbiddenPhrases": ["주3회", "3회", "벌점", "미정", "추후공지", "TBD", "자리표시", "가안", "placeholder"],
+    "finePolicy": {
+      "_comment": "주간 목표 미달 주마다 perWeek. 주 마감 때 정산(매일 00:10 KST 자동). 금액은 가안(변경 가능).",
+      "enabled": true,
+      "perWeek": 5000,
+      "currency": "KRW",
+      "settle": "week-close"
+    },
+    "distance": {
+      "_comment": "거리(마일리지) — 출석과 별개. 입력 경로는 배타적(미연동=수동만 / 연동=가민만). 점수·순위에 안 들어감.",
+      "manualEntry": "only-when-not-linked",
+      "linkedSource": "garmin-only",
+      "manualVisibilityDefault": "public",
+      "garminVisibilityDefault": "private",
+      "manualPhoto": "optional",
+      "manualOcr": "gemini-optional",
+      "manualInputLocation": "day-sheet",
+      "joinAsksWeeklyKmGoal": true,
+      "defaultWeeklyKmGoal": 0,
+      "countsTowardScore": false
+    }
   },
   "screens": {
     "_comment": "화면별 목적 · 반드시 있어야 할 정보(must) · 있으면 안 될 정보(mustNot). 공백 무시하고 대조.",
     "index.html": { "purpose": "오늘 출석과 이번 주 점수를 한 화면에서 끝낸다", "must": ["출석"], "mustNot": [] },
-    "my.html": { "purpose": "내 이번 주 목표 달성도(출석+거리)를 본다", "must": ["목표"], "mustNot": [] },
+    "my.html": { "purpose": "내 이번 주 출석과 거리 목표 달성도를 본다(가민 미연동이면 직접 기록)", "must": ["목표"], "mustNot": [] },
     "team.html": { "purpose": "우리 팀 출석·공개 거리·사진을 순위 없이 본다", "must": ["사진"], "mustNot": [] },
     "join.html": { "purpose": "명단에서 본인을 고르고 PIN·목표를 만든다", "must": ["주3점", "0.5점", "벌금"], "mustNot": ["가민"] },
     "exception.html": { "purpose": "못 뛴 날을 예외로 신청한다(운영진 승인)", "must": ["0.5점", "승인"], "mustNot": [] },

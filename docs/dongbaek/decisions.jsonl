@@ -1,0 +1,15 @@
+{"ts":"2026-12-11","area":"season","decision":"시즌 1일째를 2026-12-21(월)로 확정 — 대회일과 90일 차. 0주차(시범운영)는 12-14~12-20.","sets":{"season.day1Confirmed":"2026-12-21","policies.seasonDays":90}}
+{"ts":"2026-12-11","area":"attendance","decision":"0주차(시범운영) 출석은 허용하되 점수·집계에서 제외한다.","sets":{"policies.attendance.week0CheckIn":"allowed-excluded"}}
+{"ts":"2026-12-11","area":"attendance","decision":"주 마감은 그 주 일요일 23:59:59 KST. 마감 뒤 회원 수정 불가, 운영진 수정 가능.","sets":{"policies.attendance.weekClose":"week-sunday-23:59:59-KST","policies.attendance.memberEditAfterClose":false,"policies.attendance.adminEditAfterClose":true}}
+{"ts":"2026-12-11","area":"attendance","decision":"휴무(훈련일 아님)로 지정한 날은 출석할 수 없다.","sets":{"policies.attendance.restDayBlocksCheckIn":true}}
+{"ts":"2026-12-11","area":"gate","decision":"회원 화면(my·team·calendar·exception·garmin·more)은 기기 토큰 로그인 게이트(auth-guard). 토큰이 없으면 join.html?next=로 보낸다.","docs":["09-ia-and-scenarios.md"]}
+{"ts":"2026-12-11","area":"distance","decision":"거리 입력 경로는 배타적 — 가민 미연동이면 수동만, 연동하면 가민만 신뢰(연동 시 수동 UI 숨김).","sets":{"policies.distance.manualEntry":"only-when-not-linked","policies.distance.linkedSource":"garmin-only"}}
+{"ts":"2026-12-11","area":"distance","decision":"수동 거리는 기본 공개 — 팀 탭에 표시한다.","sets":{"policies.distance.manualVisibilityDefault":"public"}}
+{"ts":"2026-12-11","area":"distance","decision":"가민 거리는 기본 비공개 — 동의(opt-in) 시에만 팀에 공개한다(가민 약관·동의).","sets":{"policies.distance.garminVisibilityDefault":"private"}}
+{"ts":"2026-12-11","area":"distance","decision":"수동 거리 사진은 선택 — 사진이 있으면 OCR(Google Gemini, 일달천금과 같은 키)로 km·시간을 채운다.","sets":{"policies.distance.manualPhoto":"optional","policies.distance.manualOcr":"gemini-optional"},"docs":["06-watch-integration.md"]}
+{"ts":"2026-12-11","area":"distance","decision":"수동 거리 입력 위치는 '그 날' 시트의 '이 날 거리'.","sets":{"policies.distance.manualInputLocation":"day-sheet"}}
+{"ts":"2026-12-11","area":"distance","decision":"가입 화면에서 주간 목표(km)를 묻지 않는다 — 시계 없는 회원에게 채울 방법이 없는 값.","sets":{"policies.distance.joinAsksWeeklyKmGoal":false}}
+{"ts":"2026-12-11","area":"distance","decision":"거리는 출석 점수·순위에 들어가지 않는다.","sets":{"policies.distance.countsTowardScore":false}}
+{"ts":"2026-12-11","area":"home","decision":"가민 미연동 홈 히어로는 마일리지 링을 그리지 않고 출석 링만(1겹) 둔다.","docs":["06-watch-integration.md"]}
+{"ts":"2026-12-11","area":"distance","decision":"가입 화면에서 주간 목표(km)를 계속 묻는다 — 앞선 '묻지 않는다' 결정을 번복(수동 거리 입력이 생겨 시계 없어도 채울 수 있다).","sets":{"policies.distance.joinAsksWeeklyKmGoal":true}}
+{"ts":"2026-12-11","area":"etc","decision":"SSOT에 코드 사실 3종 추가: finePolicy(주 미달당 5,000원·가안)·mileageVisibility(private)·defaultWeeklyKmGoal(0=미설정).","sets":{"policies.finePolicy.enabled":true,"policies.finePolicy.perWeek":5000,"policies.finePolicy.settle":"week-close","policies.mileageVisibility":"private","policies.distance.defaultWeeklyKmGoal":0}}
