@@ -94,7 +94,7 @@
       "manualOcr": "gemini-optional",
       "manualInputLocation": "day-sheet",
       "joinAsksWeeklyKmGoal": true,
-      "defaultWeeklyKmGoal": 0,
+      "defaultWeeklyKmGoal": 50,
       "countsTowardScore": false
     }
   },
@@ -126,5 +126,5 @@
     "privacy-en.html"
   ],
   "recordStates": ["미입력", "예정", "완주", "DNF", "DNS", "기타"],
-  "exceptions": ["부상", "출장", "질병", "가족", "회사", "기타"]
+  "exceptions": ["부상", "질병", "휴가", "경조사", "일정", "기타"]
 }

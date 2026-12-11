@@ -87,7 +87,6 @@
       <!-- G 목표 작성 -->
       <section class="card step" id="step-goal" hidden>
         <div class="card-head"><h2>목표 작성</h2></div>
-        <p class="note-line">대회 목표를 적어 두면 기록 화면에서 달성 여부를 봅니다. 모두 입력해 주세요.</p>
         <label class="field"><span>목표 기록 (시:분:초)</span>
           <div class="time-input" id="goal-time">
             <input class="input ti" inputmode="numeric" maxlength="2" placeholder="시" data-u="h">
@@ -112,11 +111,10 @@
         <label class="field"><span>주간 목표 (km)</span>
           <div class="stepper" id="goal-week">
             <button type="button" class="st-btn" data-d="-5" aria-label="주간 목표 줄이기">−</button>
-            <input class="input st-input" id="goal-week-km" type="text" inputmode="numeric" value="70" autocomplete="off" aria-label="주간 목표 km">
+            <input class="input st-input" id="goal-week-km" type="text" inputmode="numeric" value="50" autocomplete="off" aria-label="주간 목표 km">
             <span class="st-unit">km</span>
             <button type="button" class="st-btn" data-d="5" aria-label="주간 목표 늘리기">＋</button>
           </div>
-          <p class="note-line">월 마일리지를 4로 나눈 값이 좋아요. 나중에 언제든 바꿀 수 있어요.</p>
         </label>
         <p class="note-line" id="goal-status"></p>
         <button type="button" class="btn btn-primary btn-block mt" id="btn-goal">저장하고 계속</button>
@@ -271,7 +269,7 @@
       });
     });
 
-    // 주간 목표 스텝퍼 — 기본 70km, 5km 단위, 0~500
+    // 주간 목표 스텝퍼 — 기본 50km, 5km 단위, 0~500
     const weekKmEl = document.getElementById("goal-week-km");
     function readWeekKm() {
       const v = Math.round(Number(weekKmEl.value) || 0);

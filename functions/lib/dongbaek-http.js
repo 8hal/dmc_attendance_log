@@ -89,9 +89,11 @@ function readBody(req) {
 function adminAuth(adminPw) {
   if (!adminPw) return { ok: false, status: 401, error: "운영진 비밀번호가 필요합니다." };
   const ownerPw = process.env.DMC_OWNER_PW;
-  const expected = process.env.DMC_ADMIN_PW || "dmc2008";
+  const expected = process.env.DMC_ADMIN_PW;
+  // 폴백 없음 — 환경변수가 없으면 인증을 거부한다(공개 저장소에 기본값을 두면 세계 공개 비번이 된다).
+  if (!expected && !ownerPw) return { ok: false, status: 503, error: "운영진 비밀번호가 설정되지 않았습니다." };
   if (ownerPw && adminPw === ownerPw) return { ok: true, role: "owner" };
-  if (adminPw === expected) return { ok: true, role: "operator" };
+  if (expected && adminPw === expected) return { ok: true, role: "operator" };
   return { ok: false, status: 401, error: "운영진 비밀번호가 맞지 않습니다." };
 }
 

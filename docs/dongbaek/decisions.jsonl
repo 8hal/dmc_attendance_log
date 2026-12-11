@@ -16,3 +16,5 @@
 {"ts":"2026-12-11","area":"naming","decision":"시즌 표기는 방 이름 + 연도('동백 시즌 2027'), 전역 시즌 번호를 쓰지 않는다","sets":{"season.label":"동백 시즌 2027","policies.seasonNaming.scheme":"room-year","policies.seasonNaming.label":"동백 시즌 2027","policies.seasonNaming.globalNumber":false}}
 {"ts":"2026-12-11","area":"auth","decision":"PIN은 새 기기 로그인에만 쓴다 — 출석 경로에서 PIN을 묻지 않는다(기기 토큰 불일치는 로그인 화면으로)","sets":{"policies.pinUsage.checkInRequiresPin":false,"policies.pinUsage.loginOnNewDevice":"pin","policies.pinUsage.deviceRecognition":"rememberToken"}}
 {"ts":"2026-12-11","area":"copy","decision":"안내 문구는 사용자에게 필요한 것만, 간결하게 — 설명·부연·해명 문장을 덧붙이지 않는다","sets":{"copy.noticePolicy":"안내 문구는 사용자에게 필요한 것만, 간결하게. 설명·부연·주의 문장을 덧붙이지 않는다(예: '출석에서는 PIN을 쓰지 않아요' 같은 해명 금지)."}}
+{"ts":"2026-12-11","area":"distance","decision":"가입 주간 목표 기본값 50km(70에서 변경) — join.html 스텝퍼 기본값과 SSOT를 50으로 맞춤","sets":{"policies.distance.defaultWeeklyKmGoal":50}}
+{"ts":"2026-12-11","area":"exception","decision":"예외 종류를 코드·문서와 통일(부상·질병·휴가·경조사·일정·기타) — SSOT가 화면에 없는 값(출장·가족·회사)을 갖고 있었다"}

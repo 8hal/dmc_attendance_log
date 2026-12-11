@@ -17,7 +17,7 @@ import os from "node:os";
 import path from "node:path";
 
 const args = process.argv.slice(2);
-let BASE = (args.find((a) => !a.startsWith("--")) || process.env.SCENARIO_BASE || "http://127.0.0.1:8778").replace(/\/$/, "");
+let BASE = (args.find((a) => /^https?:\/\//.test(a)) || process.env.SCENARIO_BASE || "http://127.0.0.1:8778").replace(/\/$/, "");
 const outIdx = args.indexOf("--out");
 const OUT = outIdx !== -1 ? args[outIdx + 1] : "qa-output";
 const onlyIdx = args.indexOf("--only");
@@ -121,22 +121,41 @@ try {
     await send("Page.addScriptToEvaluateOnNewDocument", { source: src }, session);
   };
 
+  // 목 준비 대기 — 준비 전에 돌면 모든 화면이 빈 상태로 찍힌다.
+  for (let i = 0; i < 20; i++) {
+    try {
+      const r = await fetch(`${BASE}/api/dongbaek?action=week-info`);
+      if (r.ok) break;
+    } catch {}
+    await sleep(500);
+  }
+
   for (const sc of scenarios) {
     await inject(sc.as || "member", sc.nick || NICK);
     const steps = [];
     let i = 0;
     for (const st of sc.steps) {
       i += 1;
-      const url = `${BASE}/dongbaek/${st.url}`;
-      await send("Page.navigate", { url }, session);
-      await sleep(st.wait || 1800);
+      if (!st.stay) {
+        const url = `${BASE}/dongbaek/${st.url}`;
+        await send("Page.navigate", { url }, session);
+        await sleep(st.wait || 1800);
+      }
       if (st.action) {
         const [an, arg] = String(st.action).split(":");
-        const expr = an === "adminTab"
-          ? `(()=>{const b=document.querySelector('[data-tab=${JSON.stringify(arg)}]'); if(b) b.click();})()`
-          : ACTIONS[an];
+        const setVal = (sel, v) => `(()=>{const e=document.querySelector(${JSON.stringify(sel)}); if(e){e.value=${JSON.stringify(v)}; e.dispatchEvent(new Event('input',{bubbles:true}));}})()`;
+        const fillTime = (sel, h, m, s) => `(()=>{const g=document.querySelector(${JSON.stringify(sel)}); if(!g)return; const b=[...g.querySelectorAll('input')]; [[0,${JSON.stringify(h)}],[1,${JSON.stringify(m)}],[2,${JSON.stringify(s)}]].forEach(([i,v])=>{if(b[i]){b[i].value=v; b[i].dispatchEvent(new Event('input',{bubbles:true}));}});})()`;
+        let expr = null;
+        if (an === "adminTab") expr = `(()=>{const b=document.querySelector('[data-tab=${JSON.stringify(arg)}]'); if(b) b.click();})()`;
+        else if (an === "joinPick") expr = `(()=>{const it=document.querySelector('.roster-item[data-nick=${JSON.stringify(arg)}]'); if(it) it.click(); const n=document.getElementById('btn-pick-next'); if(n && !n.disabled) n.click();})()`;
+        else if (an === "joinPin") expr = `(()=>{const set=(s,v)=>{const e=document.querySelector(s); if(e){e.value=v; e.dispatchEvent(new Event('input',{bubbles:true}));}}; set('#pin1',${JSON.stringify(arg)}); set('#pin2',${JSON.stringify(arg)}); const b=document.getElementById('btn-pin'); if(b) b.click();})()`;
+        else if (an === "joinGoal") expr = [fillTime("#goal-time", "4", "0", "0"), fillTime("#goal-pb", "4", "30", "0"), setVal("#goal-motto", "끝까지"), setVal("#goal-week-km", "50"), "(()=>{const b=document.getElementById('btn-goal'); if(b) b.click();})()"].join(";");
+        else expr = ACTIONS[an];
         if (expr) {
-          await send("Runtime.evaluate", { expression: expr, returnByValue: true }, session);
+          const r = await send("Runtime.evaluate", { expression: expr, returnByValue: true }, session);
+          if (r.result?.exceptionDetails) {
+            console.error(`⚠ ${sc.id} ${an} 동작 오류: ${r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text || ""}`);
+          }
           await sleep(st.after || 1200);
         }
       }

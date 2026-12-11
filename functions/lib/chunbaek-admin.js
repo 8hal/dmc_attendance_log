@@ -118,9 +118,10 @@ function requireAdmin(req) {
     return { ok: false, status: 401, error: "adminPw required" };
   }
   const ownerPw = process.env.DMC_OWNER_PW;
-  const expected = process.env.DMC_ADMIN_PW || "dmc2008";
+  const expected = process.env.DMC_ADMIN_PW;
+  if (!expected && !ownerPw) return { ok: false, status: 503, error: "admin password not configured" };
   if (ownerPw && adminPw === ownerPw) return { ok: true, role: "owner" };
-  if (adminPw === expected) return { ok: true, role: "operator" };
+  if (expected && adminPw === expected) return { ok: true, role: "operator" };
   return { ok: false, status: 401, error: "invalid password" };
 }
 
