@@ -105,6 +105,12 @@
             <input class="input ti" inputmode="numeric" maxlength="2" placeholder="초" data-u="s">
           </div>
         </label>
+        <label class="field"><span>목표 대회</span>
+          <select class="input" id="goal-race">
+            <option value="동아마라톤">동아마라톤 (2027-03-21)</option>
+            <option value="기타">기타</option>
+          </select>
+        </label>
         <label class="field"><span>각오 한 줄</span>
           <input class="input" id="goal-motto" maxlength="60" placeholder="예: 서브 3, 끝까지">
         </label>
@@ -287,12 +293,13 @@
       const goalTime = readTime("goal-time");
       const pb = readTime("goal-pb");
       const motto = document.getElementById("goal-motto").value.trim();
+      const goalRace = document.getElementById("goal-race").value;
       if (!goalTime) { status.textContent = "목표 기록을 입력해 주세요. (시:분)"; return; }
       if (!pb) { status.textContent = "PB를 입력해 주세요. (시:분)"; return; }
       if (!motto) { status.textContent = "각오를 입력해 주세요."; return; }
       document.getElementById("btn-goal").disabled = true;
       try {
-        const data = await api("save-goal", { nickname, goalTime, pb, motto, weeklyKmGoal: readWeekKm(), rememberToken: state.token });
+        const data = await api("save-goal", { nickname, goalTime, pb, motto, goalRace, weeklyKmGoal: readWeekKm(), rememberToken: state.token });
         if (!data.ok) { status.textContent = data.error || "저장하지 못했어요."; return; }
         show("guide");
       } finally {

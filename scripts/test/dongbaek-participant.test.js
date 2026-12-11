@@ -118,4 +118,18 @@ describe("dongbaek participant", async () => {
     assert.equal(Object.keys(p).includes("joinedAt"), false);
     assert.equal(Object.keys(p).includes("updatedAt"), false);
   });
+
+  it("목표 대회는 시즌 문서 옵션 중 하나 — 기본 동아마라톤", () => {
+    const opts = DONGBAEK_SEASON.goalRaceOptions;
+    assert.deepEqual(opts, ["동아마라톤", "기타"]);
+    const def = participant.validateGoal({ goalTime: "3:30:00", pb: "3:00:00", motto: "끝까지", options: opts, defaultRace: DONGBAEK_SEASON.defaultGoalRace });
+    assert.equal(def.ok, true);
+    assert.equal(def.goalRace, "동아마라톤");
+    const etc = participant.validateGoal({ goalTime: "3:30:00", pb: "3:00:00", motto: "끝까지", goalRace: "기타", options: opts, defaultRace: DONGBAEK_SEASON.defaultGoalRace });
+    assert.equal(etc.goalRace, "기타");
+    const bad = participant.validateGoal({ goalRace: "보스턴", options: opts, defaultRace: DONGBAEK_SEASON.defaultGoalRace });
+    assert.equal(bad.ok, false);
+    const rec = participant.buildParticipantRecord(DONGBAEK_SEASON, { nickname: "홍길동", joinDate: "2026-12-21", goalRace: "기타" });
+    assert.equal(rec.goalRace, "기타");
+  });
 });

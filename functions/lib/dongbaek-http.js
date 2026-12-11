@@ -637,6 +637,7 @@ async function handleDongbaekRequest(req, res) {
       goalTime: body.goalTime,
       adminPw: body.adminPw,
       todayKey: serverToday,
+      config,
     });
     if (!validation.ok) return res.status(400).json({ ok: false, error: validation.error });
     const { nickname: vNick, status: vStatus, netTime: vNet, goalTime: vGoal } = validation;
@@ -813,7 +814,7 @@ async function handleDongbaekRequest(req, res) {
     if (pin) return res.status(409).json({ ok: false, error: "이미 가입돼 있습니다. PIN으로 로그인해 주세요." });
     const confirmError = confirmPinError(body.pin, body.pinConfirm);
     if (confirmError) return res.status(400).json({ ok: false, error: confirmError });
-    const goal = validateGoal({ goalTime: body.goalTime, pb: body.pb, motto: body.motto });
+    const goal = validateGoal({ goalTime: body.goalTime, pb: body.pb, motto: body.motto, goalRace: body.goalRace, options: config.goalRaceOptions, defaultRace: config.defaultGoalRace });
     if (!goal.ok) return res.status(400).json({ ok: false, error: goal.error });
     const secret = createPinSecret(body.pin);
     if (!secret.ok) return res.status(400).json({ ok: false, error: secret.error });
@@ -821,14 +822,14 @@ async function handleDongbaekRequest(req, res) {
     secret.rememberHash = hashRememberToken(rememberToken);
     const { ok: _ok, error: _err, ...pinStored } = secret;
     await pinRef.set(pinStored);
-    const joinPatch = { goalTime: goal.goalTime, pb: goal.pb, motto: goal.motto, joinedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    const joinPatch = { goalTime: goal.goalTime, pb: goal.pb, motto: goal.motto, goalRace: goal.goalRace, joinedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
     if (body.weeklyKmGoal !== undefined) {
       const wkg = validateWeeklyKmGoal(body.weeklyKmGoal);
       if (!wkg.ok) return res.status(400).json({ ok: false, error: wkg.error });
       joinPatch.weeklyKmGoal = wkg.weeklyKmGoal;
     }
     await partRef.set(joinPatch, { merge: true });
-    return res.json({ ok: true, rememberToken, nickname, goal: { goalTime: goal.goalTime, pb: goal.pb, motto: goal.motto, weeklyKmGoal: joinPatch.weeklyKmGoal } });
+    return res.json({ ok: true, rememberToken, nickname, goal: { goalTime: goal.goalTime, pb: goal.pb, motto: goal.motto, goalRace: goal.goalRace, weeklyKmGoal: joinPatch.weeklyKmGoal } });
   }
 
   if (action === "login") {
@@ -861,9 +862,10 @@ async function handleDongbaekRequest(req, res) {
     } else {
       return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
     }
-    const goal = validateGoal({ goalTime: body.goalTime, pb: body.pb, motto: body.motto });
+    const goal = validateGoal({ goalTime: body.goalTime, pb: body.pb, motto: body.motto, goalRace: body.goalRace, options: config.goalRaceOptions, defaultRace: config.defaultGoalRace });
     if (!goal.ok) return res.status(400).json({ ok: false, error: goal.error });
     const patch = { goalTime: goal.goalTime, pb: goal.pb, motto: goal.motto, updatedAt: new Date().toISOString() };
+    if (body.goalRace !== undefined) patch.goalRace = goal.goalRace;
     if (typeof body.distancePublic === "boolean") patch.distancePublic = body.distancePublic;
     if (body.weeklyKmGoal !== undefined) {
       const wkg = validateWeeklyKmGoal(body.weeklyKmGoal);

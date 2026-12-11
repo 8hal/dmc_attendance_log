@@ -24,8 +24,8 @@
         { "screen": "홈 (비로그인)", "url": "index.html", "do": "앱을 연다", "expect": ["시작하기", "로그인"] },
         { "screen": "가입 · 웰컴", "url": "join.html", "do": "시작하기를 누른다", "expect": ["동백 시즌 2027", "시작하기"] },
         { "screen": "가입 · 본인 선택", "url": "join.html", "action": "joinStart", "do": "시작하기를 누른다", "expect": ["본인을 선택하세요", "다음"], "after": 2000 },
-        { "screen": "가입 · PIN 만들기", "url": "join.html", "stay": true, "action": "joinPick:가람", "do": "명단에서 본인을 고르고 다음", "expect": ["PIN 만들기", "PIN 만들고 계속"], "after": 1400 },
-        { "screen": "가입 · 목표 작성", "url": "join.html", "stay": true, "action": "joinPin:2468", "do": "PIN을 두 번 넣는다", "expect": ["목표 작성", "목표 기록"], "after": 1800 },
+        { "screen": "가입 · PIN 만들기", "url": "join.html", "stay": true, "action": "joinPick:롸져", "do": "명단에서 본인을 고르고 다음", "expect": ["PIN 만들기", "PIN 만들고 계속"], "after": 1400 },
+        { "screen": "가입 · 목표 작성", "url": "join.html", "stay": true, "action": "joinPin:2468", "do": "PIN을 두 번 넣는다", "expect": ["목표 작성", "목표 기록", "목표 대회"], "after": 1800 },
         { "screen": "가입 · 이용 안내", "url": "join.html", "stay": true, "action": "joinGoal", "do": "목표를 넣고 저장한다", "expect": ["이렇게 출석해요", "동백 시작하기"], "after": 1800 }
       ]
     },

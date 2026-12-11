@@ -52,6 +52,11 @@
       "label": "동백 시즌 2027",
       "globalNumber": false
     },
+    "goalRace": {
+      "_comment": "회원마다 목표 대회가 다를 수 있다 — 동아마라톤이 아닌 사람도 있다(춘백도 춘천/JTBC/기타였다). 가입 때 2가지 중 고른다. 대회일·기록 마감은 시즌 문서에서 오고 소스 상수로 박지 않는다.",
+      "options": ["동아마라톤", "기타"],
+      "default": "동아마라톤"
+    },
     "weeklyGoalPoints": 3,
     "attendancePoint": 1,
     "exceptionPoint": 0.5,

@@ -1,18 +1,24 @@
 // 동백 대회 기록 관리 (Must-have #6)
 // 상태: 미입력, 예정, 완주, DNF, DNS, 기타
 // 완주는 넷타임이 있고 2:00:00이 아니다.
-// 기록 마감: 대회일(2027-03-21) + 7일 = 2027-03-28 24:00 KST
+// 기록 마감·대회일은 시즌 문서(season-config.js)에서 온다 — 소스 상수로 박지 않는다(PRD 05 §158).
 // 마감 후 회원 수정은 거부, 운영자 수정은 로그 보존
 
 import { normalizeNickname } from "./checkin.js";
 import { deriveSeason } from "./season.js";
+import { DONGBAEK_SEASON } from "./season-config.js";
 
 export const RECORD_STATUSES = ["미입력", "예정", "완주", "DNF", "DNS", "기타"];
-export const RECORD_DEADLINE = "2027-03-28";
-export const RECORD_DEADLINE_TIME = "24:00";
-export const RECORD_DEADLINE_ZONE = "Asia/Seoul";
 
-const RACE_DATE = "2027-03-21";
+// 시즌 문서에서 대회일·마감을 읽는다(config를 주면 그것을, 없으면 확정 시즌).
+function seasonDeadline(config) {
+  const c = config || DONGBAEK_SEASON;
+  return {
+    raceDate: c.raceDate,
+    deadline: `${c.recordDeadline}T${c.recordDeadlineTime || "24:00"}:00+09:00`,
+    zone: c.recordDeadlineZone || "Asia/Seoul",
+  };
+}
 
 export function recordDocId(seasonId, nickname) {
   const name = normalizeNickname(nickname);
@@ -39,7 +45,7 @@ export function formatTime(seconds) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-export function validateRecord({ nickname, status, netTime, goalTime, adminPw, todayKey }) {
+export function validateRecord({ nickname, status, netTime, goalTime, adminPw, todayKey, config }) {
   const name = normalizeNickname(nickname);
   if (!name) return { ok: false, error: "닉네임을 입력해 주세요." };
 
@@ -56,11 +62,13 @@ export function validateRecord({ nickname, status, netTime, goalTime, adminPw, t
   const goal = parseTime(goalTime);
   if (goalTime && !goal) return { ok: false, error: "목표 시간 형식이 올바르지 않습니다." };
 
-  // 마감 검사 (운영자 제외)
+  // 마감 검사 (운영자 제외). 마감은 그 날 24:00 = 다음날 00:00이므로 그 시각부터 거부한다
+  // (todayKey는 날짜 키라 하루 단위 — `>`로 두면 마감 다음 날 하루가 더 열린다).
   if (!adminPw && todayKey) {
-    const deadline = new Date(`${RECORD_DEADLINE}T${RECORD_DEADLINE_TIME}:00+09:00`);
+    const { deadline } = seasonDeadline(config);
+    const dl = new Date(deadline);
     const today = new Date(`${todayKey}T00:00:00+09:00`);
-    if (today > deadline) {
+    if (today >= dl) {
       return { ok: false, error: "기록 마감이 지났습니다. 운영자에게 문의해 주세요." };
     }
   }
@@ -72,7 +80,7 @@ export function buildRecord(config, { nickname, status, netTime, goalTime, admin
   const record = {
     seasonId: config.id,
     nickname,
-    raceDate: RACE_DATE,
+    raceDate: seasonDeadline(config).raceDate,
     status,
     netTime: netTime || null,
     goalTime: goalTime || null,

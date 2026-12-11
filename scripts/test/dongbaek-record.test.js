@@ -79,4 +79,15 @@ describe("dongbaek record", async () => {
     const result = record.validateRecord({ nickname: "홍길동", status: "DNS", todayKey: "2027-03-22" });
     assert.equal(result.ok, true);
   });
+
+  it("기록 마감은 시즌 문서에서 온다 — 소스 상수가 아니다", async () => {
+    const { DONGBAEK_SEASON } = await import(path.join(__dirname, "../../dongbaek/season-config.js"));
+    // 확정 시즌 마감(2027-03-28 24:00 KST) 뒤는 거부, 앞은 허용
+    assert.equal(record.validateRecord({ nickname: "홍길동", status: "DNS", todayKey: "2027-04-01", config: DONGBAEK_SEASON }).ok, false);
+    assert.equal(record.validateRecord({ nickname: "홍길동", status: "DNS", todayKey: "2027-03-22", config: DONGBAEK_SEASON }).ok, true);
+    // 다른 시즌 설정을 주면 그 마감을 따른다(상수가 박혀 있지 않다는 증거)
+    const other = { ...DONGBAEK_SEASON, recordDeadline: "2027-01-31" };
+    assert.equal(record.validateRecord({ nickname: "홍길동", status: "DNS", todayKey: "2027-02-01", config: other }).ok, false);
+    assert.equal(record.validateRecord({ nickname: "홍길동", status: "DNS", todayKey: "2027-01-30", config: other }).ok, true);
+  });
 });

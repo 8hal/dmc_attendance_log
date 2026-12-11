@@ -137,7 +137,8 @@ const MEMBERS = [
 for (const m of MEMBERS) store.set(`members/${encodeURIComponent(m.nickname)}`, clone(m));
 
 // 이미 명단에 올라 있는 참가자(가입 전 상태). 바다는 페르소나 가입 TC 의 대상.
-for (const nick of ["바다", "가람", "별하"]) {
+// 롸져는 시나리오 S2(가입 흐름) 전용 — 페르소나는 쓰지 않아 서로 안 부딪힌다.
+for (const nick of ["바다", "가람", "별하", "롸져"]) {
   const m = MEMBERS.find((x) => x.nickname === nick);
   const rec = buildParticipantRecord(DONGBAEK_SEASON, { nickname: nick, joinDate: DONGBAEK_SEASON.day1, team: m.team });
   store.set(`dongbaek_participants/${participantDocId(DONGBAEK_SEASON.id, nick)}`, clone(rec));

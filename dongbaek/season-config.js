@@ -23,6 +23,9 @@ export const DONGBAEK_SEASON = {
   name: "동백",
   label: "동백 시즌 2027",
   raceName: "2027 서울마라톤 겸 제97회 동아마라톤",
+  // 회원마다 목표 대회가 다를 수 있다(춘백도 춘천/JTBC/기타였다). 가입 때 2가지 중 고른다.
+  goalRaceOptions: ["동아마라톤", "기타"],
+  defaultGoalRace: "동아마라톤",
   day1: override || DAY1,
   day1Confirmed: DAY1,
   day1Status: override ? "override" : "confirmed",
