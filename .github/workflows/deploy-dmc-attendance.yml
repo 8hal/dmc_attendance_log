@@ -69,6 +69,17 @@ jobs:
         if: inputs.deploy_target == 'functions-all'
         run: npx firebase-tools@13.29.1 deploy --only functions --project dmc-attendance --non-interactive
 
+      # 폴백 제거(2026-12) 안전장치 — DMC_ADMIN_PW 가 없으면 배포하지 않는다(운영진 화면 잠금 방지).
+      # 값은 절대 찍지 않는다 — 이름만 확인한다(공개 저장소라 로그가 공개된다).
+      - name: Guard — 운영진 비밀번호 설정 확인
+        if: inputs.deploy_target == 'functions-dongbaek' || inputs.deploy_target == 'hosting-and-dongbaek' || inputs.deploy_target == 'functions-all'
+        run: |
+          svc="$(gcloud run services list --region=asia-northeast3 --format='value(metadata.name)' --filter='metadata.name~dongbaek' | head -1)"
+          test -n "$svc"
+          names="$(gcloud run services describe "$svc" --region=asia-northeast3 --format='value(spec.template.spec.containers[0].env[].name)' | tr ';' '\n')"
+          echo "환경변수 이름: $(echo "$names" | tr '\n' ' ')"
+          echo "$names" | grep -qx "DMC_ADMIN_PW" || { echo "::error::DMC_ADMIN_PW 가 Cloud Run 서비스에 없습니다 — 이대로 배포하면 운영진 화면에 들어갈 수 없습니다. 먼저 설정하세요."; exit 1; }
+
       # 동백(Http only) — 스케줄 작업 없이 동백 함수만 올린다(functions-all 은 Scheduler IAM 필요).
       - name: Deploy Functions (dongbaek)
         if: inputs.deploy_target == 'functions-dongbaek' || inputs.deploy_target == 'hosting-and-dongbaek'
