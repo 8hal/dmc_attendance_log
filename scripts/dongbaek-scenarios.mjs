@@ -60,17 +60,25 @@ const ACTIONS = {
   openDay: "(()=>{const d=document.querySelector('button.wd2'); if(d) d.click();})()",
 };
 
-async function memberToken() {
+async function memberToken(nick = NICK) {
   const post = async (action, body) => {
     try {
       const r = await fetch(`${BASE}/api/dongbaek?action=${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       return await r.json();
     } catch { return {}; }
   };
-  let j = await post("login", { nickname: NICK, pin: PIN, remember: true });
-  if (!j.rememberToken) j = await post("join", { nickname: NICK, pin: PIN, pinConfirm: PIN });
+  let j = await post("login", { nickname: nick, pin: PIN, remember: true });
+  if (!j.rememberToken) j = await post("join", { nickname: nick, pin: PIN, pinConfirm: PIN });
   return j.rememberToken || "";
 }
+const tokenCache = {};
+const tokenFor = async (nick) => {
+  if (nick in tokenCache) return tokenCache[nick];
+  let t = await memberToken(nick);
+  if (!t) { await sleep(1200); t = await memberToken(nick); }
+  if (!t) console.error(`⚠ ${nick} 토큰을 못 받았습니다 — 목 서버가 떠 있는지 확인하세요.`);
+  return (tokenCache[nick] = t);
+};
 
 const spec = JSON.parse(fs.readFileSync("docs/dongbaek/scenarios.json", "utf8"));
 const scenarios = (spec.scenarios || []).filter((s) => !ONLY || ONLY.includes(s.id));
@@ -102,19 +110,19 @@ try {
   await send("Page.enable", {}, session);
   await send("Emulation.setDeviceMetricsOverride", { width: 430, height: 900, deviceScaleFactor: 2, mobile: true }, session);
 
-  const token = await memberToken();
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: clockSrc }, session);
-  const inject = async (as) => {
+  const clockReady = await send("Page.addScriptToEvaluateOnNewDocument", { source: clockSrc }, session);
+  const inject = async (as, nick) => {
+    const token = as === "member" ? await tokenFor(nick) : "";
     const src = as === "admin"
       ? `try{localStorage.removeItem('dongbaek-device');sessionStorage.setItem('dongbaek-admin-pw',${JSON.stringify(ADMIN_PW)})}catch(e){}`
       : as === "member" && token
-        ? `try{localStorage.setItem('dongbaek-device',JSON.stringify({nickname:${JSON.stringify(NICK)},token:${JSON.stringify(token)}}))}catch(e){}`
+        ? `try{localStorage.setItem('dongbaek-device',JSON.stringify({nickname:${JSON.stringify(nick)},token:${JSON.stringify(token)}}))}catch(e){}`
         : `try{localStorage.removeItem('dongbaek-device')}catch(e){}`;
     await send("Page.addScriptToEvaluateOnNewDocument", { source: src }, session);
   };
 
   for (const sc of scenarios) {
-    await inject(sc.as || "member");
+    await inject(sc.as || "member", sc.nick || NICK);
     const steps = [];
     let i = 0;
     for (const st of sc.steps) {
@@ -134,6 +142,8 @@ try {
       }
       const ev = await send("Runtime.evaluate", { expression: "document.body.innerText", returnByValue: true }, session);
       const text = (ev.result?.result?.value || "").replace(/\n{3,}/g, "\n\n").trim();
+      const pv = await send("Runtime.evaluate", { expression: `[...document.querySelectorAll('input[placeholder],textarea[placeholder]')].map(e=>e.placeholder).filter(Boolean).join('\\n')`, returnByValue: true }, session);
+      const placeholders = (pv.result?.result?.value || "").trim();
       let shot = null;
       try {
         const ss = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true }, session);
@@ -144,8 +154,9 @@ try {
         }
       } catch {}
       const expect = st.expect || [];
-      const missing = st.gap ? [] : expect.filter((s) => !text.includes(s));
-      steps.push({ screen: st.screen, url: st.url, action: st.action || "", expect, missing, gap: st.gap || "", text, shot });
+      const haystack = placeholders ? text + "\n" + placeholders : text;
+      const missing = st.gap ? [] : expect.filter((s) => !haystack.includes(s));
+      steps.push({ screen: st.screen, url: st.url, action: st.action || "", expect, missing, gap: st.gap || "", text, placeholders, shot });
     }
     results.push({ id: sc.id, title: sc.title, as: sc.as, steps });
   }
@@ -194,7 +205,7 @@ ${results.map((r) => {
     + r.steps.map((s, i) => `<h3>${i + 1}. ${esc(s.screen)} <span class="meta">${esc(s.url)}${s.action ? " · " + esc(s.action) : ""}</span></h3>
 <div class="step">${s.shot ? `<img src="${esc(s.shot)}" alt="${esc(s.screen)}">` : ""}<div class="txt">
 <div>${s.expect.map((x) => `<span class="chip ${s.missing.includes(x) ? "no" : "ok"}">${s.missing.includes(x) ? "✗" : "✓"} ${esc(x)}</span>`).join("")}</div>
-<pre>${esc(s.text)}</pre></div></div>`).join("");
+<pre>${esc(s.text)}</pre>${s.placeholders ? `<div class="meta">입력칸 안내문(placeholder): ${esc(s.placeholders).split("\\n").join(" · ")}</div>` : ""}</div></div>`).join("");
 }).join("")}
 </body></html>`;
 fs.writeFileSync(path.join(outDir, "scenarios.html"), html);

@@ -186,6 +186,18 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (url.pathname === "/api/garmin") {
+    // 가민 상태 — 목은 바다만 연동된 것으로 둔다(토큰 시드와 맞춤).
+    const nickname = url.searchParams.get("nickname") || "";
+    const linked = nickname === "바다";
+    const body = url.searchParams.get("action") === "garmin-status"
+      ? { ok: true, connected: linked, garminId: linked ? "mock-bada" : null }
+      : { ok: false, error: "mock: 지원하지 않는 garmin action" };
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify(body));
+    return;
+  }
+
   // 정적: /dongbaek/<file> (페르소나 페이지 TC)
   const m = req.method === "GET" ? url.pathname.match(/^\/dongbaek\/?(.*)$/) : null;
   if (m) {
