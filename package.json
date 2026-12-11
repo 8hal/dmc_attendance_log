@@ -29,6 +29,7 @@
     "check:dongbaek": "npm run ssot:check && npm run lint:copy && npm run check:content && npm run audit:dongbaek && npm run smoke:dongbaek:live",
     "scenarios:dongbaek": "node scripts/dongbaek-scenarios.mjs",
     "scenarios:dongbaek:html": "node scripts/dongbaek-scenarios.mjs --out qa-output",
-    "map:dongbaek": "node scripts/dongbaek-scenario-map.mjs"
+    "map:dongbaek": "node scripts/dongbaek-scenario-map.mjs",
+    "dongbaek:bulk-participants": "node scripts/dongbaek-bulk-participants.mjs"
   }
 }

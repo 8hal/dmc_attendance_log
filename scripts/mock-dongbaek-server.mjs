@@ -133,6 +133,7 @@ const MEMBERS = [
   { nickname: "가람", realName: "이강", team: "T5" },
   { nickname: "롸져", realName: "이로저", team: "S" },
   { nickname: "감춤", realName: "숨김", team: "T3", hidden: true },
+  { nickname: "완주", realName: "한완주", team: "T4" }, // 참가자 아님 — 일괄 등록 스크립트 검증용
 ];
 for (const m of MEMBERS) store.set(`members/${encodeURIComponent(m.nickname)}`, clone(m));
 
