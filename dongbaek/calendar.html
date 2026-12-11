@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
+  <script src="auth-guard.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a0e13">
   <title>동백 주차 링</title>
@@ -38,14 +39,6 @@
         <div class="progress"><div class="progress-fill" id="cal-progress"></div></div>
         <p class="note-line" id="cal-note"></p>
       </section>
-
-      <div id="loginCard" class="card">
-        <div class="card-head"><h2>내 주차 링</h2></div>
-        <label class="field"><span>닉네임</span>
-          <input class="input" id="wkNick" maxlength="40" placeholder="닉네임 입력">
-        </label>
-        <button class="btn btn-primary" id="loadBtn">조회</button>
-      </div>
 
       <section class="card" id="listCard" hidden>
         <div class="card-head"><h2>주차 링</h2><span class="pill" id="wk-count">—</span></div>
@@ -109,7 +102,6 @@
       const data = await fetch(`${API}?action=my-weeks&nickname=${encodeURIComponent(nick)}`)
         .then((r) => r.json()).catch(() => ({}));
       if (!data.ok) { alert(data.error || "불러오지 못했어요."); return; }
-      document.getElementById("loginCard").hidden = true;
       document.getElementById("listCard").hidden = false;
       const weeks = data.weeks || [];
       const elapsed = weeks.filter((w) => w.current || w.closed);
@@ -143,19 +135,10 @@
       }
     }
 
-    document.getElementById("loadBtn").addEventListener("click", () => {
-      const v = document.getElementById("wkNick").value.trim();
-      if (v) load(v);
-    });
-    document.getElementById("wkNick").addEventListener("keydown", (e) => {
-      const v = e.target.value.trim();
-      if (e.key === "Enter" && v) load(v);
-    });
-
-    try {
-      const device = JSON.parse(localStorage.getItem("dongbaek-device") || "null");
-      if (device && device.nickname) { document.getElementById("wkNick").value = device.nickname; load(device.nickname); }
-    } catch (_) {}
+    function deviceNick() {
+      try { const d = JSON.parse(localStorage.getItem("dongbaek-device") || "null"); return d && d.nickname ? d.nickname : ""; } catch (_) { return ""; }
+    }
+    load(deviceNick());
   </script>
 </body>
 </html>

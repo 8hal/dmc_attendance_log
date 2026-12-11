@@ -95,6 +95,13 @@ try {
   await c.send("Log.enable", {}, session);
   await c.send("Network.enable", {}, session);
   await c.send("Page.enable", {}, session);
+  // 회원 화면은 로그인 가드(auth-guard.js)가 토큰 없으면 join.html로 보낸다.
+  // 회원 화면을 실제로 검수하려면 SMOKE_NICK + SMOKE_TOKEN 을 넘긴다(목에서 join/login 토큰).
+  if (process.env.SMOKE_TOKEN) {
+    await c.send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `try{localStorage.setItem('dongbaek-device',JSON.stringify({nickname:${JSON.stringify(process.env.SMOKE_NICK || "")},token:${JSON.stringify(process.env.SMOKE_TOKEN)}}))}catch(e){}`,
+    }, session);
+  }
   await c.send("Emulation.setDeviceMetricsOverride", { width: 430, height: 900, deviceScaleFactor: 2, mobile: true }, session);
 
   for (const p of PAGES) {

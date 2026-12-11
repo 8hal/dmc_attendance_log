@@ -120,11 +120,18 @@
         </ul>
         <button type="button" class="btn btn-primary btn-block mt" id="btn-finish">동백 시작하기</button>
       </section>
+
+      <p class="foot">가입 전에 <a href="privacy.html">개인정보처리방침</a> · <a href="privacy-en.html">Privacy (EN)</a>을 확인해 주세요.</p>
     </div>
   </div>
   <script>
     const API = "/api/dongbaek";
     const DEVICE_KEY = "dongbaek-device";
+    // 로그인 뒤 돌아갈 화면 — 같은 폴더의 .html 만 허용(오픈 리다이렉트 방지).
+    const NEXT = (() => {
+      const n = new URLSearchParams(location.search).get("next") || "";
+      return /^[a-z0-9._-]+\.html$/i.test(n) && n !== "join.html" ? n : "index.html";
+    })();
     const steps = ["welcome", "pick", "pin", "goal", "guide"];
     const state = { member: null, token: "" };
 
@@ -142,7 +149,7 @@
     }
 
     // 이미 로그인된 기기면 홈으로
-    if (device()?.token) location.replace("index.html");
+    if (device()?.token) location.replace(NEXT);
 
     document.getElementById("btn-start").addEventListener("click", () => { loadRoster(); show("pick"); });
 
@@ -218,7 +225,7 @@
           const data = await api("login", { nickname, pin, remember: true });
           if (!data.ok) { status.textContent = data.error || "로그인하지 못했어요."; return; }
           writeDevice({ nickname, token: data.rememberToken });
-          location.replace("index.html");
+          location.replace(NEXT);
         } else {
           const pin2 = document.getElementById("pin2").value.trim();
           const data = await api("join", { nickname, pin, pinConfirm: pin2 });
@@ -272,7 +279,7 @@
       }
     }
     document.getElementById("btn-goal").addEventListener("click", () => saveGoal());
-    document.getElementById("btn-finish").addEventListener("click", () => location.replace("index.html"));
+    document.getElementById("btn-finish").addEventListener("click", () => location.replace(NEXT));
 
     show("welcome");
   </script>

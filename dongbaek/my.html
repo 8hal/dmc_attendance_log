@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
+  <script src="auth-guard.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a0e13">
   <title>동백 주간</title>
@@ -34,14 +35,6 @@
     </header>
 
     <div class="wrap">
-      <div id="loginCard" class="card">
-        <div class="card-head"><h2>내 주간 보기</h2></div>
-        <label class="field"><span>닉네임</span>
-          <input class="input" id="myNick" maxlength="40" placeholder="닉네임 입력">
-        </label>
-        <button class="btn btn-primary" id="loadBtn">조회</button>
-      </div>
-
       <div id="myDashboard" style="display:none">
         <!-- 거리(마일리지) — 이번 주 목표 링 -->
         <section class="mt-hero">
@@ -127,14 +120,16 @@
   function fmtKo(k) { const [, m, d] = k.split("-"); return `${Number(m)}/${Number(d)}(${weekdayKo(k)})`; }
   function today() { return weekInfo.today || todayKST(); }
 
-  document.getElementById("loadBtn").addEventListener("click", loadMyPage);
-  document.getElementById("myNick").addEventListener("keydown", (e) => { if (e.key === "Enter") loadMyPage(); });
+  document.getElementById("loadBtn") && document.getElementById("loadBtn").addEventListener("click", loadMyPage);
+
+  function deviceNick() {
+    try { const d = JSON.parse(localStorage.getItem("dongbaek-device") || "null"); return d && d.nickname ? d.nickname : ""; } catch (_) { return ""; }
+  }
 
   async function loadMyPage() {
-    const nick = document.getElementById("myNick").value.trim();
+    const nick = deviceNick();
     if (!nick) return;
     currentNick = nick;
-    document.getElementById("loginCard").style.display = "none";
     document.getElementById("myDashboard").style.display = "block";
     const enc = encodeURIComponent(nick);
 
@@ -334,10 +329,7 @@
     return await res.json();
   }
 
-  try {
-    const device = JSON.parse(localStorage.getItem("dongbaek-device") || "null");
-    if (device && device.nickname) { document.getElementById("myNick").value = device.nickname; loadMyPage(); }
-  } catch (_) {}
+  loadMyPage();
   </script>
 </body>
 </html>

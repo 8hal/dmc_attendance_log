@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
+  <script src="auth-guard.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a0e13">
   <title>동백 예외 신청</title>
@@ -31,11 +32,7 @@
 
     <div class="wrap">
       <section class="card">
-        <div class="card-head"><h2>누구신가요</h2><span class="pill" id="who-pill">—</span></div>
-        <label class="field" id="nickField"><span>닉네임</span>
-          <input class="input" id="excNick" maxlength="40" placeholder="닉네임 입력">
-        </label>
-        <button class="btn btn-primary" id="loadBtn">불러오기</button>
+        <div class="card-head"><h2>신청자</h2><span class="pill" id="who-pill">—</span></div>
       </section>
 
       <section class="card" id="formCard" hidden>
@@ -84,11 +81,9 @@
   function fmtKo(k) { const [, m, d] = k.split("-"); return `${Number(m)}/${Number(d)}(${weekdayKo(k)})`; }
   function today() { return weekInfo.today || todayKST(); }
 
-  document.getElementById("loadBtn").addEventListener("click", () => {
-    const v = document.getElementById("excNick").value.trim();
-    if (v) load(v);
-  });
-  document.getElementById("excNick").addEventListener("keydown", (e) => { if (e.key === "Enter") { const v = document.getElementById("excNick").value.trim(); if (v) load(v); } });
+  function deviceNick() {
+    try { const d = JSON.parse(localStorage.getItem("dongbaek-device") || "null"); return d && d.nickname ? d.nickname : ""; } catch (_) { return ""; }
+  }
 
   async function load(nickname) {
     nick = nickname;
@@ -164,10 +159,7 @@
     renderHistory();
   });
 
-  try {
-    const device = JSON.parse(localStorage.getItem("dongbaek-device") || "null");
-    if (device && device.nickname) { document.getElementById("excNick").value = device.nickname; load(device.nickname); }
-  } catch (_) {}
+  load(deviceNick());
   </script>
 </body>
 </html>

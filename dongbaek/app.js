@@ -281,6 +281,14 @@ function showLogin() {
   heroWeek.hidden = true;
   noteEl.textContent = "";
   heroTools.hidden = true;
+  // 로그아웃 상태에는 회원 화면 요소를 감춘다 — 로그인 카드만 남긴다.
+  for (const sel of ["#hero", "#current-week", "#photo-card", ".fold", ".foot"]) {
+    const el = document.querySelector(sel);
+    if (el) el.hidden = true;
+  }
+  // 탭바도 감춘다(로그아웃에선 탭이 전부 로그인으로 튕긴다). hidden 속성이 display:flex에 덮이므로 style로 끈다.
+  const tb = document.querySelector(".tabbar");
+  if (tb) tb.style.display = "none";
 }
 
 function setState(kind, text) {
