@@ -29,6 +29,12 @@
     .time-input { display: flex; align-items: center; gap: 8px; }
     .time-input .ti { width: auto; flex: 1; min-width: 0; text-align: center; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .time-input .ti-sep { color: var(--muted); font-weight: 800; font-size: 18px; }
+    /* 주간 목표 스텝퍼 */
+    .stepper { display: flex; align-items: center; gap: 10px; }
+    .stepper .st-btn { width: 46px; height: 46px; flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; font-size: 22px; font-weight: 700; color: var(--text); cursor: pointer; line-height: 1; }
+    .stepper .st-btn:active { background: var(--accent-tint); }
+    .stepper .st-input { width: auto; flex: 1; min-width: 0; text-align: center; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stepper .st-unit { font-weight: 700; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -103,6 +109,15 @@
         </label>
         <label class="field"><span>각오 한 줄</span>
           <input class="input" id="goal-motto" maxlength="60" placeholder="예: 서브 3, 끝까지">
+        </label>
+        <label class="field"><span>주간 목표 (km)</span>
+          <div class="stepper" id="goal-week">
+            <button type="button" class="st-btn" data-d="-5" aria-label="주간 목표 줄이기">−</button>
+            <input class="input st-input" id="goal-week-km" type="text" inputmode="numeric" value="70" autocomplete="off" aria-label="주간 목표 km">
+            <span class="st-unit">km</span>
+            <button type="button" class="st-btn" data-d="5" aria-label="주간 목표 늘리기">＋</button>
+          </div>
+          <p class="note-line">월 마일리지를 4로 나눈 값이 좋아요. 나중에 언제든 바꿀 수 있어요.</p>
         </label>
         <p class="note-line" id="goal-status"></p>
         <button type="button" class="btn btn-primary btn-block mt" id="btn-goal">저장하고 계속</button>
@@ -221,7 +236,7 @@
           location.replace("index.html");
         } else {
           const pin2 = document.getElementById("pin2").value.trim();
-          const data = await api("join", { nickname, pin, pinConfirm: pin2 });
+          const data = await api("join", { nickname, pin, pinConfirm: pin2, weeklyKmGoal: readWeekKm() });
           if (!data.ok) { status.textContent = data.error || "가입하지 못했어요."; return; }
           state.token = data.rememberToken;
           writeDevice({ nickname, token: data.rememberToken });
@@ -253,6 +268,18 @@
       });
     });
 
+    // 주간 목표 스텝퍼 — 기본 70km, 5km 단위, 0~500
+    const weekKmEl = document.getElementById("goal-week-km");
+    function readWeekKm() {
+      const v = Math.round(Number(weekKmEl.value) || 0);
+      return Math.max(0, Math.min(500, v));
+    }
+    document.querySelectorAll("#goal-week .st-btn").forEach((b) => {
+      b.addEventListener("click", () => { weekKmEl.value = String(readWeekKm() + Number(b.dataset.d)); });
+    });
+    weekKmEl.addEventListener("input", () => { weekKmEl.value = weekKmEl.value.replace(/\D/g, "").slice(0, 3); });
+    weekKmEl.addEventListener("blur", () => { weekKmEl.value = String(readWeekKm()); });
+
     async function saveGoal() {
       const nickname = state.member.nickname;
       const status = document.getElementById("goal-status");
@@ -264,7 +291,7 @@
       if (!motto) { status.textContent = "각오를 입력해 주세요."; return; }
       document.getElementById("btn-goal").disabled = true;
       try {
-        const data = await api("save-goal", { nickname, goalTime, pb, motto, rememberToken: state.token });
+        const data = await api("save-goal", { nickname, goalTime, pb, motto, weeklyKmGoal: readWeekKm(), rememberToken: state.token });
         if (!data.ok) { status.textContent = data.error || "저장하지 못했어요."; return; }
         show("guide");
       } finally {

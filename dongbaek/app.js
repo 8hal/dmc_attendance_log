@@ -32,90 +32,10 @@ document.querySelector("#status-line").textContent =
   model.phase === "training" && model.currentWeek ? `${model.currentWeek.number}주차` : model.statusLine;
 document.querySelector("#dday").textContent = model.ddayLabel;
 
-// ─── 주차 카드: 이번 주 요일+날짜 도트 ───
-const weekCard = document.querySelector("#current-week");
+// ─── 이번 주 (주차 상태) ───
+// 요일별 출석 입력(남기기/취소)은 주간(my) 탭으로 옮겼다 — 홈은 오늘 출석 CTA에 집중한다.
 const current = model.currentWeek;
 const weekActive = model.phase !== "race" && model.phase !== "after";
-const goalEl = document.querySelector("#week-goal");
-const dotsEl = document.querySelector("#week-dots");
-
-const WEEK_STATE_LABEL = { attend: "출석", exception: "예외", rest: "휴무", none: "출석 전", future: "예정" };
-let weekDatesShown = [];
-let weekStates = {};
-
-// 요일 도트 = 그 주의 출석 상태이자 입력 버튼. 눌러서 그 날 출석을 남기거나 취소한다.
-function renderWeekDots(dates, states) {
-  if (dates) weekDatesShown = dates;
-  if (states) weekStates = states;
-  dotsEl.innerHTML = "";
-  for (const d of weekDatesShown) {
-    const st = weekStates[d] || "none";
-    const el = document.createElement("button");
-    el.type = "button";
-    el.className = "dot " + st + (d === todayKey ? " today" : "");
-    el.title = `${formatKoreanDate(d)} · ${WEEK_STATE_LABEL[st] || st}`;
-    if (st === "future" || st === "rest") el.disabled = true;
-    else el.addEventListener("click", () => toggleDay(d));
-    const day = document.createElement("b");
-    day.textContent = weekdayKo(d);
-    const num = document.createElement("i");
-    num.textContent = String(Number(d.slice(8)));
-    el.append(day, num);
-    dotsEl.append(el);
-  }
-}
-
-// 그 주 안에서 날짜를 눌러 출석을 남기거나(remove=false) 취소한다(remove=true).
-// "재출석"이 아니라 이미 남긴 기록을 지우는 것이다. 회원은 그 주 일요일 마감까지만.
-async function toggleDay(date) {
-  if (!device || preview) return;
-  const remove = (weekStates[date] || "none") === "attend";
-  paint(null, remove ? "취소하는 중…" : "저장하는 중…");
-  try {
-    const res = await fetch(`${API}?action=check-in`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nickname: device.nickname, rememberToken: device.token, date, remove }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
-      if (res.status === 401) { writeDevice(null); device = null; forgetBtn.hidden = true; showLogin(); return; }
-      paint(null, data.error || "저장하지 못했습니다.");
-      return;
-    }
-    if (data.rememberToken) writeDevice({ nickname: device.nickname, token: data.rememberToken });
-    paint(data);
-    loadWeekStates();
-  } catch (_) {
-    paint(null, "저장하지 못했습니다.");
-  }
-}
-
-async function loadWeekStates() {
-  if (!device || !current || !current.counted) return;
-  try {
-    const res = await fetch(`${API}?action=roster&date=${todayKey}`);
-    const data = await res.json();
-    const me = data && data.ok ? (data.members || []).find((m) => m.nickname === device.nickname) : null;
-    if (me && me.weekDays) renderWeekDots(null, Object.fromEntries(me.weekDays.map((w) => [w.date, w.state])));
-  } catch (_) {
-    /* 상태를 못 받아도 기본 도트는 남는다 */
-  }
-}
-
-if (model.phase === "race") {
-  weekCard.querySelector("h2").textContent = "D-day";
-  goalEl.hidden = true;
-  renderWeekDots([]);
-} else if (model.phase === "after") {
-  weekCard.querySelector("h2").textContent = "대회 이후";
-  goalEl.hidden = true;
-  renderWeekDots([]);
-} else {
-  weekCard.querySelector("h2").textContent = `${current.number}주차`;
-  goalEl.textContent = current.counted ? `목표 ${current.goal}점` : "집계 제외";
-  renderWeekDots(current.dates);
-}
 
 // ─── 이번 주 3점 — 히어로의 주인공 ───
 const heroWeek = document.querySelector("#hero-week");
@@ -163,10 +83,18 @@ function buildRing() {
     c.setAttribute("transform", "rotate(-90 24 24)");
     heroFlower.append(c);
   }
+  // 트랙(안쪽)은 이음새 없는 한 바퀴로 그린다 — 3호 경계에서 반투명 캡이 겹치면
+  // 투명도가 합성돼 밝은 점이 생긴다(실측). 채워지는 호(ring-c1/c2)만 3개로 나눈다.
+  const base = document.createElementNS(SVG_NS, "circle");
+  base.setAttribute("class", "ring-base");
+  base.setAttribute("cx", "24");
+  base.setAttribute("cy", "24");
+  base.setAttribute("r", String(RING_R));
+  heroFlower.append(base);
   const step = 360 / RING_ARCS;
   for (let i = 0; i < RING_ARCS; i += 1) {
     const d = ringArc(i * step + 3, i * step + 3 + ARC_SPAN);
-    for (const cls of ["ring-base", "ring-c1", "ring-c2"]) {
+    for (const cls of ["ring-c1", "ring-c2"]) {
       const arc = document.createElementNS(SVG_NS, "path");
       arc.setAttribute("class", cls);
       arc.setAttribute("d", d);
@@ -271,7 +199,7 @@ const stateEl = document.querySelector("#checkin-status");
 const dotEl = document.querySelector("#state-dot");
 const noteEl = document.querySelector("#hero-note");
 const forgetBtn = document.querySelector("#device-forget");
-const heroTools = document.querySelector("#hero-tools");
+const nickEl = document.querySelector("#device-nick");
 let device = readDevice();
 
 function showLogin() {
@@ -280,7 +208,7 @@ function showLogin() {
   heroState.hidden = true;
   heroWeek.hidden = true;
   noteEl.textContent = "";
-  heroTools.hidden = true;
+  if (nickEl) nickEl.hidden = true;
 }
 
 function setState(kind, text) {
@@ -313,12 +241,11 @@ async function loadSaved() {
   cta.hidden = false;
   heroState.hidden = false;
   forgetBtn.hidden = false;
-  heroTools.hidden = false;
+  if (nickEl) { nickEl.textContent = device.nickname; nickEl.hidden = false; }
   try {
     const res = await fetch(`${API}?action=summary&nickname=${encodeURIComponent(device.nickname)}&date=${todayKey}`);
     const data = await res.json();
     paint(data && data.ok ? data : null, data && data.ok ? "" : "불러오지 못했습니다.");
-    if (data && data.ok) loadWeekStates();
   } catch (_) {
     paint(null, "불러오지 못했습니다.");
   }
@@ -349,7 +276,6 @@ cta.addEventListener("click", async () => {
     }
     if (data.rememberToken) writeDevice({ nickname: device.nickname, token: data.rememberToken });
     paint(data);
-    loadWeekStates();
     if (window.__refreshHomePhotos) window.__refreshHomePhotos();
   } catch (_) {
     paint(null, "저장하지 못했습니다.");
@@ -361,6 +287,7 @@ forgetBtn?.addEventListener("click", () => {
   writeDevice(null);
   device = null;
   forgetBtn.hidden = true;
+  if (nickEl) nickEl.hidden = true;
   showLogin();
 });
 
