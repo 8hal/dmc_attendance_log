@@ -162,6 +162,28 @@ tc("P4 가민회원", "TC4-5", "주차 링이 시즌 전체 주차를 돌려준�
   return ok(w.ok && nums.length >= 10 && nums[0] > 0, "1주차부터 여러 주", `${nums.length}주`);
 });
 
+// ─── P8. 미연동 회원 — 수동 거리 (2026-12) ────────────────────────
+let manualTok = "";
+tc("P8 수동거리", "TC8-1", "미연동 회원(별하)이 수동 거리를 직접 남긴다", "write", async () => {
+  const j = await api("join", { body: { nickname: "별하", pin: "2468", pinConfirm: "2468" } });
+  manualTok = j.rememberToken || (await api("login", { body: { nickname: "별하", pin: "2468", remember: true } })).rememberToken || "";
+  const r = await api("save-manual-distance", { body: { nickname: "별하", date: TODAY, km: 5.2, dur: 1800, rememberToken: manualTok } });
+  return ok(r.ok === true && r.manual && r.manual[TODAY] && r.manual[TODAY].km === 5.2, "수동 저장", JSON.stringify(r).slice(0, 90));
+});
+tc("P8 수동거리", "TC8-2", "수동 거리는 팀 보드에 기본 공개된다", "write", async () => {
+  const b = await api("distance-board");
+  const me = (b.distances || []).find((d) => d.nickname === "별하");
+  return ok(!!me && me.source === "manual" && me.km === 5.2, "별하 manual 공개", me ? `km:${me.km}` : "미포함");
+});
+tc("P8 수동거리", "TC8-3", "가민 연동 회원은 수동 입력을 거부한다(409)", "write", async () => {
+  const r = await api("save-manual-distance", { body: { nickname: "바다", date: TODAY, km: 3, rememberToken: token } });
+  return ok(r.status === 409, "409 거부", JSON.stringify(r).slice(0, 80));
+});
+tc("P8 수동거리", "TC8-4", "사진 인식(OCR)은 키가 없으면 no-key 로 알린다", "read", async () => {
+  const r = await api("extract-distance", { body: { nickname: "별하", imageBase64: "data:image/png;base64,iVBORw0KGgo=", rememberToken: manualTok } });
+  return ok(r.ok === false && r.reason === "no-key", "no-key", JSON.stringify(r).slice(0, 80));
+});
+
 // ─── P5. 예외 신청 회원 ──────────────────────────────────────────
 tc("P5 예외신청", "TC5-1", "예외 신청(submit-exception)", "write", async () => {
   const r = await api("submit-exception", {

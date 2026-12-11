@@ -137,11 +137,22 @@ const MEMBERS = [
 for (const m of MEMBERS) store.set(`members/${encodeURIComponent(m.nickname)}`, clone(m));
 
 // 이미 명단에 올라 있는 참가자(가입 전 상태). 바다는 페르소나 가입 TC 의 대상.
-for (const nick of ["바다", "가람"]) {
+for (const nick of ["바다", "가람", "별하"]) {
   const m = MEMBERS.find((x) => x.nickname === nick);
   const rec = buildParticipantRecord(DONGBAEK_SEASON, { nickname: nick, joinDate: DONGBAEK_SEASON.day1, team: m.team });
   store.set(`dongbaek_participants/${participantDocId(DONGBAEK_SEASON.id, nick)}`, clone(rec));
 }
+
+// 가민 연동 회원(바다) — 거리 저장·공개 흐름(P4)은 '연동 회원' 기준이다.
+// (실제로는 가민 OAuth 토큰이 있어야 save-distance 를 쓴다 — 목도 그 상태를 만든다.)
+store.set("dongbaek_garmin_tokens/mock-bada", {
+  garminId: "mock-bada",
+  nickname: "바다",
+  nicknameLinked: "바다",
+  accessToken: "mock-token",
+  connectedAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
+});
 
 // ─── HTTP 서버 ────────────────────────────────────────────────
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };

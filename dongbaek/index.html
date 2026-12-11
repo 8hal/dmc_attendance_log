@@ -116,7 +116,8 @@
           const set = new Set(week.dates);
           const km = norm(gm).filter((a) => set.has(String(a.date).slice(0, 10))).reduce((s, a) => s + (a.dist || 0), 0) / 1000;
           const goal = Number((ms && ms.participant && ms.participant.weeklyKmGoal) || 0) || Number(wi.defaultWeeklyKmGoal) || 0;
-          const payload = { km, goal };
+          // 가민 미연동이면 마일리지 링을 그리지 않는다(출석 링만 1겹). 수동 거리는 주간 탭에서.
+          const payload = ms && ms.connected === true ? { km, goal } : { hide: true };
           if (window.__setHeroMileage) window.__setHeroMileage(payload);
           else window.__pendingHeroMileage = payload;
         } catch (_) {}

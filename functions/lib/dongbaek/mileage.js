@@ -142,3 +142,69 @@ export function validateWeeklyKmGoal(value) {
   if (num > WEEKLY_KM_MAX) return { ok: false, error: `주간 목표 거리는 ${WEEKLY_KM_MAX}km 이하여야 합니다.` };
   return { ok: true, weeklyKmGoal: Math.round(num * 10) / 10 };
 }
+
+// ─── 수동 거리 (가민 미연동 회원이 '그 날' 시트에서 직접 남기는 값) ───
+// SSOT policies.distance: 미연동=수동만 / 연동=가민만(배타적). 수동은 기본 공개. 점수·순위와 무관.
+// 저장은 날짜 단위(manual 맵). 주 합계는 파생한다.
+
+export const MANUAL_KM_MAX = 200;
+
+export function manualDateKey(dateKey) {
+  const k = String(dateKey || "").slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(k) ? k : "";
+}
+
+// value = { km, dur(초, 선택) }. km=0은 "지움"으로 본다.
+export function validateManualDistance(value) {
+  const km = Number((value && value.km) ?? NaN);
+  if (!Number.isFinite(km) || km < 0) return { ok: false, error: "거리는 0 이상 숫자여야 합니다." };
+  if (km > MANUAL_KM_MAX) return { ok: false, error: `거리는 한 번에 ${MANUAL_KM_MAX}km 이하여야 합니다.` };
+  const dur = Number((value && value.dur) || 0);
+  if (!Number.isFinite(dur) || dur < 0) return { ok: false, error: "시간이 올바르지 않습니다." };
+  return { ok: true, km: Math.round(km * 10) / 10, dur: Math.round(dur) };
+}
+
+// manual 맵에 하루를 넣는다(km=0이면 그 날을 지운다). 반환 = 새 manual 맵.
+export function withManualDay(rec, dateKey, { km, dur }) {
+  const key = manualDateKey(dateKey);
+  const manual = { ...((rec && rec.manual) || {}) };
+  if (!key) return manual;
+  if (!Number(km)) delete manual[key];
+  else manual[key] = { km: round1(km), dur: Math.round(Number(dur) || 0), updatedAt: new Date().toISOString() };
+  return manual;
+}
+
+// manual 맵 → 그 주 요약(km·count·활동). weekDates = 그 주 날짜 배열.
+export function manualWeek(manual, weekDates) {
+  const set = new Set(weekDates || []);
+  let km = 0;
+  let count = 0;
+  const activities = [];
+  for (const [date, v] of Object.entries(manual || {})) {
+    if (!set.has(date)) continue;
+    const d = Number((v && v.km) || 0);
+    if (d <= 0) continue;
+    km += d;
+    count += 1;
+    activities.push({ date, type: "직접 입력", dist: Math.round(d * 1000), dur: Number((v && v.dur) || 0) });
+  }
+  activities.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return { km: round1(km), count, activities };
+}
+
+// 수동 기록을 다른 회원/화면에 내보내는 형태(기본 공개).
+export function publicManual(rec, { weekDates = [], goalKm = 0 } = {}) {
+  const summary = manualWeek((rec && rec.manual) || {}, weekDates);
+  const goal = Number(goalKm) || 0;
+  return {
+    nickname: rec && rec.nickname,
+    source: "manual",
+    km: summary.km,
+    count: summary.count,
+    goalKm: goal,
+    achieved: goal > 0 && summary.km >= goal,
+    progress: goal > 0 ? Math.min(1, Math.round((summary.km / goal) * 100) / 100) : 0,
+    activities: summary.activities,
+    updatedAt: (rec && rec.updatedAt) || null,
+  };
+}

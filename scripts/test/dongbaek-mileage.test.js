@@ -6,6 +6,7 @@ describe("dongbaek mileage (weekly)", async () => {
   const {
     monthKey, summarizeWeek, summarizeSeason, buildDistanceRecord, publicDistance,
     distanceDocId, validateWeeklyKmGoal, withWeekEntry, weekHistory,
+    validateManualDistance, withManualDay, manualWeek, publicManual,
   } = await import(path.join(__dirname, "../../functions/lib/dongbaek/mileage.js"));
 
   const weekDates = ["2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17"];
@@ -93,5 +94,44 @@ describe("dongbaek mileage (weekly)", async () => {
     assert.equal(h["2026-12-11"].goalKm, 40);
     assert.equal(h["2026-12-18"].goalKm, 20);
     assert.deepEqual(weekHistory(null), {});
+  });
+
+  // ─── 수동 거리 (가민 미연동) ───
+  it("validates manual distance input", () => {
+    assert.equal(validateManualDistance({ km: 5.2, dur: 1800 }).ok, true);
+    assert.equal(validateManualDistance({ km: 5.2, dur: 1800 }).km, 5.2);
+    assert.equal(validateManualDistance({ km: -1 }).ok, false);
+    assert.equal(validateManualDistance({ km: 999 }).ok, false);
+  });
+
+  it("adds, updates, and clears a manual day", () => {
+    let rec = { manual: withManualDay(null, "2026-12-15", { km: 5.2, dur: 1800 }) };
+    assert.equal(rec.manual["2026-12-15"].km, 5.2);
+    rec = { manual: withManualDay(rec, "2026-12-15", { km: 7 }) };
+    assert.equal(rec.manual["2026-12-15"].km, 7);
+    assert.equal(rec.manual["2026-12-15"].dur, 0);
+    rec = { manual: withManualDay(rec, "2026-12-15", { km: 0 }) };
+    assert.equal(rec.manual["2026-12-15"], undefined);
+  });
+
+  it("sums manual days within the week only", () => {
+    const manual = {
+      "2026-12-15": { km: 5.2, dur: 1800 },
+      "2026-12-13": { km: 8, dur: 2400 },
+      "2026-12-04": { km: 10 },
+    };
+    const w = manualWeek(manual, weekDates);
+    assert.equal(w.km, 13.2);
+    assert.equal(w.count, 2);
+    assert.equal(w.activities[0].type, "직접 입력");
+  });
+
+  it("exports manual distance as public by default", () => {
+    const rec = { nickname: "가람", manual: { "2026-12-15": { km: 5.2, dur: 1800 } }, updatedAt: "x" };
+    const pm = publicManual(rec, { weekDates, goalKm: 10 });
+    assert.equal(pm.source, "manual");
+    assert.equal(pm.km, 5.2);
+    assert.equal(pm.achieved, false);
+    assert.equal(pm.progress, 0.52);
   });
 });

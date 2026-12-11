@@ -2,6 +2,40 @@ const { getFirestore } = require("firebase-admin/firestore");
 const { resolveStorageBucket, savePhotoToStorage } = require("./dongbaek-photo-storage");
 const { teamForNewProfile } = require("./member-team");
 
+// 가민 연동 여부 — dongbaek_garmin_tokens 에 그 닉네임이 연결돼 있으면 true.
+// SSOT: 미연동=수동 거리만 / 연동=가민만 (배타적).
+async function garminLinked(db, nickname) {
+  if (!nickname) return false;
+  const snap = await db.collection("dongbaek_garmin_tokens").where("nicknameLinked", "==", nickname).limit(1).get();
+  return !snap.empty;
+}
+
+// 러닝 앱 스크린샷에서 거리·시간을 읽는다(OCR) — Google Gemini REST. 키가 없으면 호출하지 않는다.
+// 모델은 GEMINI_MODEL 로 바꾼다(일달천금과 같은 키 재사용).
+async function geminiExtractDistance(apiKey, buffer, mime) {
+  const model = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const prompt =
+    "이 러닝 앱 스크린샷에서 총 거리(km)와 총 시간(초)만 읽어 JSON으로 답해. " +
+    '형식: {"distanceKm": number|null, "durationSec": number|null}. 못 읽으면 null.';
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: buffer.toString("base64") } }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0 },
+    }),
+  });
+  if (!res.ok) throw new Error(`gemini ${res.status}`);
+  const json = await res.json();
+  const parts = (((json.candidates || [])[0] || {}).content || {}).parts || [];
+  const text = parts.map((p) => p.text || "").join("").replace(/```json|```/g, "").trim();
+  const parsed = JSON.parse(text || "{}");
+  const km = Number(parsed.distanceKm);
+  const dur = Number(parsed.durationSec);
+  return { km: Number.isFinite(km) ? Math.round(km * 10) / 10 : null, dur: Number.isFinite(dur) ? Math.round(dur) : null };
+}
+
 async function loadDongbaek() {
   const configMod = await import("./dongbaek/season-config.js");
   const seasonMod = await import("./dongbaek/season.js");
@@ -111,6 +145,10 @@ async function handleDongbaekRequest(req, res) {
     publicDistance,
     distanceDocId,
     validateWeeklyKmGoal,
+    validateManualDistance,
+    withManualDay,
+    manualWeek,
+    publicManual,
     buildWeekBoard,
     withWeekEntry,
     weekHistory,
@@ -201,20 +239,31 @@ async function handleDongbaekRequest(req, res) {
   if (action === "distance-board") {
     const derived = deriveSeason(config);
     const cw = derived.weeks.find((w) => w.number > 0 && serverToday >= w.start && serverToday <= w.end) || null;
-    const [partSnap, distSnap] = await Promise.all([
+    const [partSnap, distSnap, tokSnap] = await Promise.all([
       db.collection("dongbaek_participants").get(),
       db.collection("dongbaek_distance").get(),
+      db.collection("dongbaek_garmin_tokens").get(),
     ]);
+    const linked = new Set(tokSnap.docs.map((d) => d.data().nicknameLinked).filter(Boolean));
     const distByNick = new Map(
       distSnap.docs.map((d) => d.data()).filter((r) => r.seasonId === config.id).map((r) => [r.nickname, r])
     );
-    const list = partSnap.docs
-      .map((d) => d.data())
-      .filter((r) => r.seasonId === config.id && r.distancePublic === true)
-      .map((r) => {
-        const rec = distByNick.get(r.nickname) || { nickname: r.nickname, week: "", weekNumber: 0, km: 0, count: 0 };
-        return publicDistance(rec, { goalKm: Number(r.weeklyKmGoal) || 0, currentWeek: cw ? cw.start : null });
-      });
+    const list = [];
+    for (const d of partSnap.docs) {
+      const r = d.data();
+      if (r.seasonId !== config.id) continue;
+      const rec = distByNick.get(r.nickname) || { nickname: r.nickname, week: "", weekNumber: 0, km: 0, count: 0 };
+      const goalKm = Number(r.weeklyKmGoal) || 0;
+      if (linked.has(r.nickname)) {
+        // 가민 연동자 — 동의(opt-in)한 사람만 공개.
+        if (r.distancePublic !== true) continue;
+        list.push(publicDistance(rec, { goalKm, currentWeek: cw ? cw.start : null }));
+      } else {
+        // 미연동자 — 수동 거리(기본 공개). 기록이 있을 때만 싣는다.
+        const pm = publicManual(rec, { weekDates: cw ? cw.dates : [], goalKm });
+        if (pm.count > 0) list.push(pm);
+      }
+    }
     return res.json({
       ok: true,
       week: cw ? { number: cw.number, start: cw.start, end: cw.end } : null,
@@ -257,17 +306,26 @@ async function handleDongbaekRequest(req, res) {
     });
     const derived = deriveSeason(config);
     const cw = derived.weeks.find((w) => w.number > 0 && serverToday >= w.start && serverToday <= w.end) || null;
+    const datesByStart = new Map(derived.weeks.map((w) => [w.start, w.dates]));
     const goalKm = Number((partSnap.exists ? partSnap.data().weeklyKmGoal : 0) || config.defaultWeeklyKmGoal) || 0;
     const rec = distSnap.exists ? distSnap.data() : null;
+    const connected = await garminLinked(db, nickname);
+    const manualMap = (rec && rec.manual) || {};
     const weekly = weekHistory(rec, { fallbackGoalKm: goalKm });
     const withKm = weeks.map((w) => {
       const h = weekly[w.start] || null;
+      if (!connected) {
+        const m = manualWeek(manualMap, datesByStart.get(w.start) || []);
+        return { ...w, km: m.km, goalKm: h ? h.goalKm : (w.current ? goalKm : 0), hasDistance: m.count > 0, source: "manual" };
+      }
       return { ...w, km: h ? h.km : 0, goalKm: h ? h.goalKm : (w.current ? goalKm : 0), hasDistance: !!h };
     });
-    const mileage = rec
-      ? publicDistance(rec, { goalKm, currentWeek: cw ? cw.start : null })
-      : { km: 0, count: 0, goalKm, achieved: false };
-    return res.json({ ok: true, today: serverToday, currentWeek: cw ? cw.number : null, weeklyKmGoal: goalKm, weeks: withKm, mileage });
+    const mileage = !connected
+      ? publicManual(rec || { nickname }, { weekDates: cw ? cw.dates : [], goalKm })
+      : rec
+        ? publicDistance(rec, { goalKm, currentWeek: cw ? cw.start : null })
+        : { km: 0, count: 0, goalKm, achieved: false };
+    return res.json({ ok: true, today: serverToday, currentWeek: cw ? cw.number : null, weeklyKmGoal: goalKm, connected, weeks: withKm, mileage });
   }
 
   // ─── 참가 관리 ───
@@ -354,7 +412,10 @@ async function handleDongbaekRequest(req, res) {
       return res.json({ ok: true, registered: false });
     }
     const data = snap.data();
-    return res.json({ ok: true, registered: true, participant: publicParticipant(data) });
+    const distSnap = await db.collection("dongbaek_distance").doc(distanceDocId(config.id, nickname)).get();
+    const manual = (distSnap.exists && distSnap.data().manual) || {};
+    const connected = await garminLinked(db, nickname);
+    return res.json({ ok: true, registered: true, participant: publicParticipant(data), manual, connected });
   }
 
   // ─── 예외 관리 ───
@@ -862,6 +923,60 @@ async function handleDongbaekRequest(req, res) {
     });
     await distRef.set(record, { merge: true });
     return res.json({ ok: true, distance: publicDistance(record, { goalKm: wkg.weeklyKmGoal, currentWeek: currentWeekStart }) });
+  }
+
+  if (action === "save-manual-distance") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    if (!pin) return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
+    if (body.rememberToken) {
+      if (!rememberMatches(pin, body.rememberToken)) return res.status(401).json({ ok: false, error: "이 기기의 기억이 맞지 않습니다." });
+    } else if (body.pin) {
+      const verdict = verifyPin(pin, body.pin, now);
+      if (!verdict.ok) return res.status(401).json({ ok: false, error: verdict.error });
+    } else {
+      return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
+    }
+    // SSOT: 미연동일 때만 수동 입력. 연동 중이면 가민만 신뢰한다.
+    if (await garminLinked(db, nickname)) {
+      return res.status(409).json({ ok: false, error: "가민이 연동돼 있어요. 연동 중에는 가민 기록만 씁니다." });
+    }
+    const mDate = String(body.date || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(mDate)) return res.status(400).json({ ok: false, error: "date (YYYY-MM-DD) required" });
+    const mv = validateManualDistance({ km: body.km, dur: body.dur });
+    if (!mv.ok) return res.status(400).json({ ok: false, error: mv.error });
+    const mRef = distances.doc(distanceDocId(config.id, nickname));
+    const mPrev = await mRef.get();
+    const manual = withManualDay(mPrev.exists ? mPrev.data() : null, mDate, mv);
+    await mRef.set({ seasonId: config.id, nickname, manual, updatedAt: new Date().toISOString() }, { merge: true });
+    const mWeek = derivedWeeks.find((w) => mDate >= w.start && mDate <= w.end) || null;
+    return res.json({ ok: true, manual, week: manualWeek(manual, mWeek ? mWeek.dates : []) });
+  }
+
+  if (action === "extract-distance") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    if (!pin) return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
+    if (body.rememberToken) {
+      if (!rememberMatches(pin, body.rememberToken)) return res.status(401).json({ ok: false, error: "이 기기의 기억이 맞지 않습니다." });
+    } else if (body.pin) {
+      const verdict = verifyPin(pin, body.pin, now);
+      if (!verdict.ok) return res.status(401).json({ ok: false, error: verdict.error });
+    } else {
+      return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
+    }
+    if (await garminLinked(db, nickname)) {
+      return res.status(409).json({ ok: false, error: "가민이 연동돼 있어요." });
+    }
+    const key = String(process.env.GEMINI_API_KEY || "").trim();
+    if (!key) return res.json({ ok: false, reason: "no-key" }); // 키 미설정 — 화면은 직접 입력만.
+    const parsed = parseImageBase64(body);
+    if (parsed.error) return res.status(400).json({ ok: false, error: parsed.error });
+    const mime = /^data:image\/(png|webp)/i.exec(String(body.imageBase64 || "")) ? `image/${RegExp.$1.toLowerCase()}` : "image/jpeg";
+    try {
+      const out = await geminiExtractDistance(key, parsed.buffer, mime);
+      return res.json({ ok: true, ...out });
+    } catch (_) {
+      return res.status(502).json({ ok: false, error: "사진을 읽지 못했어요. 직접 입력해 주세요." });
+    }
   }
 
   if (action === "set-distance-public") {

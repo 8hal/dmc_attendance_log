@@ -159,6 +159,18 @@ let heroMileage = { km: 0, goal: 0 };
 function paintHeroMileage() {
   if (heroWeek.hidden) return;
   if (!heroFlower.childElementCount) buildRing();
+  const kmEl = document.querySelector("#hero-km");
+  const kmGoalEl = document.querySelector("#hero-km-goal");
+  const mileLine = document.querySelector("#hero-mile");
+  // 가민 미연동이면 마일리지 링을 그리지 않는다(출석 링만 1겹) — 빈 트랙을 남기지 않는다(SSOT).
+  if (heroMileage.hide) {
+    for (const cls of [".mile-base", ".mile-c1", ".mile-c2"]) {
+      const el = heroFlower.querySelector(cls);
+      if (el) el.style.opacity = "0";
+    }
+    if (mileLine) mileLine.hidden = true;
+    return;
+  }
   const { km, goal } = heroMileage;
   const p = goal > 0 ? Math.min(km / goal, 1) : 0;
   const over = goal > 0 && km > goal ? Math.min((km - goal) / goal, 1) : 0;
@@ -171,9 +183,6 @@ function paintHeroMileage() {
   setDash(heroFlower.querySelector(".mile-c1"), p, 0);
   setDash(heroFlower.querySelector(".mile-c2"), over, p);
   // 값은 링 바깥에 쓴다(링 가운데에는 글자를 넣지 않는다).
-  const kmEl = document.querySelector("#hero-km");
-  const kmGoalEl = document.querySelector("#hero-km-goal");
-  const mileLine = document.querySelector("#hero-mile");
   if (!kmEl || !mileLine) return;
   if (km > 0 || goal > 0) {
     kmEl.textContent = km.toFixed(1);
@@ -184,7 +193,7 @@ function paintHeroMileage() {
   }
 }
 function applyHeroMileage(payload) {
-  heroMileage = { km: Number(payload && payload.km) || 0, goal: Number(payload && payload.goal) || 0 };
+  heroMileage = { km: Number(payload && payload.km) || 0, goal: Number(payload && payload.goal) || 0, hide: !!(payload && payload.hide) };
   paintHeroMileage();
 }
 window.__setHeroMileage = applyHeroMileage;
