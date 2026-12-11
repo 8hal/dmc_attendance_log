@@ -74,6 +74,18 @@ jobs:
         if: inputs.deploy_target == 'functions-dongbaek' || inputs.deploy_target == 'hosting-and-dongbaek'
         run: npx firebase-tools@13.29.1 deploy --only functions:dongbaek --project dmc-attendance --non-interactive
 
+      # GEMINI_API_KEY 를 동백 함수의 Cloud Run 서비스에 넣는다(사진 OCR).
+      # --update-env-vars 는 비파괴적이다 — 기존 환경변수(GMAIL_USER·ADMIN_EMAIL·DMC_*·ADMIN_SECRET)를 지우지 않는다.
+      # (--set-env-vars 와 functions/.env 는 기존 변수를 지울 수 있어 쓰지 않는다.)
+      # 배포 뒤에 둔다 — firebase deploy 가 함수 리비전을 다시 만들 때 덮지 않도록.
+      - name: Set GEMINI_API_KEY on dongbaek service
+        if: inputs.deploy_target == 'functions-dongbaek' || inputs.deploy_target == 'hosting-and-dongbaek' || inputs.deploy_target == 'functions-all'
+        run: |
+          svc="$(gcloud run services list --region=asia-northeast3 --format='value(metadata.name)' --filter='metadata.name~dongbaek' | head -1)"
+          echo "target service: $svc"
+          test -n "$svc"
+          gcloud run services update "$svc" --region=asia-northeast3 --update-env-vars GEMINI_API_KEY="${{ secrets.GEMINI_API_KEY }}"
+
       - name: Deploy Hosting
         if: inputs.deploy_target == 'hosting' || inputs.deploy_target == 'hosting-and-attendance' || inputs.deploy_target == 'hosting-and-dongbaek'
         run: npx firebase-tools@13.29.1 deploy --only hosting --project dmc-attendance --non-interactive
