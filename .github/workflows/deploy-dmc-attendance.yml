@@ -73,29 +73,37 @@ jobs:
       # 값은 절대 찍지 않는다 — 이름만 확인한다(공개 저장소라 로그가 공개된다).
       - name: Guard — 운영진 비밀번호 설정 확인
         if: inputs.deploy_target == 'functions-dongbaek' || inputs.deploy_target == 'hosting-and-dongbaek' || inputs.deploy_target == 'functions-all'
+        env:
+          HAS_SECRET: ${{ secrets.DMC_ADMIN_PW != '' }}
         run: |
           svc="$(gcloud run services list --region=asia-northeast3 --format='value(metadata.name)' --filter='metadata.name~dongbaek' | head -1)"
           test -n "$svc"
           names="$(gcloud run services describe "$svc" --region=asia-northeast3 --format='value(spec.template.spec.containers[0].env[].name)' | tr ';' '\n')"
           echo "환경변수 이름: $(echo "$names" | tr '\n' ' ')"
-          echo "$names" | grep -qx "DMC_ADMIN_PW" || { echo "::error::DMC_ADMIN_PW 가 Cloud Run 서비스에 없습니다 — 이대로 배포하면 운영진 화면에 들어갈 수 없습니다. 먼저 설정하세요."; exit 1; }
+          if echo "$names" | grep -qx "DMC_ADMIN_PW"; then echo "OK — 서비스에 이미 설정됨"; exit 0; fi
+          if [ "$HAS_SECRET" = "true" ]; then echo "OK — 시크릿 DMC_ADMIN_PW 로 배포 뒤 설정됩니다"; exit 0; fi
+          echo "::error::DMC_ADMIN_PW 가 없습니다 — 이대로 배포하면 운영진 화면에 들어갈 수 없습니다. 저장소 시크릿에 DMC_ADMIN_PW 를 추가하거나 Cloud Run 서비스에 설정하세요."; exit 1
 
       # 동백(Http only) — 스케줄 작업 없이 동백 함수만 올린다(functions-all 은 Scheduler IAM 필요).
       - name: Deploy Functions (dongbaek)
         if: inputs.deploy_target == 'functions-dongbaek' || inputs.deploy_target == 'hosting-and-dongbaek'
         run: npx firebase-tools@13.29.1 deploy --only functions:dongbaek --project dmc-attendance --non-interactive
 
-      # GEMINI_API_KEY 를 동백 함수의 Cloud Run 서비스에 넣는다(사진 OCR).
+      # GEMINI_API_KEY(사진 OCR) · DMC_ADMIN_PW(운영진 인증)를 동백 함수의 Cloud Run 서비스에 넣는다.
       # --update-env-vars 는 비파괴적이다 — 기존 환경변수(GMAIL_USER·ADMIN_EMAIL·DMC_*·ADMIN_SECRET)를 지우지 않는다.
       # (--set-env-vars 와 functions/.env 는 기존 변수를 지울 수 있어 쓰지 않는다.)
       # 배포 뒤에 둔다 — firebase deploy 가 함수 리비전을 다시 만들 때 덮지 않도록.
-      - name: Set GEMINI_API_KEY on dongbaek service
+      - name: Set secrets on dongbaek service (GEMINI_API_KEY · DMC_ADMIN_PW)
         if: inputs.deploy_target == 'functions-dongbaek' || inputs.deploy_target == 'hosting-and-dongbaek' || inputs.deploy_target == 'functions-all'
+        env:
+          DMC_ADMIN_PW: ${{ secrets.DMC_ADMIN_PW }}
         run: |
           svc="$(gcloud run services list --region=asia-northeast3 --format='value(metadata.name)' --filter='metadata.name~dongbaek' | head -1)"
           echo "target service: $svc"
           test -n "$svc"
-          gcloud run services update "$svc" --region=asia-northeast3 --update-env-vars GEMINI_API_KEY="${{ secrets.GEMINI_API_KEY }}"
+          vars="GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}"
+          if [ -n "$DMC_ADMIN_PW" ]; then vars="$vars,DMC_ADMIN_PW=$DMC_ADMIN_PW"; fi
+          gcloud run services update "$svc" --region=asia-northeast3 --update-env-vars "$vars"
 
       - name: Deploy Hosting
         if: inputs.deploy_target == 'hosting' || inputs.deploy_target == 'hosting-and-attendance' || inputs.deploy_target == 'hosting-and-dongbaek'
