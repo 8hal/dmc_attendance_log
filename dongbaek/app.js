@@ -280,6 +280,14 @@ cta.addEventListener("click", async () => {
     });
     const data = await res.json();
     if (!res.ok || !data.ok) {
+      // 기기 토큰이 서버와 안 맞음 — 출석 경로에서 PIN을 묻지 않고 새 기기 로그인으로 보낸다.
+      if (data.needsSetup) {
+        writeDevice(null);
+        device = null;
+        forgetBtn.hidden = true;
+        location.href = "join.html?next=" + encodeURIComponent(location.pathname + location.search);
+        return;
+      }
       if (res.status === 401) {
         writeDevice(null);
         device = null;

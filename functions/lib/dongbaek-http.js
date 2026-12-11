@@ -1034,7 +1034,8 @@ async function handleDongbaekRequest(req, res) {
     if (dateError) return res.status(400).json({ ok: false, error: dateError });
     const isAdmin = Boolean(adminPwInput);
     if (!pin && !isAdmin) {
-      return res.status(400).json({ ok: false, error: "처음 출석입니다. PIN을 두 번 입력해 주세요.", needsSetup: true });
+      // 출석 경로에서는 PIN을 묻지 않는다. 기기 토큰이 서버와 안 맞으면 로그인으로 보낸다.
+      return res.status(400).json({ ok: false, error: "로그인이 필요해요.", needsSetup: true });
     }
     let nextPin = pin;
     let issuedToken = "";

@@ -402,7 +402,7 @@
     const dev = JSON.parse(localStorage.getItem("dongbaek-device") || "null");
     const stateEl = document.getElementById("sheet-state");
     const btn = document.getElementById("sheet-act");
-    if (!dev || !dev.token) { stateEl.textContent = "홈에서 먼저 출석(PIN)해 주세요."; return; }
+    if (!dev || !dev.token) { stateEl.textContent = "홈에서 먼저 로그인해 주세요."; return; }
     const remove = stateOf(date) === "attend";
     btn.disabled = true; btn.textContent = remove ? "취소하는 중…" : "저장하는 중…";
     try {
@@ -439,7 +439,7 @@
     const dev = JSON.parse(localStorage.getItem("dongbaek-device") || "null");
     const msg = document.getElementById("goalMsg");
     goal = Math.max(0, Math.min(500, Math.round(Number(v) || 0)));
-    if (!dev || !dev.token) { msg.style.color = "var(--danger)"; msg.textContent = "홈에서 출석(PIN) 후 저장할 수 있어요."; return; }
+    if (!dev || !dev.token) { msg.style.color = "var(--danger)"; msg.textContent = "홈에서 로그인 후 저장할 수 있어요."; return; }
     // 목표 기록·PB·각오를 함께 보낸다 — save-goal은 이 셋도 patch하므로, 빠뜨리면 지워진다.
     const body = { nickname: currentNick, weeklyKmGoal: goal, rememberToken: dev.token };
     if (participant && participant.goalTime) body.goalTime = secToTime(participant.goalTime);

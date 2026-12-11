@@ -68,8 +68,14 @@
       "duplicateCheckIn": "idempotent",
       "futureDateAllowed": false
     },
+    "pinUsage": {
+      "_comment": "PIN은 새 기기 로그인에만 쓴다. 출석 경로에서 PIN을 묻지 않는다(기기 토큰이 안 맞으면 로그인 화면으로 보낸다).",
+      "checkInRequiresPin": false,
+      "loginOnNewDevice": "pin",
+      "deviceRecognition": "rememberToken"
+    },
     "allowedScoreTokens": ["0점", "1점", "0.5점", "3점"],
-    "forbiddenPhrases": ["주3회", "3회", "벌점", "미정", "추후공지", "TBD", "자리표시", "가안", "placeholder"],
+    "forbiddenPhrases": ["주3회", "3회", "벌점", "미정", "추후공지", "TBD", "자리표시", "가안", "placeholder", "출석(PIN)", "출석 (PIN)"],
     "finePolicy": {
       "_comment": "주간 목표 미달 주마다 perWeek. 주 마감 때 정산(매일 00:10 KST 자동). 금액은 가안(변경 가능).",
       "enabled": true,

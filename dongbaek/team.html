@@ -219,7 +219,7 @@
       const hint = document.querySelector("#photo-hint");
       if (!dev || !dev.token) {
         hint.hidden = false;
-        hint.textContent = "사진을 올리려면 홈에서 먼저 출석(PIN)해 주세요.";
+        hint.textContent = "사진을 올리려면 홈에서 먼저 로그인해 주세요.";
       } else if (!canUpload) {
         hint.hidden = false;
         hint.textContent = "오늘 사진은 최대 5장까지 올릴 수 있어요.";
