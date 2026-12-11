@@ -74,7 +74,6 @@
       <!-- K PIN -->
       <section class="card step" id="step-pin" hidden>
         <div class="card-head"><h2 id="pin-title">PIN 만들기</h2></div>
-        <p class="note-line" id="pin-note">이 PIN은 새 기기에서 로그인할 때만 써요.</p>
         <label class="field"><span>PIN (숫자 4자리)</span>
           <input class="input pin-secure" id="pin1" type="text" inputmode="numeric" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
         </label>
@@ -218,9 +217,6 @@
       if (!state.member) return;
       const joined = state.member.joined;
       document.getElementById("pin-title").textContent = joined ? "PIN 입력" : "PIN 만들기";
-      document.getElementById("pin-note").textContent = joined
-        ? "가입할 때 만든 PIN을 입력하면 이 기기에 로그인돼요."
-        : "이 PIN은 새 기기에서 로그인할 때만 써요.";
       document.getElementById("pin2-label").hidden = joined;
       document.getElementById("btn-pin").textContent = joined ? "로그인" : "PIN 만들고 계속";
       document.getElementById("pin-status").textContent = "";
