@@ -26,6 +26,8 @@
     "ssot:check": "node scripts/dongbaek-ssot-sync.mjs check",
     "ssot:log": "node scripts/dongbaek-ssot-sync.mjs log",
     "ssot:list": "node scripts/dongbaek-ssot-sync.mjs list",
-    "check:dongbaek": "npm run ssot:check && npm run lint:copy && npm run check:content && npm run audit:dongbaek && npm run smoke:dongbaek:live"
+    "check:dongbaek": "npm run ssot:check && npm run lint:copy && npm run check:content && npm run audit:dongbaek && npm run smoke:dongbaek:live",
+    "scenarios:dongbaek": "node scripts/dongbaek-scenarios.mjs",
+    "scenarios:dongbaek:html": "node scripts/dongbaek-scenarios.mjs --out qa-output"
   }
 }
