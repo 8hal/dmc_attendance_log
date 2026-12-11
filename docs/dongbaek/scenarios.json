@@ -1,42 +1,46 @@
 {
-  "_comment": "동백 사용자 시나리오 — 사람이 읽는 docs/dongbaek/09-ia-and-scenarios.md 를 기계가 따라가게 옮긴 것. scripts/dongbaek-scenarios.mjs 가 단계마다 화면(스크린샷)+사용자가 보는 모든 문자열을 모아 리뷰 시트(qa-output/scenarios.html)를 만든다. expect 는 '그 단계에서 사용자가 봐야 할 문구'다.",
-  "_howto": "node scripts/dongbaek-scenarios.mjs [baseUrl] [--out qa-output] [--only S1,S2]  (SCENARIO_TODAY=YYYY-MM-DD 로 날짜 고정)",
+  "_comment": "동백 사용자 시나리오 — 사람이 읽는 docs/dongbaek/09-ia-and-scenarios.md 를 기계가 따라가게 옮긴 것. 이 파일 하나가 두 곳을 먹인다: (1) scripts/dongbaek-scenarios.mjs 가 단계를 따라가 스크린샷+사용자가 보는 모든 문자열을 모아 리뷰 시트를 만들고, (2) scripts/dongbaek-scenario-map.mjs 가 이 스펙에서 사람용 흐름도(docs/dongbaek/17-scenario-map.html)를 그린다. 그래서 다이어그램과 검사가 어긋나지 않는다.",
+  "_howto": "node scripts/dongbaek-scenarios.mjs [baseUrl] [--only S1,S2]  (SCENARIO_TODAY=YYYY-MM-DD)  /  node scripts/dongbaek-scenario-map.mjs",
   "today": "2026-12-24",
   "scenarios": [
     {
       "id": "S1",
       "title": "회원 · 아침에 출석한다 (핵심 동선)",
+      "goal": "홈에서 3탭 이내에 출석 완료. 홈과 운영 화면의 점수가 같다.",
       "as": "member",
       "steps": [
-        { "screen": "홈", "url": "index.html", "expect": ["이번 주", "출석하기"] },
-        { "screen": "홈 · 출석 후", "url": "index.html", "action": "checkin", "expect": ["출석 완료"] }
+        { "screen": "홈", "url": "index.html", "do": "앱을 연다", "expect": ["이번 주", "출석하기"] },
+        { "screen": "홈 · 출석 후", "url": "index.html", "action": "checkin", "do": "출석하기를 누른다", "expect": ["출석 완료"] }
       ]
     },
     {
       "id": "S2",
       "title": "회원 · 처음 참가한다",
+      "goal": "합류 다음 훈련일부터 분모에 들어간다. 합류 전 주는 미달로 안 센다.",
       "as": "guest",
       "steps": [
-        { "screen": "홈 (비로그인)", "url": "index.html", "expect": ["시작하기", "로그인"] },
-        { "screen": "가입 · 웰컴", "url": "join.html", "expect": ["동백 시즌 2027", "시작하기"] },
-        { "screen": "가입 · 본인 선택", "url": "join.html", "action": "joinStart", "expect": ["본인을 선택", "다음"] }
+        { "screen": "홈 (비로그인)", "url": "index.html", "do": "앱을 연다", "expect": ["시작하기", "로그인"] },
+        { "screen": "가입 · 웰컴", "url": "join.html", "do": "로그인 / 가입을 누른다", "expect": ["동백 시즌 2027", "시작하기"] },
+        { "screen": "가입 · 본인 선택", "url": "join.html", "action": "joinStart", "do": "시작하기를 누른다", "expect": ["본인을 선택", "다음"] }
       ]
     },
     {
       "id": "S5b",
       "title": "회원 · 이번 주 거리 목표를 본다",
+      "goal": "거리는 출석 점수와 분리된다. 목표 미설정 회원에게는 순위가 매겨지지 않는다.",
       "as": "member",
       "steps": [
-        { "screen": "주간", "url": "my.html", "expect": ["주간 거리", "이번 주 출석"] },
-        { "screen": "주간 · 그 날 시트", "url": "my.html", "action": "openDay", "expect": ["이 날 거리"] }
+        { "screen": "주간", "url": "my.html", "do": "주간 탭을 연다", "expect": ["주간 거리", "이번 주 출석"] },
+        { "screen": "주간 · 그 날 시트", "url": "my.html", "action": "openDay", "do": "요일 칸을 누른다", "expect": ["이 날 거리"] }
       ]
     },
     {
       "id": "S5",
       "title": "회원 · 팀 피드를 본다",
+      "goal": "순위·벌점이 없다. 예외 사유·부상 문장이 없다.",
       "as": "member",
       "steps": [
-        { "screen": "팀", "url": "team.html", "expect": ["이번 주", "출석 사진"] }
+        { "screen": "팀", "url": "team.html", "do": "팀 탭을 연다", "expect": ["이번 주", "출석 사진"] }
       ]
     }
   ]

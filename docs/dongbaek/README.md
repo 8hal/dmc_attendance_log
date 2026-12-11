@@ -27,6 +27,8 @@
 | [15-user-scenarios.md](15-user-scenarios.md) | 사용자 시나리오 U1~U6 (상세) |
 | [16-web-audit.md](16-web-audit.md) | 웹 검수 자동화(정적·런타임)와 이슈 인벤토리 |
 | [ssot.json](ssot.json) | **단일 진실(SSOT)** — 정책 값·문구 규칙·화면 목록. 검사기·Vale이 이 파일을 읽는다 |
+| [scenarios.json](scenarios.json) | **시나리오 스펙**(기계용) — 단계·행동·기대 문구. `npm run map:dongbaek`(그림)과 `npm run scenarios:dongbaek`(화면·문자열 검사)가 이 파일을 읽는다 |
+| [17-scenario-map.md](17-scenario-map.md) | **시나리오 맵**(자동 생성) — 시나리오별 흐름도(Mermaid)+단계 표. `scenarios.json`에서 다시 그린다 |
 
 ## 정해진 것
 
