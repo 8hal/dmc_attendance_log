@@ -14,18 +14,30 @@
     .stat-line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 9px 0; border-top: 1px solid var(--line-2); }
     .stat-line:first-child { border-top: none; }
     .stat-line .val { font-weight: 700; color: var(--cyan-ink); }
-    /* 주간 출석 — 이번 주 요일별 상태 한 줄.
-       색은 전부 '라이트 카드 위' 전용 토큰(--wd-*)을 쓴다. 히어로용(--on-ink-*)을 쓰면 안 된다. */
-    .week-days { margin-left: auto; display: inline-flex; gap: 3px; }
-    .wd { width: 10px; height: 10px; border-radius: 3px; background: var(--wd-none); box-sizing: border-box; }
+    /* 회원 한 줄 — 안(출석)·바깥(마일리지) 동심 링. 라이트 카드 위 색을 쓴다. */
+    .member-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line-2); cursor: pointer; }
+    .member-row:first-child { border-top: none; }
+    .m-ring { width: 44px; height: 44px; flex: none; }
+    .m-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+    .m-ring circle { fill: none; stroke-linecap: round; }
+    .m-ring .track { stroke: var(--line); }
+    .m-ring .mile { stroke: var(--stage-mile); stroke-width: 4; transition: stroke-dasharray .4s ease; }
+    .m-ring .att { stroke: var(--stage-goal); stroke-width: 3.4; transition: stroke-dasharray .4s ease; }
+    .m-ring .over { stroke: var(--stage-over); stroke-width: 3.4; }
+    .m-name { font-weight: 700; }
+    .m-meta { margin-left: auto; text-align: right; font-size: 13px; color: var(--muted); }
+    .m-meta .sc { color: var(--cyan-ink); font-weight: 800; }
+    .m-chev { color: var(--faint); margin-left: 8px; }
+    .m-detail { padding: 2px 0 12px; border-top: 1px dashed var(--line-2); }
+    .m-detail .seg { font-size: 12px; font-weight: 800; color: var(--faint); margin: 10px 0 6px; }
+    /* 이번 주 요일 칸 (상세) — 라이트 카드 위 전용 토큰 */
+    .week-days { display: inline-flex; gap: 4px; }
+    .wd { width: 18px; height: 18px; border-radius: 5px; background: var(--wd-none); box-sizing: border-box; }
     .wd.attend { background: var(--wd-attend); }
     .wd.exception { background: var(--wd-exception); }
     .wd.future { background: transparent; border: 1px solid var(--wd-future-line); }
+    .wd.rest { background: repeating-linear-gradient(135deg, var(--surface-2), var(--surface-2) 4px, var(--line) 4px, var(--line) 5px); }
     .wd.today { box-shadow: 0 0 0 2px var(--wd-today-ring); }
-    .week-score { width: 40px; text-align: right; font-size: 12px; font-weight: 700; color: var(--muted); }
-    /* 거리 목표 달성도 막대 색·폭은 app.css(.dist-*)에 있다. 여기선 행 동작만. */
-    .dist-row { cursor: pointer; }
-    .dist-detail { padding: 0 0 10px 20px; border-bottom: 1px solid var(--line-2); }
   </style>
 </head>
 <body data-tab="team">
@@ -33,21 +45,16 @@
     <header class="appbar">
       <div>
         <div class="brand">팀</div>
-        <div class="brand-sub" id="team-sub">동백 · 다른 회원 출석</div>
+        <div class="brand-sub" id="team-sub">동백 · 다른 회원</div>
       </div>
     </header>
 
     <div class="wrap">
+      <!-- 이번 주: 회원별 링(안=출석 / 바깥=마일리지). 누르면 상세가 펼쳐진다. -->
       <section class="card">
-        <div class="card-head"><h2>이번 주 출석</h2><span class="pill accent" id="team-count">—</span></div>
+        <div class="card-head"><h2>이번 주</h2><span class="pill accent" id="team-count">—</span></div>
+        <p class="note-line">회원을 누르면 이번 주 출석·거리 상세를 펼쳐요.</p>
         <div id="team-list"><p class="photo-empty">불러오는 중…</p></div>
-      </section>
-
-      <section class="card">
-        <div class="card-head"><h2>이번 주 거리 목표</h2><span class="pill" id="dist-count">—</span></div>
-        <p class="note-line">동의한 회원만 나와요. 회원을 눌러 이번 주 활동을 봐요. 목표는 각자 정하고 매주 바꿀 수 있어요. 경로·좌표·심박은 공개되지 않아요.</p>
-        <div id="dist-list"><p class="photo-empty">—</p></div>
-        <p class="note-line" style="font-size:12px;margin-top:10px">데이터 출처: Garmin (Garmin Connect™). 각 회원이 공개에 동의한 활동 요약이에요.</p>
       </section>
 
       <section class="card">
@@ -57,7 +64,7 @@
         <p class="photo-empty" id="photo-hint" hidden></p>
       </section>
 
-      <p class="foot">팀 화면에는 닉네임·이번 주 출석(요일별)·주간 점수·공개한 이번 주 거리(목표 달성도)·사진만 나가요. 순위는 넣지 않아요.</p>
+      <p class="foot">팀 화면에는 닉네임·이번 주 출석(요일별)·주간 점수·공개한 이번 주 거리(목표 달성도)·사진만 나가요.</p>
     </div>
   </div>
   <script src="tabbar.js"></script>
@@ -67,38 +74,127 @@
     const params = new URLSearchParams(location.search);
     const today = params.get("today") || new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
-    const DAY_LABEL = { attend: "출석", exception: "예외", future: "예정", none: "미출석" };
+    const DAY_LABEL = { attend: "출석", exception: "예외", rest: "휴무", none: "미출석", future: "예정" };
+    const NS = "http://www.w3.org/2000/svg";
+    const R_OUT = 17.5, R_IN = 9;                 // 히어로와 같은 기하(48 viewBox로 축소)
+    const C_OUT = 2 * Math.PI * R_OUT, C_IN = 2 * Math.PI * R_IN;
 
-    // 이 카드는 '이번 주'를 보여준다 — 회원별 요일 상태(7칸) + 주간 점수.
-    // 마크(꽃)는 두지 않는다 — 작게 그리면 꽃으로 안 읽히고, 이름 옆 마크는 서열감도 준다.
-    async function loadRoster() {
-      const res = await fetch(`${API}?action=roster&date=${today}`);
-      const data = await res.json().catch(() => ({}));
+    function circle(cls, r, dash, offset) {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("class", cls);
+      c.setAttribute("cx", 24); c.setAttribute("cy", 24); c.setAttribute("r", r);
+      if (dash !== undefined) c.setAttribute("stroke-dasharray", `${dash.toFixed(2)} ${(2 * Math.PI * r).toFixed(2)}`);
+      if (offset !== undefined) c.setAttribute("stroke-dashoffset", offset.toFixed(2));
+      return c;
+    }
+
+    // 회원 한 명의 동심 2겹 링 — 바깥=이번 주 마일리지(민트), 안=출석 3호(시안, 초과는 분홍).
+    function miniRing(score, km, goalKm) {
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", "0 0 48 48");
+      svg.setAttribute("aria-hidden", "true");
+      svg.append(circle("track", R_OUT));
+      const pOut = goalKm > 0 ? Math.min(km / goalKm, 1) : 0;
+      const mile = circle("mile", R_OUT, pOut * C_OUT);
+      mile.style.opacity = pOut > 0.001 ? "1" : "0";
+      svg.append(mile);
+      svg.append(circle("track", R_IN));
+      const pIn = Math.min(score, 3) / 3;
+      const att = circle("att", R_IN, pIn * C_IN);
+      att.style.opacity = pIn > 0.001 ? "1" : "0";
+      svg.append(att);
+      const pOver = score > 3 ? Math.min((score - 3) / 3, 1) : 0;
+      if (pOver > 0.001) svg.append(circle("over", R_IN, pOver * C_IN, -(pIn * C_IN)));
+      return svg;
+    }
+
+    function fmtDur(sec) {
+      const s = Math.round(Number(sec) || 0);
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+      return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(s % 60).padStart(2, "0");
+    }
+    function fmtPace(distM, durS) {
+      const km = (Number(distM) || 0) / 1000;
+      if (!km || !durS) return "";
+      const p = Math.round(Number(durS) / km);
+      return `${Math.floor(p / 60)}'${String(p % 60).padStart(2, "0")}"/km`;
+    }
+    function dayRow(m) {
+      const wrap = document.createElement("span");
+      wrap.className = "week-days";
+      wrap.innerHTML = (m.weekDays || [])
+        .map((d) => `<span class="wd ${d.state}${d.date === today ? " today" : ""}" title="${d.date} ${DAY_LABEL[d.state] || ""}"></span>`)
+        .join("");
+      return wrap;
+    }
+
+    async function loadMembers() {
       const list = document.querySelector("#team-list");
-      if (!data.ok) {
-        list.innerHTML = '<p class="photo-empty">' + (data.error || "명단을 불러오지 못했어요.") + "</p>";
-        return;
-      }
-      const met = data.members.filter((m) => m.weekGoal != null && m.weekScore >= m.weekGoal).length;
+      const [rr, dr] = await Promise.all([
+        fetch(`${API}?action=roster&date=${today}`).then((r) => r.json()).catch(() => ({})),
+        fetch(`${API}?action=distance-board`).then((r) => r.json()).catch(() => ({})),
+      ]);
+      if (!rr.ok) { list.innerHTML = '<p class="photo-empty">' + (rr.error || "명단을 불러오지 못했어요.") + "</p>"; return; }
+      const members = rr.members || [];
+      const distByNick = Object.fromEntries(((dr.ok && dr.distances) || []).map((d) => [d.nickname, d]));
+
+      const met = members.filter((m) => m.weekGoal != null && m.weekScore >= m.weekGoal).length;
       document.querySelector("#team-count").textContent = "목표 달성 " + met + "명";
-      document.querySelector("#team-sub").textContent = data.week ? "동백 · " + data.week.number + "주차" : "동백 · " + data.date;
+      document.querySelector("#team-sub").textContent = rr.week ? "동백 · " + rr.week.number + "주차" : "동백 · " + rr.date;
+
       list.innerHTML = "";
-      for (const m of data.members) {
+      for (const m of members) {
+        const d = distByNick[m.nickname] || null;
+        const score = Number(m.weekScore) || 0;
+        const km = d ? Number(d.km) || 0 : 0;
+        const goalKm = d ? Number(d.goalKm) || 0 : 0;
+
         const row = document.createElement("div");
         row.className = "member-row";
+        row.setAttribute("role", "button");
+        row.tabIndex = 0;
+        row.setAttribute("aria-expanded", "false");
+
+        const ring = document.createElement("span");
+        ring.className = "m-ring";
+        ring.append(miniRing(score, km, goalKm));
+
         const name = document.createElement("span");
-        name.className = "member-name";
+        name.className = "m-name";
         name.textContent = m.nickname;
-        const days = document.createElement("span");
-        days.className = "week-days";
-        days.innerHTML = (m.weekDays || [])
-          .map((d) => `<span class="wd ${d.state}${d.date === today ? " today" : ""}" title="${d.date} ${DAY_LABEL[d.state] || ""}"></span>`)
-          .join("");
-        const score = document.createElement("span");
-        score.className = "week-score";
-        score.textContent = m.weekScore + "점";
-        row.append(name, days, score);
-        list.appendChild(row);
+
+        const meta = document.createElement("span");
+        meta.className = "m-meta";
+        meta.innerHTML = `<span class="sc">${score}점</span>${d ? ` · ${km.toFixed(1)}km` : ""}<span class="m-chev">▾</span>`;
+
+        row.append(ring, name, meta);
+
+        const detail = document.createElement("div");
+        detail.className = "m-detail";
+        detail.hidden = true;
+        const attSeg = document.createElement("div");
+        attSeg.className = "seg";
+        attSeg.textContent = "요일별 출석";
+        detail.append(attSeg, dayRow(m));
+        if (d) {
+          const distSeg = document.createElement("div");
+          distSeg.className = "seg";
+          distSeg.textContent = goalKm > 0 ? `이번 주 거리 · ${km.toFixed(1)} / ${goalKm}km` : "이번 주 거리";
+          detail.append(distSeg);
+          const acts = d.activities || [];
+          detail.insertAdjacentHTML("beforeend", acts.length
+            ? acts.slice(0, 15).map((a) => `<div class="stat-line"><span>${a.date} · ${a.type}</span><span class="val">${(a.dist / 1000).toFixed(2)}km · ${fmtDur(a.dur)}${fmtPace(a.dist, a.dur) ? " · " + fmtPace(a.dist, a.dur) : ""}</span></div>`).join("")
+            : '<p class="note-line">이번 주 공개한 활동이 없어요.</p>');
+        } else {
+          detail.insertAdjacentHTML("beforeend", '<p class="note-line">이번 주 거리는 공개하지 않았어요.</p>');
+        }
+
+        row.addEventListener("click", () => {
+          detail.hidden = !detail.hidden;
+          row.setAttribute("aria-expanded", String(!detail.hidden));
+          meta.querySelector(".m-chev").textContent = detail.hidden ? "▾" : "▴";
+        });
+        list.append(row, detail);
       }
     }
 
@@ -132,70 +228,8 @@
       }
     }
 
-    function fmtDur(sec) {
-      const s = Math.round(Number(sec) || 0);
-      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
-      return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(s % 60).padStart(2, "0");
-    }
-    function fmtPace(distM, durS) {
-      const km = (Number(distM) || 0) / 1000;
-      if (!km || !durS) return "";
-      const p = Math.round(Number(durS) / km);
-      return `${Math.floor(p / 60)}'${String(p % 60).padStart(2, "0")}"/km`;
-    }
-
-    // 타 회원의 이번 주 거리 목표 달성도 — 공개 동의자만, 순위 없이(닉네임 순).
-    async function loadDistances() {
-      const res = await fetch(`${API}?action=distance-board`);
-      const data = await res.json().catch(() => ({}));
-      const el = document.querySelector("#dist-list");
-      const list = (data.ok && data.distances) || [];
-      const withGoal = list.filter((d) => Number(d.goalKm) > 0);
-      const met = withGoal.filter((d) => d.achieved).length;
-      document.querySelector("#dist-count").textContent = withGoal.length
-        ? "달성 " + met + "/" + withGoal.length + "명"
-        : "참여 " + list.length + "명";
-      if (!list.length) {
-        el.innerHTML = '<p class="photo-empty">아직 공개한 회원이 없어요.</p>';
-        return;
-      }
-      list.sort((a, b) => a.nickname.localeCompare(b.nickname, "ko"));
-      el.innerHTML = "";
-      for (const d of list) {
-        const row = document.createElement("div");
-        row.className = "member-row dist-row";
-        const name = document.createElement("span");
-        name.className = "member-name";
-        name.textContent = d.nickname;
-        const meta = document.createElement("span");
-        meta.className = "member-meta";
-        const km = Number(d.km) || 0;
-        const goal = Number(d.goalKm) || 0;
-        if (goal > 0) {
-          const pct = Math.min(100, Math.round((km / goal) * 100));
-          meta.innerHTML = `<span class="dist-goal"><span class="dist-bar"><span class="dist-fill${d.achieved ? " met" : ""}" style="width:${pct}%"></span></span><span class="dist-pct${d.achieved ? " met" : ""}">${km.toFixed(1)} / ${goal}km · ${pct}%</span></span> <span class="dist-chev">▾</span>`;
-        } else {
-          meta.innerHTML = `<span class="val">${km.toFixed(1)}km · ${d.count}회</span> <span class="dist-chev">▾</span>`;
-        }
-        const det = document.createElement("div");
-        det.className = "dist-detail";
-        det.hidden = true;
-        const acts = d.activities || [];
-        det.innerHTML = acts.length
-          ? acts.slice(0, 15).map((a) => `<div class="stat-line"><span>${a.date} · ${a.type}</span><span class="val">${(a.dist / 1000).toFixed(2)}km · ${fmtDur(a.dur)}${fmtPace(a.dist, a.dur) ? " · " + fmtPace(a.dist, a.dur) : ""}</span></div>`).join("")
-          : '<p class="note-line">공개된 이번 주 활동이 없어요.</p>';
-        row.append(name, meta);
-        row.addEventListener("click", () => {
-          det.hidden = !det.hidden;
-          meta.querySelector(".dist-chev").textContent = det.hidden ? "▾" : "▴";
-        });
-        el.append(row, det);
-      }
-    }
-
-    loadRoster().catch(() => {});
+    loadMembers().catch(() => {});
     loadPhotos().catch(() => {});
-    loadDistances().catch(() => {});
   </script>
 </body>
 </html>

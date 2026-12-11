@@ -19,9 +19,12 @@
         <div class="brand">동백</div>
         <div class="brand-sub">동마클 · 동아마라톤 시즌</div>
       </div>
-      <button type="button" class="appbar-icon" id="device-forget" hidden aria-label="로그아웃" title="로그아웃">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V8a6 6 0 0 1 12 0v2"/><rect x="4.5" y="10" width="15" height="10" rx="2.5"/></svg>
-      </button>
+      <div class="appbar-right">
+        <span class="appbar-nick" id="device-nick" hidden></span>
+        <button type="button" class="appbar-icon" id="device-forget" hidden aria-label="로그아웃" title="로그아웃">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
     </header>
 
     <!-- 1) 오늘 = 커맨드 서피스. 주인공은 '이번 주 3점'(달성 가능한 목표) + 오늘 출석 CTA.
@@ -46,7 +49,6 @@
       </div>
       <button type="button" class="cta" id="checkin-button" hidden>출석하기</button>
       <div class="hero-note" id="hero-note"></div>
-      <div class="hero-tools" id="hero-tools" hidden><a href="my.html">주간 목표</a><a href="exception.html">예외 신청</a></div>
     </section>
 
     <!-- 로그인 유도 (기기 토큰 없을 때) -->
@@ -65,14 +67,7 @@
       </div>
     </section>
 
-    <!-- 2) 이번 주 — 요일 도트 + 목표 핍. 문장 없이 읽힌다. -->
-    <section class="card" id="current-week">
-      <div class="card-head">
-        <h2></h2>
-        <span class="pill accent" id="week-goal"></span>
-      </div>
-      <div class="dots" id="week-dots"></div>
-    </section>
+    <!-- 2) 이번 주 요일 도트는 주간 탭으로 옮겼다 — 홈은 오늘 출석 CTA에 집중한다. -->
 
     <section class="card" id="photo-card">
       <div class="card-head"><h2>오늘 사진</h2><span class="pill" id="photo-count">—</span></div>
