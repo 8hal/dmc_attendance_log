@@ -49,10 +49,10 @@ for (const sc of scenarios) {
   md.push(`  ${sc.id.replace(/[^A-Za-z0-9]/g, "")}${sc.steps.length - 1} -.-> goal`);
   md.push("```");
   md.push("");
-  md.push("| 단계 | 화면 | 파일 | 사용자가 하는 일 | 이 화면에서 봐야 할 문구 |");
-  md.push("|---|---|---|---|---|");
+  md.push("| 단계 | 화면 | 파일 | 사용자가 하는 일 | 이 화면에서 봐야 할 문구 | 비고 |");
+  md.push("|---|---|---|---|---|---|");
   sc.steps.forEach((st, i) => {
-    md.push(`| ${i + 1} | ${st.screen} | \`${st.url}\` | ${st.do || "—"} | ${(st.expect || []).map((x) => `\`${x}\``).join(" ")} |`);
+    md.push(`| ${i + 1} | ${st.screen} | \`${st.url}\` | ${st.do || "—"} | ${(st.expect || []).map((x) => `\`${x}\``).join(" ")} | ${st.gap ? "⚠ " + st.gap : ""} |`);
   });
   md.push("");
 }
@@ -65,6 +65,7 @@ const card = (st, i) => `<div class="card">
     <div class="screen">${esc(st.screen)}</div>
     <div class="file">${esc(st.url)}</div>
     <div class="chips">${(st.expect || []).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>
+    ${st.gap ? `<div class="gap">⚠ ${esc(st.gap)}</div>` : ""}
   </div>
 </div>`;
 const arrow = (label) => `<div class="arrow"><span>${esc(label || "다음")}</span><div class="line"></div></div>`;
@@ -87,6 +88,7 @@ const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>
  .arrow .line:after{content:"";position:absolute;right:-1px;top:-4px;border-left:8px solid #2b3a4b;border-top:5px solid transparent;border-bottom:5px solid transparent}
  .goal{margin-top:14px;padding:9px 12px;border-left:3px solid #34d399;background:#0f1a16;border-radius:6px;font-size:13px}
  .goal b{color:#34d399}
+ .gap{margin-top:6px;font-size:11px;color:#fbbf24;background:#1c1508;border:1px solid #4a3a12;border-radius:6px;padding:4px 7px}
 </style></head><body>
 <h1>동백 시나리오 맵</h1>
 <div class="meta">docs/dongbaek/scenarios.json 에서 자동 생성 · scripts/dongbaek-scenario-map.mjs · 날짜 기준 ${esc(spec.today || "—")} · 시나리오 ${scenarios.length}개</div>

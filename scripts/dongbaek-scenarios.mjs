@@ -26,6 +26,7 @@ const CHROME = process.env.CHROME_BIN || "C:\\Program Files\\Google\\Chrome\\App
 const PORT = Number(process.env.CDP_PORT || 9334);
 const NICK = process.env.SCENARIO_NICK || "별하";
 const PIN = process.env.SCENARIO_PIN || "2468";
+const ADMIN_PW = process.env.SCENARIO_ADMIN_PW || "0000";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -104,9 +105,11 @@ try {
   const token = await memberToken();
   await send("Page.addScriptToEvaluateOnNewDocument", { source: clockSrc }, session);
   const inject = async (as) => {
-    const src = as === "member" && token
-      ? `try{localStorage.setItem('dongbaek-device',JSON.stringify({nickname:${JSON.stringify(NICK)},token:${JSON.stringify(token)}}))}catch(e){}`
-      : `try{localStorage.removeItem('dongbaek-device')}catch(e){}`;
+    const src = as === "admin"
+      ? `try{localStorage.removeItem('dongbaek-device');sessionStorage.setItem('dongbaek-admin-pw',${JSON.stringify(ADMIN_PW)})}catch(e){}`
+      : as === "member" && token
+        ? `try{localStorage.setItem('dongbaek-device',JSON.stringify({nickname:${JSON.stringify(NICK)},token:${JSON.stringify(token)}}))}catch(e){}`
+        : `try{localStorage.removeItem('dongbaek-device')}catch(e){}`;
     await send("Page.addScriptToEvaluateOnNewDocument", { source: src }, session);
   };
 
@@ -119,9 +122,15 @@ try {
       const url = `${BASE}/dongbaek/${st.url}`;
       await send("Page.navigate", { url }, session);
       await sleep(st.wait || 1800);
-      if (st.action && ACTIONS[st.action]) {
-        await send("Runtime.evaluate", { expression: ACTIONS[st.action], returnByValue: true }, session);
-        await sleep(st.after || 1200);
+      if (st.action) {
+        const [an, arg] = String(st.action).split(":");
+        const expr = an === "adminTab"
+          ? `(()=>{const b=document.querySelector('[data-tab=${JSON.stringify(arg)}]'); if(b) b.click();})()`
+          : ACTIONS[an];
+        if (expr) {
+          await send("Runtime.evaluate", { expression: expr, returnByValue: true }, session);
+          await sleep(st.after || 1200);
+        }
       }
       const ev = await send("Runtime.evaluate", { expression: "document.body.innerText", returnByValue: true }, session);
       const text = (ev.result?.result?.value || "").replace(/\n{3,}/g, "\n\n").trim();
@@ -135,8 +144,8 @@ try {
         }
       } catch {}
       const expect = st.expect || [];
-      const missing = expect.filter((s) => !text.includes(s));
-      steps.push({ screen: st.screen, url: st.url, action: st.action || "", expect, missing, text, shot });
+      const missing = st.gap ? [] : expect.filter((s) => !text.includes(s));
+      steps.push({ screen: st.screen, url: st.url, action: st.action || "", expect, missing, gap: st.gap || "", text, shot });
     }
     results.push({ id: sc.id, title: sc.title, as: sc.as, steps });
   }
@@ -151,9 +160,11 @@ let fail = 0;
 console.log(`동백 시나리오 리뷰 — ${BASE}\n`);
 for (const r of results) {
   const bad = r.steps.filter((s) => s.missing.length).length;
+  const gaps = r.steps.filter((s) => s.gap).length;
   fail += bad;
-  console.log(`${bad ? "✗" : "✓"} ${r.id} ${r.title}  (${r.steps.length}단계)`);
+  console.log(`${bad ? "✗" : gaps ? "⚠" : "✓"} ${r.id} ${r.title}  (${r.steps.length}단계)`);
   for (const s of r.steps) {
+    if (s.gap) console.log(`    ⚠ 알려진 갭 — ${s.screen}: ${s.gap}`);
     if (s.missing.length) console.log(`    ⛔ ${s.screen}: 빠진 문구 ${s.missing.map((x) => `'${x}'`).join(", ")}`);
   }
 }

@@ -1,6 +1,8 @@
 {
-  "_comment": "동백 사용자 시나리오 — 사람이 읽는 docs/dongbaek/09-ia-and-scenarios.md 를 기계가 따라가게 옮긴 것. 이 파일 하나가 두 곳을 먹인다: (1) scripts/dongbaek-scenarios.mjs 가 단계를 따라가 스크린샷+사용자가 보는 모든 문자열을 모아 리뷰 시트를 만들고, (2) scripts/dongbaek-scenario-map.mjs 가 이 스펙에서 사람용 흐름도(docs/dongbaek/17-scenario-map.html)를 그린다. 그래서 다이어그램과 검사가 어긋나지 않는다.",
-  "_howto": "node scripts/dongbaek-scenarios.mjs [baseUrl] [--only S1,S2]  (SCENARIO_TODAY=YYYY-MM-DD)  /  node scripts/dongbaek-scenario-map.mjs",
+  "_comment": "동백 사용자 시나리오 — 사람이 읽는 docs/dongbaek/09-ia-and-scenarios.md(S1~S9)와 15-user-scenarios.md(U1~U6)를 기계가 따라가게 옮긴 것. 이 파일 하나가 두 곳을 먹인다: (1) scripts/dongbaek-scenarios.mjs 가 단계를 따라가 스크린샷+사용자가 보는 모든 문자열을 모아 리뷰 시트를 만들고, (2) scripts/dongbaek-scenario-map.mjs 가 이 스펙에서 사람용 흐름도(docs/dongbaek/17-scenario-map.md)를 그린다. 그래서 다이어그램과 검사가 어긋나지 않는다.",
+  "_howto": "node scripts/dongbaek-scenarios.mjs [baseUrl] [--only S1,S2]  (SCENARIO_TODAY=YYYY-MM-DD, SCENARIO_ADMIN_PW)  /  node scripts/dongbaek-scenario-map.mjs",
+  "_as": "member=기기 토큰을 심는다 / guest=토큰 없음 / admin=운영진 비밀번호를 sessionStorage에 심는다",
+  "_action": "checkin · joinStart · openDay · adminTab:<탭이름>",
   "today": "2026-12-24",
   "scenarios": [
     {
@@ -25,6 +27,34 @@
       ]
     },
     {
+      "id": "S3",
+      "title": "회원 · 아파서 못 뛴다 (예외)",
+      "goal": "예외는 출석 일수에 안 들어가고 0.5점만. 사유는 운영자만 본다.",
+      "as": "member",
+      "steps": [
+        { "screen": "더보기", "url": "more.html", "do": "더보기 탭을 연다", "expect": ["예외 신청"] },
+        { "screen": "예외 신청", "url": "exception.html", "do": "예외 신청을 누른다", "expect": ["예외 신청", "예외는 운영진 승인 뒤에 점수로 인정돼요"] }
+      ]
+    },
+    {
+      "id": "S4",
+      "title": "회원 · 대회 뒤 기록을 넣는다",
+      "goal": "마감(2027-03-28 24:00 KST) 뒤에는 저장이 잠긴다. 완주에만 넷타임.",
+      "as": "member",
+      "steps": [
+        { "screen": "더보기", "url": "more.html", "do": "더보기 탭을 연다", "expect": ["대회 기록"], "gap": "더보기에 '대회 기록' 입구가 아직 없다 — 문서에만 있고 화면 미구현(2026-12)" }
+      ]
+    },
+    {
+      "id": "S5",
+      "title": "회원 · 팀 피드를 본다",
+      "goal": "순위·벌점이 없다. 예외 사유·부상 문장이 없다.",
+      "as": "member",
+      "steps": [
+        { "screen": "팀", "url": "team.html", "do": "팀 탭을 연다", "expect": ["이번 주", "출석 사진"] }
+      ]
+    },
+    {
       "id": "S5b",
       "title": "회원 · 이번 주 거리 목표를 본다",
       "goal": "거리는 출석 점수와 분리된다. 목표 미설정 회원에게는 순위가 매겨지지 않는다.",
@@ -35,12 +65,49 @@
       ]
     },
     {
-      "id": "S5",
-      "title": "회원 · 팀 피드를 본다",
-      "goal": "순위·벌점이 없다. 예외 사유·부상 문장이 없다.",
+      "id": "S6",
+      "title": "운영진 · 훈련표를 고친다",
+      "goal": "제목을 고쳐도 날짜·주차는 그대로. 수정 로그가 남는다.",
+      "as": "admin",
+      "steps": [
+        { "screen": "운영 · 대시보드", "url": "admin.html", "do": "운영 화면을 연다", "expect": ["시즌 현황"] },
+        { "screen": "운영 · 훈련표", "url": "admin.html", "action": "adminTab:slots", "do": "훈련표 탭을 누른다", "expect": ["휴무일 설정"] }
+      ]
+    },
+    {
+      "id": "S6b",
+      "title": "운영진 · 참가자를 명단에서 추가한다",
+      "goal": "명단에 없는 이름은 추가되지 않는다. 팀 입력란은 화면에 없다.",
+      "as": "admin",
+      "steps": [
+        { "screen": "운영 · 참가자", "url": "admin.html", "action": "adminTab:participants", "do": "참가자 탭을 누른다", "expect": ["참가자"] }
+      ]
+    },
+    {
+      "id": "S7",
+      "title": "운영진 · 예외를 승인한다",
+      "goal": "승인해야 그 주 0.5점이 반영된다. 사유는 운영자만 본다.",
+      "as": "admin",
+      "steps": [
+        { "screen": "운영 · 예외", "url": "admin.html", "action": "adminTab:exceptions", "do": "예외 탭을 누른다", "expect": ["예외"] }
+      ]
+    },
+    {
+      "id": "S8",
+      "title": "운영진 · 마감하고 시상한다",
+      "goal": "시상 화면 출석 1위 일수 = 스냅샷 일수. 발표 숫자는 스냅샷만 읽는다.",
+      "as": "admin",
+      "steps": [
+        { "screen": "운영 · 출석", "url": "admin.html", "action": "adminTab:attendance", "do": "출석 탭을 누른다", "expect": ["주차별 출석"] }
+      ]
+    },
+    {
+      "id": "S9",
+      "title": "파티에 온 사람",
+      "goal": "잠긴 스냅샷의 수상과 집계만 듣는다. 예외 사유는 듣지 않는다.",
       "as": "member",
       "steps": [
-        { "screen": "팀", "url": "team.html", "do": "팀 탭을 연다", "expect": ["이번 주", "출석 사진"] }
+        { "screen": "주차 링", "url": "calendar.html", "do": "주차 링을 연다", "expect": ["주차"] }
       ]
     }
   ]
