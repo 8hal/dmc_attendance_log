@@ -37,7 +37,9 @@
         <label class="checkline" style="margin-top:14px">
           <input type="checkbox" id="g-pub"> 이번 주 누적 거리와 목표 달성도를 팀에 공개하는 것에 동의해요
         </label>
+        <p class="guide-lead" style="margin-top:12px">가민 화면에 "등록되지 않은 앱" 경고가 떠도, 우리 클럽이 만든 동백이 맞아요 — 계속 진행해 주세요.</p>
         <button type="button" class="btn btn-primary btn-block mt" id="g-start">가민 연동하기</button>
+        <button type="button" class="btn btn-block mt" id="g-disconnect" hidden>연동 해제</button>
         <p class="note-line" id="g-msg"></p>
       </section>
       <p class="foot">동의는 언제든 바꿀 수 있고, 연결을 끊으면 가져온 데이터를 지워요.</p>
@@ -64,6 +66,7 @@
         ]);
         document.getElementById("g-status").textContent = st.connected ? "연동됨" : "미연동";
         startBtn.textContent = st.connected ? "재연동" : "가민 연동하기";
+        if (st.connected) document.getElementById("g-disconnect").hidden = false;
         if (my && my.participant) document.getElementById("g-pub").checked = my.participant.distancePublic === true;
       } catch (_) {}
     })();
@@ -87,6 +90,25 @@
       } catch (_) {
         msg.textContent = "연동을 시작하지 못했어요.";
         startBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("g-disconnect")?.addEventListener("click", async () => {
+      if (!dev || !dev.nickname) return;
+      if (!window.confirm("가민 연동을 끊을까요? 가져온 활동 요약이 지워져요.")) return;
+      const offBtn = document.getElementById("g-disconnect");
+      offBtn.disabled = true;
+      try {
+        const r = await fetch(`/api/garmin?action=garmin-disconnect`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nickname: dev.nickname, rememberToken: dev.token || "" }),
+        }).then((x) => x.json());
+        if (r.ok) location.reload();
+        else { msg.textContent = r.error || "해제하지 못했어요."; offBtn.disabled = false; }
+      } catch (_) {
+        msg.textContent = "해제하지 못했어요.";
+        offBtn.disabled = false;
       }
     });
   </script>

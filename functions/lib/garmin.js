@@ -11,6 +11,7 @@ const GARMIN_AUTH = "https://connect.garmin.com/oauth2Confirm";
 const GARMIN_TOKEN = "https://connectapi.garmin.com/di-oauth2-service/oauth/token";
 const GARMIN_USER_ID = "https://apis.garmin.com/wellness-api/rest/user/id";
 const GARMIN_ACTIVITIES = "https://apis.garmin.com/wellness-api/rest/activities";
+const GARMIN_DEREGISTER = "https://apis.garmin.com/wellness-api/rest/user/registration";
 const CALLBACK_PATH = "/dongbaek/garmin/callback";
 
 function garminParams(entries) {
@@ -102,6 +103,15 @@ export async function refreshAccessToken(refreshToken) {
     throw new Error(`Garmin token refresh failed: ${res.status} ${text.slice(0, 200)}`);
   }
   return await res.json();
+}
+
+// 연동 해제 — 가민 쪽 동의(등록)를 끊는다. 성공 여부만 돌려준다(실패해도 토큰은 지운다).
+export async function deregisterUser(accessToken) {
+  const res = await fetch(GARMIN_DEREGISTER, {
+    method: "DELETE",
+    headers: { Authorization: "Bearer " + accessToken },
+  });
+  return res.ok;
 }
 
 export async function fetchActivities(accessToken, startDate, endDate) {

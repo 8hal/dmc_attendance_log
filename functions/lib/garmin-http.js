@@ -1,6 +1,9 @@
 // Garmin OAuth and activity HTTP handler
 const { getFirestore } = require("firebase-admin/firestore");
-const { garminAuthUrl, garminConfigured, newPkce, newState, exchangeCode, fetchUserId, fetchActivities, getOrRefreshToken, garminTokenDoc } = require("./garmin");
+const { garminAuthUrl, garminConfigured, newPkce, newState, exchangeCode, fetchUserId, fetchActivities, deregisterUser, getOrRefreshToken, garminTokenDoc } = require("./garmin");
+const { rememberMatches } = require("./dongbaek/pin");
+const { normalizeNickname } = require("./dongbaek/checkin");
+const { DONGBAEK_SEASON } = require("./dongbaek/season-config");
 
 const CONFIG = { host: "https://dmc-attendance.web.app" };
 
@@ -106,6 +109,30 @@ async function handleGarminRequest(req, res) {
       active: Boolean(doc.data().accessToken),
     }));
     return res.json({ ok: true, connected: connected.length > 0, accounts: connected });
+  }
+
+  // ─── 연동 해제 (본인 기기 토큰이 있어야) ───
+  if (action === "garmin-disconnect") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const nickname = normalizeNickname(req.body?.nickname || req.query.nickname || "");
+    const token = req.body?.rememberToken || "";
+    if (!nickname) return res.status(400).json({ ok: false, error: "nickname required" });
+    const pinId = `${DONGBAEK_SEASON.id}_${encodeURIComponent(nickname)}`;
+    const pinDoc = await db.collection("dongbaek_pins").doc(pinId).get();
+    if (!pinDoc.exists || !rememberMatches(pinDoc.data(), token)) {
+      return res.status(403).json({ ok: false, error: "본인 기기에서만 해제할 수 있어요." });
+    }
+    const tokens = await db.collection("dongbaek_garmin_tokens").where("nicknameLinked", "==", nickname).get();
+    let removed = 0;
+    for (const doc of tokens.docs) {
+      const d = doc.data();
+      if (d.accessToken) {
+        try { await deregisterUser(d.accessToken); } catch (_) { /* 가민 쪽 실패는 무시하고 토큰은 지운다 */ }
+      }
+      await doc.ref.delete();
+      removed += 1;
+    }
+    return res.json({ ok: true, removed });
   }
 
   // ─── 활동 데이터 조회 ───
