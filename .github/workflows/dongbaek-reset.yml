@@ -1,0 +1,36 @@
+name: dongbaek-reset
+
+# 동백 시즌 '앱 활동 데이터'를 초기화한다(시즌 개막 전 테스트 잔재 정리).
+# - 기본은 미리보기(무엇이 지워질지 개수만 출력). apply 를 켜야 실제로 지운다.
+# - 시즌 참가자(dongbaek_participants)·슬롯·클럽 명단(members)·시즌 설정은 남긴다.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "실제로 삭제할까요? (체크 해제 = 미리보기)"
+        type: boolean
+        default: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: firebase-admin 설치
+        run: npm install --no-save firebase-admin@latest
+      - name: 동백 데이터 초기화
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DMC_ATTENDANCE }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SA_JSON:-}" ]; then echo "FIREBASE_SERVICE_ACCOUNT_DMC_ATTENDANCE 시크릿이 비어 있습니다."; exit 1; fi
+          printf '%s' "$SA_JSON" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          if [ "${{ inputs.apply }}" = "true" ]; then
+            node scripts/dongbaek-reset-data.mjs --apply
+          else
+            node scripts/dongbaek-reset-data.mjs
+          fi
