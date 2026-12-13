@@ -28,7 +28,9 @@ Starter는 조직이 신청합니다. Activity API로 JSON 요약과 FIT를 받�
 
 Enterprise는 백필, Ping/Pull, 1,000명 초과, 기술 지원이 있고 요금이 있습니다. 40명에는 필요 없습니다.
 
-2026-11-29, Garmin Connect Developer 앱 `dongbaek`이 Starter로 승인되었습니다. 제품은 Activity API만입니다. OAuth2 리다이렉트는 `https://dmc-attendance.web.app/dongbaek/garmin/callback` 입니다. Client ID와 Secret은 저장소에 적지 않습니다. Firebase Functions에서는 `defineSecret`으로 `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET`만 읽습니다. 1단계(주차 링·출석)에는 이 호출을 넣지 않습니다. 주간 거리는 그 다음입니다.
+2026-11-29, Garmin Connect Developer 앱 `dongbaek`이 Starter로 승인되었습니다. 제품은 Activity API만입니다. OAuth2 리다이렉트는 `https://dmc-attendance.web.app/dongbaek/garmin/callback` 입니다. Client ID와 Secret은 저장소에 적지 않습니다. GitHub 저장소 시크릿 `GARMIN_CLIENT_ID`, `GARMIN_CLIENT_SECRET`으로 두고, 워크플로가 동백 함수의 Cloud Run 환경변수로 넣습니다(값이 없으면 화면은 "아직 준비되지 않았어요"로 멈추고 Garmin으로 보내지 않습니다). 1단계(주차 링·출석)에는 이 호출을 넣지 않습니다. 주간 거리는 그 다음입니다.
+
+OAuth2는 **PKCE**입니다(공식 OAuth2 PKCE 규격). authorize는 `GET https://connect.garmin.com/oauth2Confirm`에 `response_type=code`·`client_id`·`code_challenge`·`code_challenge_method=S256`·`redirect_uri`·`state`를 붙입니다. token은 `POST https://connectapi.garmin.com/di-oauth2-service/oauth/token`에 `client_secret`과 `code_verifier`로 교환합니다. 사용자 ID는 `GET https://apis.garmin.com/wellness-api/rest/user/id`에서 읽어 연결 매칭의 키로 씁니다. `code_verifier`는 서버(Firestore `dongbaek_garmin_pkce`)에 state로 묶어 두었다가 콜백에서 씁니다. (예전 코드가 쓰던 `connect.garmin.com/oauth/authorize`·`/oauth/token`은 없는 경로라 "사용할 수 없는 페이지"가 났습니다 — 2026-12-13 교체.)
 
 신청에는 공개 웹사이트와 개인정보 처리방침 URL이 필요합니다. 백필이 없으므로, 연결 전 활동은 API로 못 채웁니다. Health API는 신청하지 않습니다.
 

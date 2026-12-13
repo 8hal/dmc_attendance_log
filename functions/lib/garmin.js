@@ -1,8 +1,15 @@
-// Garmin Connect Starter API 연동
-// docs/dongbaek/06-watch-integration.md 참고
+// Garmin Connect Developer Program — OAuth2.0 (PKCE). Starter = Activity API.
+// docs/dongbaek/06-watch-integration.md 참고.
+// 규격(공식 OAuth2 PKCE PDF): authorize GET https://connect.garmin.com/oauth2Confirm
+// (response_type·client_id·code_challenge·code_challenge_method=S256 필수),
+// token POST https://connectapi.garmin.com/di-oauth2-service/oauth/token,
+// user id GET https://apis.garmin.com/wellness-api/rest/user/id.
+// 키는 Functions secret GARMIN_CLIENT_ID·GARMIN_CLIENT_SECRET 로만 읽는다 — 저장소에 적지 않는다.
+import crypto from "node:crypto";
 
-const GARMIN_AUTH = "https://connect.garmin.com/oauth/authorize";
-const GARMIN_TOKEN = "https://connect.garmin.com/oauth/token";
+const GARMIN_AUTH = "https://connect.garmin.com/oauth2Confirm";
+const GARMIN_TOKEN = "https://connectapi.garmin.com/di-oauth2-service/oauth/token";
+const GARMIN_USER_ID = "https://apis.garmin.com/wellness-api/rest/user/id";
 const GARMIN_ACTIVITIES = "https://apis.garmin.com/wellness-api/rest/activities";
 const CALLBACK_PATH = "/dongbaek/garmin/callback";
 
@@ -14,27 +21,44 @@ function garminParams(entries) {
   return p;
 }
 
-export function garminAuthUrl(config) {
-  const base = config.host || "https://dmc-attendance.web.app";
-  const redirect = `${base}${CALLBACK_PATH}`;
-  const params = garminParams({
-    client_id: process.env.GARMIN_CLIENT_ID,
-    redirect_uri: redirect,
-    response_type: "code",
-    scope: "activity:read",
-  });
-  return `${GARMIN_AUTH}?${params}`;
+export function garminConfigured() {
+  return Boolean(process.env.GARMIN_CLIENT_ID && process.env.GARMIN_CLIENT_SECRET);
 }
 
-export async function exchangeCode(code, config) {
-  const base = config.host || "https://dmc-attendance.web.app";
-  const redirect = `${base}${CALLBACK_PATH}`;
+function callbackUri(config) {
+  return `${(config && config.host) || "https://dmc-attendance.web.app"}${CALLBACK_PATH}`;
+}
+
+// PKCE — verifier 43~128자, challenge = BASE64URL(SHA256(verifier)).
+export function newPkce() {
+  const verifier = crypto.randomBytes(48).toString("base64url");
+  const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
+  return { verifier, challenge };
+}
+
+export function newState() {
+  return crypto.randomBytes(24).toString("base64url");
+}
+
+export function garminAuthUrl(config, { state, codeChallenge } = {}) {
+  const p = new URLSearchParams();
+  p.set("response_type", "code");
+  p.set("client_id", process.env.GARMIN_CLIENT_ID || "");
+  p.set("code_challenge", codeChallenge || "");
+  p.set("code_challenge_method", "S256");
+  p.set("redirect_uri", callbackUri(config));
+  if (state) p.set("state", state);
+  return `${GARMIN_AUTH}?${p.toString()}`;
+}
+
+export async function exchangeCode(code, config, codeVerifier) {
   const body = garminParams({
+    grant_type: "authorization_code",
     client_id: process.env.GARMIN_CLIENT_ID,
     client_secret: process.env.GARMIN_CLIENT_SECRET,
     code,
-    grant_type: "authorization_code",
-    redirect_uri: redirect,
+    code_verifier: codeVerifier,
+    redirect_uri: callbackUri(config),
   });
   const res = await fetch(GARMIN_TOKEN, {
     method: "POST",
@@ -48,19 +72,17 @@ export async function exchangeCode(code, config) {
   return await res.json();
 }
 
-export function decodeJwtPayload(idToken) {
-  try {
-    const parts = idToken.split(".");
-    if (parts.length !== 3) return null;
-    const payload = JSON.parse(Buffer.from(parts[1], "base64").toString("utf-8"));
-    return {
-      sub: payload.sub,
-      name: payload.name || "",
-      email: payload.email || "",
-    };
-  } catch (_) {
-    return null;
+// 토큰 교환 직후 API 사용자 ID를 읽는다(연결 매칭의 기준 키). PKCE 흐름에는 id_token이 없다.
+export async function fetchUserId(accessToken) {
+  const res = await fetch(GARMIN_USER_ID, {
+    headers: { Authorization: "Bearer " + accessToken },
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Garmin user id failed: ${res.status} ${text.slice(0, 200)}`);
   }
+  const data = await res.json();
+  return data.userId || data.userID || "";
 }
 
 export async function refreshAccessToken(refreshToken) {

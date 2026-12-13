@@ -1,6 +1,6 @@
 // Garmin OAuth and activity HTTP handler
 const { getFirestore } = require("firebase-admin/firestore");
-const { garminAuthUrl, exchangeCode, decodeJwtPayload, fetchActivities, getOrRefreshToken, garminTokenDoc } = require("./garmin");
+const { garminAuthUrl, garminConfigured, newPkce, newState, exchangeCode, fetchUserId, fetchActivities, getOrRefreshToken, garminTokenDoc } = require("./garmin");
 
 const CONFIG = { host: "https://dmc-attendance.web.app" };
 
@@ -18,9 +18,20 @@ async function handleGarminRequest(req, res) {
     if (!nickname) {
       return res.status(400).json({ ok: false, error: "nickname required" });
     }
-    // State에 nickname을 담아 CSRF 방지
-    const state = Buffer.from(JSON.stringify({ nickname, ts: Date.now() })).toString("base64");
-    const url = garminAuthUrl(CONFIG) + `&state=${encodeURIComponent(state)}`;
+    // 키(GARMIN_CLIENT_ID/SECRET)가 없으면 깨진 Garmin 페이지로 보내지 않고 여기서 멈춘다.
+    if (!garminConfigured()) {
+      return res.json({ ok: false, error: "가민 연동이 아직 준비되지 않았어요. 운영진에게 알려 주세요." });
+    }
+    // OAuth2 PKCE — verifier 는 서버(Firestore)에 state 로 묶어 두고 콜백에서 쓴다.
+    const { verifier, challenge } = newPkce();
+    const state = newState();
+    await db.collection("dongbaek_garmin_pkce").doc(state).set({
+      nickname,
+      verifier,
+      createdAt: new Date().toISOString(),
+      expiresAt: Date.now() + 10 * 60 * 1000,
+    });
+    const url = garminAuthUrl(CONFIG, { state, codeChallenge: challenge });
     return res.json({ ok: true, authUrl: url });
   }
 
@@ -31,21 +42,29 @@ async function handleGarminRequest(req, res) {
     if (!code) return res.status(400).send(htmlPage("오류", "<h1>인증 코드가 없습니다</h1><p>Garmin 로그인을 다시 시도해 주세요.</p><a href='/dongbaek/my.html'>내 기록으로</a>"));
 
     let nickname = "";
+    let verifier = "";
     try {
-      const stateData = JSON.parse(Buffer.from(state, "base64").toString("utf-8"));
-      nickname = stateData.nickname || "";
+      const pkceRef = db.collection("dongbaek_garmin_pkce").doc(state);
+      const pkceDoc = await pkceRef.get();
+      if (pkceDoc.exists) {
+        const d = pkceDoc.data();
+        if (!d.expiresAt || Date.now() < d.expiresAt) {
+          nickname = d.nickname || "";
+          verifier = d.verifier || "";
+        }
+        await pkceRef.delete();
+      }
     } catch (_) {
-      // state 복호화 실패 (만료 등)
+      // state 조회 실패 (만료·위조)
     }
 
     try {
-      const tokenData = await exchangeCode(code, CONFIG);
-      const payload = decodeJwtPayload(tokenData.id_token || "");
-      if (!payload || !payload.sub) {
+      const tokenData = await exchangeCode(code, CONFIG, verifier);
+      const garminId = await fetchUserId(tokenData.access_token);
+      if (!garminId) {
         return res.status(400).send(htmlPage("오류", "<h1>Garmin 사용자 정보를 읽지 못했습니다</h1>"));
       }
 
-      const garminId = payload.sub;
       const docId = garminTokenDoc(garminId);
       const now = new Date();
       await db.collection("dongbaek_garmin_tokens").doc(docId).set({
@@ -62,7 +81,7 @@ async function handleGarminRequest(req, res) {
 
       return res.send(htmlPage("연동 완료",
         `<h1>✅ Garmin 연동 완료</h1>
-        <p>${payload.name || garminId} 님, Garmin 계정이 동백과 연결됐습니다.</p>
+        <p>${nickname || garminId} 님, Garmin 계정이 동백과 연결됐습니다.</p>
         <p>이제부터 새로운 활동이 자동으로 반영됩니다.</p>
         <a href="/dongbaek/my.html">내 기록으로 돌아가기</a>`
       ));
