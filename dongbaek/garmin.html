@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="app.css">
   <style>
     .guide-list { margin: 6px 0 0; padding: 0; list-style: none; }
+    .guide-lead { margin: 2px 0 0; font-size: 14px; line-height: 1.55; color: var(--ink); }
     .guide-list li { padding: 11px 0; border-top: 1px solid var(--line-2); font-size: 14px; line-height: 1.55; }
     .guide-list li:first-child { border-top: none; }
   </style>
@@ -27,11 +28,11 @@
 
     <div class="wrap">
       <section class="card">
-        <div class="card-head"><h2>가민 연결</h2><span class="pill" id="g-status">—</span></div>
+        <div class="card-head"><h2>가민 계정 연결</h2><span class="pill" id="g-status">—</span></div>
+        <p class="guide-lead">연결하면 주간 마일리지가 자동으로 입력돼요.</p>
         <ul class="guide-list">
-          <li><b>받는 것</b> — 활동 요약: 시작 시각, 종목, 거리, 시간. 출석은 별개예요(출석은 직접 눌러요).</li>
-          <li><b>공개(선택)</b> — 동의하면 <b>이번 주 누적 거리와 목표 달성도</b>만 팀 탭에 보여요. <b>경로·좌표·심박은 절대 공개되지 않아요</b>.</li>
-          <li>동의는 언제든 <b>워치 연동</b> 화면에서 바꿀 수 있어요. 연결을 끊으면 가져온 활동 요약을 지워요.</li>
+          <li><b>가져오는 것</b> — 시작 시각·종목·거리·시간. 출석은 직접 눌러요.</li>
+          <li><b>공개 안 함</b> — 경로·좌표·심박.</li>
         </ul>
         <label class="checkline" style="margin-top:14px">
           <input type="checkbox" id="g-pub"> 이번 주 누적 거리와 목표 달성도를 팀에 공개하는 것에 동의해요
@@ -39,7 +40,7 @@
         <button type="button" class="btn btn-primary btn-block mt" id="g-start">가민 연동하기</button>
         <p class="note-line" id="g-msg"></p>
       </section>
-      <p class="foot">가민 연동을 통해 주간 마일리지 데이터를 자동 입력하세요. 팀원들에게 보여집니다.</p>
+      <p class="foot">동의는 언제든 바꿀 수 있고, 연결을 끊으면 가져온 데이터를 지워요.</p>
     </div>
   </div>
   <script>
