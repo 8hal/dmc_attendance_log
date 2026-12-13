@@ -239,8 +239,12 @@ function paint(summary, note) {
   else if (summary && summary.already) setState("on", "오늘 출석 완료");
   else if (summary && summary.canCheckIn) setState("ready", "오늘 훈련 · 아직 출석 전");
   else setState("off", (summary && summary.reason) || "오늘은 출석할 수 없습니다");
-  cta.disabled = preview || !(summary && summary.canCheckIn);
-  cta.textContent = summary && summary.already ? "출석 완료" : "출석하기";
+  // 행동이 없으면(출석 완료·휴무·대회일·미리보기) 버튼을 감춘다.
+  // 출석 완료 뒤에도 큰 버튼이 남아 있으면 재출석을 유도하는 것처럼 보인다(출석은 1일 1회).
+  const actionable = !preview && Boolean(summary && summary.canCheckIn);
+  cta.hidden = !actionable;
+  cta.disabled = !actionable;
+  cta.textContent = "출석하기";
   if (summary) {
     noteEl.textContent = `시즌 출석 ${summary.seasonDays}일`;
     if (weekActive) renderWeekGoal(summary.weekGoal == null ? null : summary.weekGoal, summary.weekScore || 0, summary.achievements);

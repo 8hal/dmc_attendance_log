@@ -26,9 +26,14 @@ describe("dongbaek photo", async () => {
     assert.equal(v.caption, "오늘");
   });
 
-  it("rejects week 0, race day, and future dates", () => {
-    assert.equal(validatePhotoUpload(DONGBAEK_SEASON, { nickname: "가람", date: week0Day, todayKey: trainingDay }).ok, false);
-    assert.equal(validatePhotoUpload(DONGBAEK_SEASON, { nickname: "가람", date: DONGBAEK_SEASON.raceDate, todayKey: trainingDay }).ok, false);
+  it("훈련일이 아니어도 시즌 기간이면 올릴 수 있고, 시즌 밖·미래는 거부한다", () => {
+    // 0주차(훈련일 아님)도 허용 — 날짜가 시즌 안이면 된다.
+    assert.equal(validatePhotoUpload(DONGBAEK_SEASON, { nickname: "가람", date: week0Day, todayKey: trainingDay }).ok, true);
+    // 대회일도 시즌 안이면 허용
+    assert.equal(validatePhotoUpload(DONGBAEK_SEASON, { nickname: "가람", date: DONGBAEK_SEASON.raceDate, todayKey: DONGBAEK_SEASON.raceDate }).ok, true);
+    // 시즌 시작(0주차 시작) 이전은 거부
+    assert.equal(validatePhotoUpload(DONGBAEK_SEASON, { nickname: "가람", date: season.addDays(DONGBAEK_SEASON.day1, -8), todayKey: trainingDay }).ok, false);
+    // 미래는 거부
     assert.equal(validatePhotoUpload(DONGBAEK_SEASON, { nickname: "가람", date: nextDay, todayKey: trainingDay }).ok, false);
   });
 

@@ -1,5 +1,5 @@
 // 동백 출석 사진 — 도메인(순수). 저장소 I/O는 photo-storage.js에 분리한다.
-// 사진은 출석한 "훈련일"에만, 날짜당 최대 5장. 서버(Admin SDK)만 스토리지에 쓴다.
+// 사진은 훈련일이 아니어도 된다 — 시즌 기간(0주차 시작~대회일)이면 올릴 수 있다. 날짜당 최대 5장.
 
 import { normalizeNickname } from "./checkin.js";
 import { deriveSeason, kstDateKey } from "./season.js";
@@ -43,7 +43,10 @@ export function validatePhotoUpload(config, { nickname, date, caption, index, to
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return { ok: false, error: "날짜가 올바르지 않습니다." };
   if (date > today) return { ok: false, error: "아직 오지 않은 날에는 사진을 올릴 수 없습니다." };
   const derived = deriveSeason(config);
-  if (!derived.trainingDates.includes(date)) return { ok: false, error: "훈련일이 아닙니다." };
+  // 사진은 훈련일이 아니어도 된다 — 시즌 기간(0주차 시작~대회일)이면 올릴 수 있다(0주차·휴무일 포함).
+  if (date < derived.week0.start || date > config.raceDate) {
+    return { ok: false, error: "시즌 기간에만 사진을 올릴 수 있어요." };
+  }
   const idx = Number(index === undefined || index === null || index === "" ? 0 : index);
   if (!Number.isInteger(idx) || idx < 0 || idx >= PHOTO_MAX_PER_DATE) {
     return { ok: false, error: `사진은 날짜당 최대 ${PHOTO_MAX_PER_DATE}장입니다.` };
