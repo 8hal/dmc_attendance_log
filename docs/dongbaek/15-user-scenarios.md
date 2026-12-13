@@ -20,7 +20,7 @@
 | **U3** | 가민 연동 회원 | 토큰 + Garmin OAuth | 주간 | 주간 거리 목표를 채운다 | 주간 · (연동) garmin |
 | **U4** | 예외 신청 회원 | 토큰 | 홈 히어로 메뉴 / 더보기 | 부상·일정을 예외로 남긴다 | exception |
 | **U5** | 기록 제출 회원 (시즌 말) | 토큰 | 더보기 | 대회 결과를 남긴다 | 더보기(기록) |
-| **U6** | 운영진 (operator) | 운영진 비밀번호 | admin | 출석·명단·예외를 관리한다 | admin · 더보기→운영 |
+| **U6** | 운영진 (operator) | 운영진 닉네임(기기 토큰) | admin | 출석·명단·예외를 관리한다 | admin · 더보기→운영 |
 
 > U1~U5는 **같은 사람의 시간 순 단계**다(한 회원이 U1→U2→U3→U4→U5를 거친다). U6은 역할이 다르다.
 
@@ -35,14 +35,12 @@
 - 관련 액션: `list-participants`(공개) · `join` · `login` · `set-pin` · `reset-pin`(운영진) · `save-goal` · `my-status`.
 
 **운영진 (U6).**
-- **운영진 비밀번호**(`adminPw`) 하나로 인증한다. 서버 `adminAuth(adminPw)`:
-  - `DMC_OWNER_PW` 와 일치 → `role: "owner"` (오너 — 이 문서 범위 밖)
-  - `DMC_ADMIN_PW` 와 일치 → `role: "operator"` (U6)
-  - 없음 → `401 운영진 비밀번호가 필요합니다` / 불일치 → `401 운영진 비밀번호가 맞지 않습니다`
-- 운영 액션은 닉네임 가드보다 **앞에서** 자체 인증한다(`nonPersonal` + `adminAuth`). 운영 화면(`admin.html`)은 **앱 안 비밀번호 입력 모달**로 받는다(2026-12-09 수정 — §6).
-- 관련 액션: `list-members` · `add-participant` · `remove-participant` · `update-slot` · `bulk-slots` · `review-exception` · `snapshot` · `get-snapshot` · `records-status` · `save-record` · `set-fine` · `settle-fines` · `calculate-fines` · `list-fines`.
+- **비밀번호를 두지 않는다.** 운영진은 **닉네임 허용목록**(`OPS_NICKNAMES`, 하드코딩: 엠제이·게살볶음밥·나이스·롸져·디모·바람요정)에 있는 회원이고, 서버 `opsAuth(rememberToken)` 가 **로그인한 기기의 토큰이 그 닉네임의 것인지**로 판정한다(이름만 대면 못 들어간다).
+  - 토큰 없음 → `401 운영진 화면은 로그인이 필요합니다` / 운영진 아님·틀린 토큰 → `403 운영진만 접근할 수 있습니다`
+- 운영 액션은 닉네임 가드보다 **앞에서** 자체 인증한다(`nonPersonal` + `opsAuth`). 운영 화면(`admin.html`)은 **로그인한 기기 토큰으로 자동 통과**하고, 운영진이 아니면 게이트를 띄운다. 접근이 안 되면 본인 닉네임으로 로그인(PIN)하면 된다.
+- 관련 액션: `list-members` · `admin-check` · `add-participant` · `remove-participant` · `update-slot` · `bulk-slots` · `review-exception` · `snapshot` · `get-snapshot` · `records-status` · `save-record` · `set-fine` · `settle-fines` · `calculate-fines` · `list-fines`.
 
-> ⚠️ **보안 경고.** `adminAuth` 는 `DMC_ADMIN_PW` 미설정 시 **기본값 `dmc2008`** 을 쓴다. 저장소가 **공개**라 이 기본값은 누구나 읽을 수 있다(2026-12-09 확인: 라이브에서 `dmc2008` 로 운영 액션이 통과함 = 운영 환경이 기본값을 쓰는 중). → **환경변수로 `DMC_ADMIN_PW`·`DMC_OWNER_PW` 를 반드시 설정**해야 한다(§7).
+> 보안: 예전엔 공유 비밀번호(`DMC_ADMIN_PW`, 미설정 시 폴백 `dmc2008`)를 썼지만 저장소가 공개라 위험해 **제거했다**. 지금은 비밀번호가 없고, 운영진 본인의 기기 토큰(PIN 로그인)으로만 접근한다 — 토큰이 없으면 운영 액션이 401/403 이다.
 
 ---
 

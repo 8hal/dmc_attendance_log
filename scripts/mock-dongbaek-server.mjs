@@ -132,6 +132,7 @@ const MEMBERS = [
   { nickname: "별하", realName: "김별", team: "T1" },
   { nickname: "가람", realName: "이강", team: "T5" },
   { nickname: "롸져", realName: "이로저", team: "S" },
+  { nickname: "게살볶음밥", realName: "게살", team: "T1" }, // 운영진 허용목록 — 운영 화면 QA/시나리오용
   { nickname: "감춤", realName: "숨김", team: "T3", hidden: true },
   { nickname: "완주", realName: "한완주", team: "T4" }, // 참가자 아님 — 일괄 등록 스크립트 검증용
 ];
@@ -139,7 +140,8 @@ for (const m of MEMBERS) store.set(`members/${encodeURIComponent(m.nickname)}`, 
 
 // 이미 명단에 올라 있는 참가자(가입 전 상태). 바다는 페르소나 가입 TC 의 대상.
 // 롸져는 시나리오 S2(가입 흐름) 전용 — 페르소나는 쓰지 않아 서로 안 부딪힌다.
-for (const nick of ["바다", "가람", "별하", "롸져"]) {
+// 게살볶음밥은 운영진 닉네임(운영 화면 인증) — 시나리오/운영 QA 가 이걸로 로그인한다.
+for (const nick of ["바다", "가람", "별하", "롸져", "게살볶음밥"]) {
   const m = MEMBERS.find((x) => x.nickname === nick);
   const rec = buildParticipantRecord(DONGBAEK_SEASON, { nickname: nick, joinDate: DONGBAEK_SEASON.day1, team: m.team });
   store.set(`dongbaek_participants/${participantDocId(DONGBAEK_SEASON.id, nick)}`, clone(rec));

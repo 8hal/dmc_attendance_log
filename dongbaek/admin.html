@@ -181,14 +181,11 @@
   </div>
   <div class="modal-overlay" id="pwGate" style="display:none">
     <div class="modal">
-      <h3>운영진 비밀번호</h3>
-      <p class="note" style="margin:0 0 12px">동백 운영 화면이에요. 계속하려면 운영진 비밀번호를 입력해 주세요.</p>
-      <input id="pwInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
-             data-lpignore="true" data-1p-ignore data-form-type="other" class="pw-secure" placeholder="비밀번호"
-             style="width:100%" onkeydown="if(event.key==='Enter')submitAuth()">
-      <div id="pwError" style="color:var(--danger);font-size:.82rem;margin-top:8px;display:none"></div>
+      <h3>운영진만 볼 수 있어요</h3>
+      <p class="note" id="pwError" style="margin:0 0 12px">로그인한 닉네임이 운영진이 아니에요.</p>
       <div class="modal-actions">
-        <button id="pwSubmit" onclick="submitAuth()">확인</button>
+        <button class="btn-ghost" onclick="location.href='index.html'">홈으로</button>
+        <button onclick="switchAccount()">운영진으로 로그인</button>
       </div>
     </div>
   </div>
@@ -196,7 +193,9 @@
 
   <script>
   const API = "/api/dongbaek";
-  let participants = [], exceptions = [], password = sessionStorage.getItem("dongbaek-admin-pw") || "";
+  let participants = [], exceptions = [];
+  const DEVICE = (() => { try { return JSON.parse(localStorage.getItem("dongbaek-device") || "null") || null; } catch (_) { return null; } })();
+  const TOKEN = DEVICE && DEVICE.token ? DEVICE.token : "";
   const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);  // KST
 
   function toast(msg, type) {
@@ -207,54 +206,31 @@
   }
 
   async function api(action, body = {}) {
-    if (password) body.adminPw = password;
+    if (TOKEN) body.rememberToken = TOKEN;
     let res = await fetch(`${API}?action=${action}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
     let data = await res.json();
-    // 비밀번호가 없거나 틀리면 앱 안 인증 화면을 띄운다 — prompt() 를 쓰지 않는다
+    // 운영진이 아니면(401/403) 앱 안 게이트를 띄운다 — prompt() 를 쓰지 않는다
     // (PWA·일부 모바일 웹뷰에서 prompt 는 막혀 아무것도 안 뜬다).
-    if (!data.ok && res.status === 401) {
-      password = ""; sessionStorage.removeItem("dongbaek-admin-pw");
-      showAuth(data.error || "운영진 비밀번호가 필요해요.");
+    if (!data.ok && (res.status === 401 || res.status === 403)) {
+      showGate(data.error || "운영진만 접근할 수 있어요.");
     }
     return data;
   }
 
-  // ─── 운영진 인증 (앱 안 비밀번호 입력) ───
-  function showAuth(msg) {
+  // ─── 운영진 게이트 — 비밀번호 없이, 로그인한 닉네임이 운영진인지로 판정한다 ───
+  function showGate(msg) {
     const gate = document.getElementById("pwGate");
+    if (!gate || gate.style.display === "flex") return;
+    if (msg) document.getElementById("pwError").textContent = msg;
     gate.style.display = "flex";
-    if (msg) { const e = document.getElementById("pwError"); e.textContent = msg; e.style.display = "block"; }
-    const input = document.getElementById("pwInput");
-    if (input) setTimeout(() => input.focus(), 30);
   }
-  function hideAuth() { document.getElementById("pwGate").style.display = "none"; }
-  window.submitAuth = async function() {
-    const input = document.getElementById("pwInput");
-    const errEl = document.getElementById("pwError");
-    const pw = input.value.trim();
-    if (!pw) { errEl.textContent = "비밀번호를 입력해 주세요."; errEl.style.display = "block"; return; }
-    const btn = document.getElementById("pwSubmit");
-    btn.disabled = true;
-    try {
-      const res = await fetch(`${API}?action=list-members`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ adminPw: pw }),
-      });
-      const data = await res.json().catch(() => ({ ok: false, error: "네트워크 오류" }));
-      if (!data.ok) {
-        errEl.textContent = data.error || "운영진 비밀번호가 맞지 않아요.";
-        errEl.style.display = "block"; input.value = ""; input.focus();
-        return;
-      }
-      password = pw; sessionStorage.setItem("dongbaek-admin-pw", pw);
-      errEl.style.display = "none"; hideAuth();
-      await afterAuth();
-    } finally {
-      btn.disabled = false;
-    }
+  window.switchAccount = function () {
+    localStorage.removeItem("dongbaek-device");
+    location.replace("join.html?next=admin.html");
   };
 
   // ─── 대시보드 ───
@@ -531,16 +507,14 @@
 
   // ─── init ───
   (async function init() {
-    if (password) {
-      // 저장된 비밀번호가 아직 유효한지 확인하고, 틀리면 인증 화면으로 보낸다.
-      const res = await fetch(`${API}?action=list-members`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ adminPw: password }),
-      });
-      const data = await res.json().catch(() => ({ ok: false }));
-      if (data.ok) { await afterAuth(); return; }
-      password = ""; sessionStorage.removeItem("dongbaek-admin-pw");
-    }
-    showAuth();
+    if (!TOKEN) { location.replace("join.html?next=admin.html"); return; }
+    // 로그인한 기기 토큰이 운영진 닉네임의 것인지 서버에 확인한다(비번 없음).
+    const res = await fetch(`${API}?action=admin-check`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rememberToken: TOKEN }),
+    });
+    const data = await res.json().catch(() => ({ ok: false }));
+    if (data.ok && data.ops) { await afterAuth(); return; }
+    showGate(`로그인한 닉네임(${(DEVICE && DEVICE.nickname) || "알 수 없음"})은 운영진이 아니에요.`);
   })();
   </script>
 </body>

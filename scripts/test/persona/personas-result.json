@@ -2,8 +2,8 @@
  "summary": {
   "base": "http://127.0.0.1:8778",
   "mode": "LOCAL MOCK(전체)",
-  "total": 47,
-  "pass": 47,
+  "total": 52,
+  "pass": 52,
   "fail": 0,
   "skip": 0
  },
@@ -33,7 +33,7 @@
    "kind": "read",
    "verdict": "PASS",
    "expected": "ok:true + weeks[]",
-   "actual": "{\"status\":200,\"ok\":true,\"today\":\"2026-12-22\",\"defaultWeeklyKmGoal\":0,\"currentWeek\":{\"numbe"
+   "actual": "{\"status\":200,\"ok\":true,\"today\":\"2026-12-22\",\"defaultWeeklyKmGoal\":50,\"currentWeek\":{\"numb"
   },
   {
    "persona": "P1 비회원",
@@ -60,7 +60,7 @@
    "kind": "read",
    "verdict": "PASS",
    "expected": "ok + participants[]",
-   "actual": "ok:true n=2"
+   "actual": "ok:true n=5"
   },
   {
    "persona": "P2 신규회원",
@@ -87,7 +87,7 @@
    "kind": "write",
    "verdict": "PASS",
    "expected": "ok + rememberToken",
-   "actual": "{\"status\":200,\"ok\":true,\"rememberToken\":\"f0fc265b4842e7a1c5edc5829cfffc39c43ea7689dfec35382e86113abb"
+   "actual": "{\"status\":200,\"ok\":true,\"rememberToken\":\"de30176ebb3c92720949ecf92e51abc9a575b053be35c6a803ee6fbec34"
   },
   {
    "persona": "P2 신규회원",
@@ -216,6 +216,42 @@
    "actual": "13주"
   },
   {
+   "persona": "P8 수동거리",
+   "id": "TC8-1",
+   "title": "미연동 회원(별하)이 수동 거리를 직접 남긴다",
+   "kind": "write",
+   "verdict": "PASS",
+   "expected": "수동 저장",
+   "actual": "{\"status\":200,\"ok\":true,\"manual\":{\"2026-12-22\":{\"km\":5.2,\"dur\":1800,\"updatedAt\":\"2026-12-2"
+  },
+  {
+   "persona": "P8 수동거리",
+   "id": "TC8-2",
+   "title": "수동 거리는 팀 보드에 기본 공개된다",
+   "kind": "write",
+   "verdict": "PASS",
+   "expected": "별하 manual 공개",
+   "actual": "km:5.2"
+  },
+  {
+   "persona": "P8 수동거리",
+   "id": "TC8-3",
+   "title": "가민 연동 회원은 수동 입력을 거부한다(409)",
+   "kind": "write",
+   "verdict": "PASS",
+   "expected": "409 거부",
+   "actual": "{\"status\":409,\"ok\":false,\"error\":\"가민이 연동돼 있어요. 연동 중에는 가민 기록만 씁니다.\"}"
+  },
+  {
+   "persona": "P8 수동거리",
+   "id": "TC8-4",
+   "title": "사진 인식(OCR)은 키가 없으면 no-key 로 알린다",
+   "kind": "read",
+   "verdict": "PASS",
+   "expected": "no-key",
+   "actual": "{\"status\":200,\"ok\":false,\"reason\":\"no-key\"}"
+  },
+  {
    "persona": "P5 예외신청",
    "id": "TC5-1",
    "title": "예외 신청(submit-exception)",
@@ -245,11 +281,11 @@
   {
    "persona": "P6 운영진",
    "id": "TC6-1",
-   "title": "운영진 액션을 adminPw 없이 호출하면 401",
+   "title": "운영진 액션을 인증 없이 호출하면 401",
    "kind": "read",
    "verdict": "PASS",
-   "expected": "401 운영진 비밀번호 필요",
-   "actual": "401 운영진 비밀번호가 필요합니다."
+   "expected": "401 운영진 인증 필요",
+   "actual": "401 운영진 화면은 로그인이 필요합니다."
   },
   {
    "persona": "P6 운영진",
@@ -271,6 +307,15 @@
   },
   {
    "persona": "P6 운영진",
+   "id": "TC6-0",
+   "title": "운영진이 본인 닉네임으로 로그인해 기기 토큰을 받는다",
+   "kind": "write",
+   "verdict": "PASS",
+   "expected": "토큰 발급",
+   "actual": "발급"
+  },
+  {
+   "persona": "P6 운영진",
    "id": "TC6-4",
    "title": "운영진이 훈련표(슬롯)를 저장하고 조회된다",
    "kind": "write",
@@ -285,7 +330,7 @@
    "kind": "write",
    "verdict": "PASS",
    "expected": "명단 반영",
-   "actual": "add:true n=3"
+   "actual": "add:true n=6"
   },
   {
    "persona": "P6 운영진",
@@ -308,11 +353,11 @@
   {
    "persona": "P6 운영진",
    "id": "TC6-8",
-   "title": "클럽 명단(list-members)은 비밀번호 없으면 거부, 주면 명단을 준다",
+   "title": "클럽 명단(list-members)은 인증 없으면 거부, 운영진 토큰이면 명단을 준다",
    "kind": "write",
    "verdict": "PASS",
-   "expected": "무비번 거부 + 명단 반환(hidden 제외)",
-   "actual": "noPw:401/false n:4 hidden노출:false"
+   "expected": "무인증 거부 + 명단 반환(hidden 제외)",
+   "actual": "noTok:401/false n:6 hidden노출:false"
   },
   {
    "persona": "P6 운영진",
@@ -357,7 +402,7 @@
    "kind": "read",
    "verdict": "PASS",
    "expected": "needsSetup",
-   "actual": "400 {\"status\":400,\"ok\":false,\"error\":\"처음 출석입니다. PIN을 두 번 입력해 주세요.\",\"needsSetup\":true"
+   "actual": "400 {\"status\":400,\"ok\":false,\"error\":\"로그인이 필요해요.\",\"needsSetup\":true}"
   },
   {
    "persona": "P7 기록제출",

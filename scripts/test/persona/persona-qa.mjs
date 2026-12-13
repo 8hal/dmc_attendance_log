@@ -202,9 +202,9 @@ tc("P5 예외신청", "TC5-3", "승인 전 예외는 점수에 안 들어간다(
 });
 
 // ─── P6. 운영진 ────────────────────────────────────────────────
-tc("P6 운영진", "TC6-1", "운영진 액션을 adminPw 없이 호출하면 401", "read", async () => {
+tc("P6 운영진", "TC6-1", "운영진 액션을 인증 없이 호출하면 401", "read", async () => {
   const r = await api("review-exception", { body: { nickname: "바다", dates: ["2026-12-16"], decision: "approve" } });
-  return ok(r.status === 401, "401 운영진 비밀번호 필요", `${r.status} ${r.error}`);
+  return ok(r.status === 401, "401 운영진 인증 필요", `${r.status} ${r.error}`);
 });
 tc("P6 운영진", "TC6-2", "운영 화면이 부르는 목록 액션은 닉네임 없이 통과한다", "read", async () => {
   const [snap, slots] = [await api("get-snapshot"), await api("list-slots", { query: { dates: "2026-12-11" } })];
@@ -216,8 +216,16 @@ tc("P6 운영진", "TC6-3", "관리 페이지가 열린다", "read", async () =>
 });
 
 // ─── P6. 운영진 (쓰기: 목 전용 / 라이브는 SKIP) ──────────────────
-const ADMIN_PW = process.env.DONGBAEK_ADMIN_PW || "0000";
-const adminApi = (action, body = {}, query = {}) => api(action, { query, body: { ...body, adminPw: ADMIN_PW } });
+// 운영진 = 닉네임 허용목록 + 기기 토큰(비번 없음). 목 시드의 운영진 닉네임(롸져)으로 로그인한다.
+const OPS_NICK = process.env.DONGBAEK_OPS_NICK || "롸져";
+const OPS_PIN = process.env.DONGBAEK_OPS_PIN || "1357";
+let opsToken = "";
+tc("P6 운영진", "TC6-0", "운영진이 본인 닉네임으로 로그인해 기기 토큰을 받는다", "write", async () => {
+  const j = await api("join", { body: { nickname: OPS_NICK, pin: OPS_PIN, pinConfirm: OPS_PIN } });
+  opsToken = j.rememberToken || (await api("login", { body: { nickname: OPS_NICK, pin: OPS_PIN, remember: true } })).rememberToken || "";
+  return ok(!!opsToken, "토큰 발급", opsToken ? "발급" : "없음");
+});
+const adminApi = (action, body = {}, query = {}) => api(action, { query, body: { ...body, rememberToken: opsToken } });
 tc("P6 운영진", "TC6-4", "운영진이 훈련표(슬롯)를 저장하고 조회된다", "write", async () => {
   const set = await adminApi("update-slot", { date: weekStart(1), title: "토요 훈련" });
   const got = await api("list-slots", { query: { dates: weekStart(1) } });
@@ -243,13 +251,13 @@ tc("P6 운영진", "TC6-7", "스냅샷 생성 → get-snapshot 으로 조회", "
 });
 
 // 참가자는 손으로 치지 않는다 — 동마클 회원 명단에서 고른다. 팀은 명단에서 자동으로 온다.
-tc("P6 운영진", "TC6-8", "클럽 명단(list-members)은 비밀번호 없으면 거부, 주면 명단을 준다", "write", async () => {
-  const noPw = await api("list-members", {});
-  const withPw = await adminApi("list-members");
-  const rows = withPw.members || [];
+tc("P6 운영진", "TC6-8", "클럽 명단(list-members)은 인증 없으면 거부, 운영진 토큰이면 명단을 준다", "write", async () => {
+  const noTok = await api("list-members", {});
+  const withTok = await adminApi("list-members");
+  const rows = withTok.members || [];
   const hidden = rows.some((m) => m.nickname === "감춤");
-  return ok(noPw.ok === false && withPw.ok === true && rows.length > 0 && !hidden,
-    "무비번 거부 + 명단 반환(hidden 제외)", `noPw:${noPw.status}/${noPw.ok} n:${rows.length} hidden노출:${hidden}`);
+  return ok(noTok.ok === false && withTok.ok === true && rows.length > 0 && !hidden,
+    "무인증 거부 + 명단 반환(hidden 제외)", `noTok:${noTok.status}/${noTok.ok} n:${rows.length} hidden노출:${hidden}`);
 });
 tc("P6 운영진", "TC6-9", "참가자 추가는 명단에서 팀을 가져온다(팀 입력 불필요)", "write", async () => {
   const add = await adminApi("add-participant", { nickname: "별하" });

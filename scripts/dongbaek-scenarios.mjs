@@ -26,7 +26,9 @@ const CHROME = process.env.CHROME_BIN || "C:\\Program Files\\Google\\Chrome\\App
 const PORT = Number(process.env.CDP_PORT || 9334);
 const NICK = process.env.SCENARIO_NICK || "별하";
 const PIN = process.env.SCENARIO_PIN || "2468";
-const ADMIN_PW = process.env.SCENARIO_ADMIN_PW || "0000";
+// 운영진도 닉네임+PIN 으로 로그인해 기기 토큰을 심는다(비번 없음).
+const OPS_NICK = process.env.SCENARIO_OPS_NICK || "게살볶음밥";
+const OPS_TOKEN = process.env.SCENARIO_OPS_TOKEN || "";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -112,12 +114,21 @@ try {
 
   const clockReady = await send("Page.addScriptToEvaluateOnNewDocument", { source: clockSrc }, session);
   const inject = async (as, nick) => {
-    const token = as === "member" ? await tokenFor(nick) : "";
-    const src = as === "admin"
-      ? `try{localStorage.removeItem('dongbaek-device');sessionStorage.setItem('dongbaek-admin-pw',${JSON.stringify(ADMIN_PW)})}catch(e){}`
-      : as === "member" && token
+    let src;
+    if (as === "admin") {
+      // 운영진 = 그 닉네임의 기기 토큰을 심는다(비번 없음).
+      const token = OPS_TOKEN || (await tokenFor(OPS_NICK));
+      src = token
+        ? `try{localStorage.setItem('dongbaek-device',JSON.stringify({nickname:${JSON.stringify(OPS_NICK)},token:${JSON.stringify(token)}}))}catch(e){}`
+        : `try{localStorage.removeItem('dongbaek-device')}catch(e){}`;
+    } else if (as === "member") {
+      const token = await tokenFor(nick);
+      src = token
         ? `try{localStorage.setItem('dongbaek-device',JSON.stringify({nickname:${JSON.stringify(nick)},token:${JSON.stringify(token)}}))}catch(e){}`
         : `try{localStorage.removeItem('dongbaek-device')}catch(e){}`;
+    } else {
+      src = `try{localStorage.removeItem('dongbaek-device')}catch(e){}`;
+    }
     await send("Page.addScriptToEvaluateOnNewDocument", { source: src }, session);
   };
 

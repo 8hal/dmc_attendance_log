@@ -80,6 +80,13 @@
       "loginOnNewDevice": "pin",
       "deviceRecognition": "rememberToken"
     },
+    "opsAccess": {
+      "_comment": "운영진(운영 화면 admin.html) 접근 — 비밀번호를 두지 않는다. 허용 닉네임(하드코딩)의 기기 토큰(rememberToken)으로만 판정한다(opsAuth). 이름만 대면 들어갈 수 있게 하지 않는다(토큰 필수).",
+      "method": "nickname-allowlist",
+      "nicknames": ["엠제이", "게살볶음밥", "나이스", "롸져", "디모", "바람요정"],
+      "password": false,
+      "checkAction": "admin-check"
+    },
     "allowedScoreTokens": ["0점", "1점", "0.5점", "3점"],
     "forbiddenPhrases": ["주3회", "3회", "벌점", "미정", "추후공지", "TBD", "자리표시", "가안", "placeholder", "출석(PIN)", "출석 (PIN)"],
     "finePolicy": {

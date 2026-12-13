@@ -13,7 +13,8 @@ import os from "node:os";
 import path from "node:path";
 
 const BASE = (process.argv.slice(2).find((a) => !a.startsWith("--")) || "http://127.0.0.1:8791").replace(/\/$/, "");
-const PW = process.env.DONGBAEK_ADMIN_PW || "0000";
+const OPS_NICK = process.env.DONGBAEK_OPS_NICK || "게살볶음밥";
+const OPS_PIN = process.env.DONGBAEK_OPS_PIN || "1357";
 const CITY_DATE = process.env.QA_DATE || "2026-12-15";
 const CHROME = process.env.CHROME_BIN || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const PORT = Number(process.env.CDP_PORT || 9334);
@@ -62,13 +63,19 @@ try {
 
   await c.send("Page.navigate", { url: `${BASE}/admin.html` }, session);
   await sleep(1500);
-  await evalJS(c, `sessionStorage.setItem('dongbaek-admin-pw', ${JSON.stringify(PW)})`);
+  // 운영진 로그인 — 목에서 닉네임+PIN 으로 토큰을 받아 기기에 심는다(비번 없음).
+  const postApi = (action, body) => fetch(`${BASE}/api/dongbaek?action=${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json()).catch(() => ({}));
+  let opsTok = "";
+  { const j = await postApi("join", { nickname: OPS_NICK, pin: OPS_PIN, pinConfirm: OPS_PIN });
+    opsTok = j.rememberToken || (await postApi("login", { nickname: OPS_NICK, pin: OPS_PIN, remember: true })).rememberToken || ""; }
+  if (!opsTok) console.log("⚠ 운영진 토큰을 못 받았습니다(목 서버/닉네임 확인)");
+  await evalJS(c, `localStorage.setItem('dongbaek-device', JSON.stringify({nickname: ${JSON.stringify(OPS_NICK)}, token: ${JSON.stringify(opsTok)}}))`);
   await c.send("Page.navigate", { url: `${BASE}/admin.html?r=1` }, session);
   await evalJS(c, `new Promise(res=>{const t0=Date.now();(function p(){if(document.readyState==='complete'||Date.now()-t0>9000) return res(document.readyState);setTimeout(p,200);})();})`, true);
   console.log(`위치: ${await evalJS(c, "location.href")}`);
   console.log(`readyState: ${await evalJS(c, "document.readyState")}  pwGate 존재: ${await evalJS(c, "!!document.getElementById('pwGate')")}  타이틀: ${await evalJS(c, "document.title")}`);
   const gate = await evalJS(c, `document.getElementById('pwGate') ? getComputedStyle(document.getElementById('pwGate')).display : '(엘리먼트 없음)'`);
-  console.log(`인증 모달 표시: ${gate}  (none 이어야 정상 — 저장된 비번으로 자동 통과)`);
+  console.log(`인증 모달 표시: ${gate}  (none 이어야 정상 — 운영진 토큰으로 자동 통과)`);
   if (gate !== "none") fail++;
 
   const weeks = await evalJS(c, `[...((document.getElementById('attWeek')||{}).options||[])].map(o=>o.textContent).join(' | ')`);

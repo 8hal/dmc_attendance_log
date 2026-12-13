@@ -40,8 +40,10 @@ describe("참가자 추가 = 동마클 클럽 명단에서 선택", () => {
     assert.ok(/collection\("members"\)/.test(http), "members 컬렉션을 읽지 않는다");
     assert.ok(/hidden/.test(http), "hidden 회원을 걸러내지 않는다");
     const m = http.match(/const nonPersonal = new Set\(\[([\s\S]*?)\]\)/);
-    assert.ok(m && /list-members/.test(m[1]), "nickname 가드보다 앞에서 401 을 내야 클라이언트가 비밀번호를 묻는다");
-    assert.ok(/adminAuth\(body\.adminPw\)/.test(http), "운영진 인증이 없다");
+    assert.ok(m && /list-members/.test(m[1]), "nickname 가드보다 앞에서 인증해야 클라이언트가 게이트를 띄운다");
+    // 운영진 인증은 비밀번호가 아니라 닉네임 허용목록 + 기기 토큰(opsAuth)이다.
+    assert.ok(/OPS_NICKNAMES\s*=\s*\[/.test(http), "운영진 닉네임 허용목록이 없다");
+    assert.ok(/opsAuth\(body\.rememberToken\)/.test(http), "운영진 기기 토큰 인증이 없다");
   });
 
   it("add-participant 의 팀은 클럽 명단에서 파생한다", () => {

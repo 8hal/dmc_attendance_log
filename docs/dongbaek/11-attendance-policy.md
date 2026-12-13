@@ -33,7 +33,7 @@
 - **금액** = `finePolicy.perWeek` × **닫힌 주**의 미달 주 수. 아직 안 닫힌 주는 미달로 세지 않는다.
 - **계좌** = `finePolicy.account`. 화면 문구는 `미달 n주 · 12,000원 · 국민은행 123-456 (총무)` 형태.
 - 자동 정산: 매일 00:10 KST 스케줄 함수 `settleDongbaekFines`가 닫힌 주를 회원별 `dongbaek_fines` 문서로 만든다(멱등, 납부 완료 건은 유지).
-- 운영진 수동 실행: `POST action=settle-fines`(adminPw). 회원 조회: `GET action=my-fine&nickname=`.
+- 운영진 수동 실행: `POST action=settle-fines`(운영진 토큰). 회원 조회: `GET action=my-fine&nickname=`.
 - 상태: `due` → `paid`(`pay-fine`). 납부 여부는 운영진이 관리한다.
 
 시즌 문서에 있는 값:

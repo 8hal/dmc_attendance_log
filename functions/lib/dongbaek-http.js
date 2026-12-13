@@ -86,16 +86,9 @@ function readBody(req) {
   return body;
 }
 
-function adminAuth(adminPw) {
-  if (!adminPw) return { ok: false, status: 401, error: "운영진 비밀번호가 필요합니다." };
-  const ownerPw = process.env.DMC_OWNER_PW;
-  const expected = process.env.DMC_ADMIN_PW;
-  // 폴백 없음 — 환경변수가 없으면 인증을 거부한다(공개 저장소에 기본값을 두면 세계 공개 비번이 된다).
-  if (!expected && !ownerPw) return { ok: false, status: 503, error: "운영진 비밀번호가 설정되지 않았습니다." };
-  if (ownerPw && adminPw === ownerPw) return { ok: true, role: "owner" };
-  if (expected && adminPw === expected) return { ok: true, role: "operator" };
-  return { ok: false, status: 401, error: "운영진 비밀번호가 맞지 않습니다." };
-}
+// 운영진(운영 화면 접근) 허용 닉네임 — 하드코딩. 비밀번호는 두지 않는다.
+// 판정은 '로그인한 기기 토큰'이 이 닉네임의 것인지로 한다(opsAuth) — 이름만 대면 들어갈 수 있게 하지 않는다.
+const OPS_NICKNAMES = ["엠제이", "게살볶음밥", "나이스", "롸져", "디모", "바람요정"];
 
 function pinDocId(seasonId, nickname) {
   return `${seasonId}_${encodeURIComponent(nickname)}`;
@@ -279,14 +272,27 @@ async function handleDongbaekRequest(req, res) {
   const adminPwInput = String(body.adminPw || req.query.adminPw || "");
   const nonPersonal = new Set([
     "list-participants", "list-exceptions", "list-photos", "list-slots", "list-records", "get-snapshot",
-    "list-members", // 클럽 명단은 운영진 게이트(adminAuth)로 스스로 인증한다 — 닉네임 가드보다 앞에서 401 을 내야 클라이언트가 비밀번호를 묻는다.
+    "list-members", "admin-check", // 운영진 게이트(opsAuth)로 스스로 인증하거나 로그인 여부만 확인하는 액션.
   ]);
-  if (!nickname && !adminPwInput && !nonPersonal.has(action)) {
+  // 개인 액션은 닉네임이 필요하다. 운영진 액션은 기기 토큰(rememberToken)으로 스스로 인증한다.
+  if (!nickname && !adminPwInput && !body.rememberToken && !nonPersonal.has(action)) {
     return res.status(400).json({ ok: false, error: "닉네임을 입력해 주세요." });
   }
 
   const pins = db.collection("dongbaek_pins");
   const pinRef = pins.doc(pinDocId(config.id, nickname));
+
+  // 운영진 판정 — 비번 없이, 로그인한 기기 토큰이 운영진 닉네임의 것이면 통과.
+  const opsAuth = async (token) => {
+    if (!token) return { ok: false, status: 401, error: "운영진 화면은 로그인이 필요합니다." };
+    const snap = await pins.get();
+    for (const doc of snap.docs) {
+      const nick = decodeURIComponent(doc.id.slice(config.id.length + 1));
+      if (!OPS_NICKNAMES.includes(nick)) continue;
+      if (rememberMatches(doc.data(), token)) return { ok: true, role: "ops", nickname: nick };
+    }
+    return { ok: false, status: 403, error: "운영진만 접근할 수 있습니다." };
+  };
   const pinSnap = await pinRef.get();
   const pin = pinSnap.exists ? pinSnap.data() : null;
 
@@ -344,9 +350,15 @@ async function handleDongbaekRequest(req, res) {
     return res.json({ ok: true, participants: list });
   }
 
+  // ─── 운영진 여부 확인 — 로그인한 기기 토큰이 운영진 닉네임의 것인지 ───
+  if (action === "admin-check") {
+    const auth = await opsAuth(body.rememberToken);
+    return res.json({ ok: true, ops: auth.ok === true, nickname: auth.nickname || null });
+  }
+
   // ─── 클럽 명단(동마클 members) — 참가자는 여기서 고른다 ───
   if (action === "list-members") {
-    const auth = adminAuth(body.adminPw);
+    const auth = await opsAuth(body.rememberToken);
     if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
     const [memberSnap, partSnap] = await Promise.all([
       db.collection("members").get(),
@@ -366,7 +378,7 @@ async function handleDongbaekRequest(req, res) {
 
   if (action === "add-participant") {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
-    const auth = adminAuth(body.adminPw);
+    const auth = await opsAuth(body.rememberToken);
     if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
     try {
       // 팀은 입력받지 않는다 — 클럽 명단(members.team)에서 가져온다.
@@ -392,7 +404,7 @@ async function handleDongbaekRequest(req, res) {
 
   if (action === "remove-participant") {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
-    const auth = adminAuth(body.adminPw);
+    const auth = await opsAuth(body.rememberToken);
     if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
     const docId = participantDocId(config.id, nickname);
     const existing = await participants.doc(docId).get();
@@ -465,7 +477,7 @@ async function handleDongbaekRequest(req, res) {
   // 운영진 승인/반려 — 예외는 승인돼야 0.5점으로 인정된다.
   if (action === "review-exception") {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
-    const auth = adminAuth(body.adminPw);
+    const auth = await opsAuth(body.rememberToken);
     if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
     const nick = normalizeNickname(body.nickname);
     const dates = Array.isArray(body.dates) ? body.dates : body.date ? [body.date] : [];
@@ -578,7 +590,7 @@ async function handleDongbaekRequest(req, res) {
 
   if (action === "update-slot") {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
-    const auth = adminAuth(body.adminPw);
+    const auth = await opsAuth(body.rememberToken);
     if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
     if (!body.date || !/^\d{4}-\d{2}-\d{2}$/.test(body.date)) {
       return res.status(400).json({ ok: false, error: "date (YYYY-MM-DD) required" });
@@ -599,7 +611,7 @@ async function handleDongbaekRequest(req, res) {
 
   if (action === "bulk-slots") {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
-    const auth = adminAuth(body.adminPw);
+    const auth = await opsAuth(body.rememberToken);
     if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
     const entries = body.slots || [];
     if (!Array.isArray(entries) || entries.length === 0) {
@@ -658,7 +670,7 @@ async function handleDongbaekRequest(req, res) {
 
   if (action === "records-status") {
     // 전체 기록 현황 (운영진용)
-    const auth = adminAuth(body.adminPw);
+    const auth = await opsAuth(body.rememberToken);
     if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
     const snapshot = await records.get();
     const all = snapshot.docs.filter((doc) => doc.data().seasonId === config.id).map((doc) => doc.data());
@@ -671,7 +683,7 @@ async function handleDongbaekRequest(req, res) {
 
   // ─── 마감 스냅샷 (#7) ───
   if (action === "snapshot") {
-    const auth = adminAuth(body.adminPw);
+    const auth = await opsAuth(body.rememberToken);
     if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
     const partSnap = await participants.get();
     const attSnap = await db.collection("dongbaek_attendance").get();
@@ -701,7 +713,7 @@ async function handleDongbaekRequest(req, res) {
   const fines = db.collection("dongbaek_fines");
 
   if (action === "calculate-fines") {
-    const auth = adminAuth(body.adminPw);
+    const auth = await opsAuth(body.rememberToken);
     if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
     // 참가자, 출석, 예외 데이터 수집
     const partSnap = await participants.get();
@@ -725,7 +737,7 @@ async function handleDongbaekRequest(req, res) {
 
   if (action === "set-fine") {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
-    const auth = adminAuth(body.adminPw);
+    const auth = await opsAuth(body.rememberToken);
     if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
     try {
       const record = buildFineRecord(config, {
@@ -745,7 +757,7 @@ async function handleDongbaekRequest(req, res) {
 
   if (action === "pay-fine") {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
-    const auth = adminAuth(body.adminPw);
+    const auth = await opsAuth(body.rememberToken);
     if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
     const docId = fineDocId(config.id, normalizeNickname(body.nickname));
     const existing = await fines.doc(docId).get();
@@ -758,7 +770,7 @@ async function handleDongbaekRequest(req, res) {
   // 주 마감 자동 정산과 같은 계산을 운영진이 손으로 돌린다.
   if (action === "settle-fines") {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
-    const auth = adminAuth(body.adminPw);
+    const auth = await opsAuth(body.rememberToken);
     if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
     const result = await settleFines({ db, config, todayKey: serverToday });
     return res.json({ ok: true, ...result });
@@ -780,7 +792,7 @@ async function handleDongbaekRequest(req, res) {
 
   if (action === "reset-pin") {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
-    const auth = adminAuth(body.adminPw);
+    const auth = await opsAuth(body.rememberToken);
     if (!auth.ok) return res.status(auth.status).json({ ok: false, error: auth.error });
     await pinRef.delete();
     return res.json({ ok: true });
@@ -1033,10 +1045,12 @@ async function handleDongbaekRequest(req, res) {
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
     const restDays = await loadRestDays();
     const targetDate = requested || serverToday;
+    // 운영진(허용 닉네임의 기기 토큰)은 PIN·주 마감 없이 시즌 전체의 출석을 대신 남기거나 지운다.
+    const opsCaller = await opsAuth(body.rememberToken);
+    const isAdmin = Boolean(adminPwInput) || opsCaller.ok;
     // "오늘만"이 아니라 "그 주 안". 회원은 그 주 일요일 마감까지, 운영진은 잠기지 않는다.
-    const dateError = checkInDateError(targetDate, serverToday, { restDays, nowMs: now, admin: Boolean(adminPwInput) });
+    const dateError = checkInDateError(targetDate, serverToday, { restDays, nowMs: now, admin: isAdmin });
     if (dateError) return res.status(400).json({ ok: false, error: dateError });
-    const isAdmin = Boolean(adminPwInput);
     if (!pin && !isAdmin) {
       // 출석 경로에서는 PIN을 묻지 않는다. 기기 토큰이 서버와 안 맞으면 로그인으로 보낸다.
       return res.status(400).json({ ok: false, error: "로그인이 필요해요.", needsSetup: true });

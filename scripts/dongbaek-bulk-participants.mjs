@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // 동마클 클럽 명단(members)에서 동백 시즌 참가자를 일괄 등록한다.
 //
-// 사용법 (비밀번호는 채팅에 남기지 않는다 — 환경변수로만):
-//   DMC_ADMIN_PW='...' node scripts/dongbaek-bulk-participants.mjs            # 미리보기(쓰기 없음)
-//   DMC_ADMIN_PW='...' node scripts/dongbaek-bulk-participants.mjs --apply    # 실제 등록
-//   DMC_ADMIN_PW='...' node scripts/dongbaek-bulk-participants.mjs --prune --apply   # 잔재 정리 + 등록
+// 사용법 (운영진은 닉네임+PIN 으로 로그인한다 — 비밀번호를 두지 않는다. 값은 채팅에 남기지 않는다):
+//   DONGBAEK_OPS_NICK='게살볶음밥' DONGBAEK_OPS_PIN='1234' node scripts/dongbaek-bulk-participants.mjs            # 미리보기(쓰기 없음)
+//   ... --apply    # 실제 등록
+//   ... --prune --apply   # 잔재 정리 + 등록
 //   ... --base http://127.0.0.1:8778     # 목 서버 대상(기본: 라이브)
 //
 // 이미 참가자인 사람은 건너뛴다(멱등). 팀은 클럽 명단에서 자동으로 가져온다.
@@ -19,25 +19,39 @@ const BASE = (() => {
 const APPLY = process.argv.includes("--apply");
 // --prune: 클럽 명단(members)에 없는 참가자를 제거한다(잔재 정리). 기본은 추가만.
 const PRUNE = process.argv.includes("--prune");
-const PW = process.env.DMC_ADMIN_PW || "";
+const OPS_NICK = process.env.DONGBAEK_OPS_NICK || "";
+const OPS_PIN = process.env.DONGBAEK_OPS_PIN || "";
 
-if (!PW) {
-  console.error("DMC_ADMIN_PW 환경변수가 필요합니다. 예: DMC_ADMIN_PW='...' node scripts/dongbaek-bulk-participants.mjs");
+if (!OPS_NICK || !OPS_PIN) {
+  console.error("DONGBAEK_OPS_NICK / DONGBAEK_OPS_PIN 환경변수가 필요합니다(운영진 닉네임 + PIN).");
   process.exit(2);
 }
 
+let TOKEN = "";
 const api = async (action, body) => {
   const res = await fetch(`${BASE}/api/dongbaek?action=${action}`, {
     method: "POST",
     headers: { "Content-Type": "application/json; charset=utf-8" },
-    body: JSON.stringify({ adminPw: PW, ...body }),
+    body: JSON.stringify({ ...(TOKEN ? { rememberToken: TOKEN } : {}), ...body }),
   });
   const json = await res.json().catch(() => ({}));
   return { status: res.status, json };
 };
+// 운영진 로그인 — 가입돼 있으면 login, 아니면 join 으로 PIN 을 만든다.
+const opsLogin = async () => {
+  const j = await api("join", { nickname: OPS_NICK, pin: OPS_PIN, pinConfirm: OPS_PIN });
+  if (j.json.rememberToken) return j.json.rememberToken;
+  const l = await api("login", { nickname: OPS_NICK, pin: OPS_PIN, remember: true });
+  return l.json.rememberToken || "";
+};
 
 const main = async () => {
   console.log(`대상: ${BASE}${APPLY ? "" : "  (미리보기 — 쓰기 없음, --apply 로 실행)"}${PRUNE ? "  · 정리(--prune)" : ""}`);
+  TOKEN = await opsLogin();
+  if (!TOKEN) {
+    console.error(`운영진 로그인에 실패했습니다 — 닉네임(${OPS_NICK})/PIN 확인.`);
+    process.exit(1);
+  }
   const { status, json } = await api("list-members", {});
   if (!json.ok) {
     console.error(`명단을 읽지 못했습니다 (HTTP ${status}): ${json.error || "알 수 없는 오류"}`);
