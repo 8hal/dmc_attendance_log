@@ -376,6 +376,11 @@ a.linkbtn:hover { text-decoration: underline; }
 .mt-value .mt-pencil { margin-left: 6px; color: var(--on-ink-faint); background: none; border: none; font-size: 15px; cursor: pointer; padding: 0 4px; }
 .mt-hint { text-align: center; font-size: 14px; font-weight: 700; color: var(--cyan); margin-top: 6px; }
 .mt-hint.met { color: var(--stage-over); }
+/* 가민 미연동 넛지 — 주간 거리 히어로 안에서 연동을 권한다(다크 히어로 위). */
+.mt-nudge { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding: 11px 14px; border-radius: 12px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .2); text-decoration: none; }
+.mt-nudge[hidden] { display: none; }
+.mt-nudge-t { font-size: 13px; font-weight: 700; color: var(--on-ink); opacity: .9; }
+.mt-nudge-a { font-size: 13px; font-weight: 800; color: var(--on-ink); white-space: nowrap; }
 
 /* ── 요일 막대 ── */
 .week-bars { display: flex; align-items: flex-end; gap: 6px; height: 108px; margin-top: 12px; }
