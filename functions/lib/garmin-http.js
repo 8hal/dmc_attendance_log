@@ -148,7 +148,11 @@ async function handleGarminRequest(req, res) {
       // 우리 키가 아닌 요청 — 저장하지 않고 200 으로 닫는다(가민 재시도 폭주 방지).
       return res.json({ ok: true, ignored: "client-id mismatch" });
     }
-    const activities = (req.body && req.body.activities) || [];
+    const activities = [
+      ...((req.body && req.body.activities) || []),
+      // 사용자가 Garmin Connect 에서 활동을 수정하면 이 키로 온다 — 같은 모델이라 같이 저장한다(거리 정정 반영).
+      ...((req.body && req.body.manuallyUpdatedActivities) || []),
+    ];
     let stored = 0;
     for (const a of activities) {
       if (!a || typeof a !== "object" || !a.summaryId) continue;
@@ -181,7 +185,18 @@ async function handleGarminRequest(req, res) {
       }, { merge: true });
       stored += 1;
     }
-    return res.json({ ok: true, stored });
+    // 해제 알림 — 사용자가 동의를 끊은 계정의 토큰을 지운다.
+    const deregistrations = (req.body && req.body.deregistrations) || [];
+    let removed = 0;
+    for (const d of deregistrations) {
+      const gid = d && (d.userId || d.garminId);
+      if (!gid) continue;
+      try {
+        await db.collection("dongbaek_garmin_tokens").doc(garminTokenDoc(gid)).delete();
+        removed += 1;
+      } catch (_) { /* 이미 없으면 무시 */ }
+    }
+    return res.json({ ok: true, stored, removed });
   }
 
   // ─── 활동 데이터 조회 (가민 Push 로 쌓인 요약을 돌려준다 — 가민 pull 은 쓰지 않는다) ───
