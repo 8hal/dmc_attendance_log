@@ -35,6 +35,12 @@
     .stepper .st-btn:active { background: var(--accent-tint); }
     .stepper .st-input { width: auto; flex: 1; min-width: 0; text-align: center; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .stepper .st-unit { font-weight: 700; color: var(--muted); }
+    /* 목표 대회 선택 */
+    .goal-race-group { display: flex; flex-direction: column; gap: 10px; }
+    .goal-race-option { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .goal-race-option input { width: 18px; height: 18px; flex: none; accent-color: var(--cyan-strong); }
+    .goal-race-option .race-sub { font-weight: 500; font-size: 13px; color: var(--muted); }
+    #goal-race-note { margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -65,6 +71,7 @@
       <section class="card step" id="step-pick" hidden>
         <div class="card-head"><h2>본인을 선택하세요</h2></div>
         <p class="note-line">운영진이 올린 명단에서 본인 닉네임을 골라 주세요.</p>
+        <p class="note-line">명단에 없으면 게살볶음밥에게 문의해 주세요.</p>
         <input class="input" id="roster-search" placeholder="닉네임 검색" autocomplete="off">
         <div class="roster" id="roster-list"><p class="photo-empty">불러오는 중…</p></div>
         <p class="photo-empty" id="roster-empty" hidden>검색 결과가 없어요.</p>
@@ -105,12 +112,13 @@
             <input class="input ti" inputmode="numeric" maxlength="2" placeholder="초" data-u="s">
           </div>
         </label>
-        <label class="field"><span>목표 대회</span>
-          <select class="input" id="goal-race">
-            <option value="동아마라톤">동아마라톤 (2027-03-21)</option>
-            <option value="기타">기타</option>
-          </select>
-        </label>
+        <div class="field"><span>목표 대회</span>
+          <div class="goal-race-group" id="goal-race-group">
+            <label class="goal-race-option"><input type="radio" name="goal-race" value="동아마라톤" checked> 동아마라톤 <span class="race-sub">2027-03-21</span></label>
+            <label class="goal-race-option"><input type="radio" name="goal-race" value="기타"> 기타</label>
+          </div>
+          <input class="input" id="goal-race-note" maxlength="80" placeholder="대회 이름 (예: 대구마라톤)" autocomplete="off" hidden>
+        </div>
         <label class="field"><span>각오 한 줄</span>
           <input class="input" id="goal-motto" maxlength="60" placeholder="예: 서브 3, 끝까지">
         </label>
@@ -287,19 +295,35 @@
     weekKmEl.addEventListener("input", () => { weekKmEl.value = weekKmEl.value.replace(/\D/g, "").slice(0, 3); });
     weekKmEl.addEventListener("blur", () => { weekKmEl.value = String(readWeekKm()); });
 
+    // 목표 대회 — '기타'면 대회 이름 입력칸을 연다 (춘백 방식)
+    const raceNoteEl = document.getElementById("goal-race-note");
+    function selectedGoalRace() {
+      const el = document.querySelector('input[name="goal-race"]:checked');
+      return el ? el.value : "동아마라톤";
+    }
+    function syncRaceNote() {
+      const isEtc = selectedGoalRace() === "기타";
+      raceNoteEl.hidden = !isEtc;
+      if (!isEtc) raceNoteEl.value = "";
+    }
+    document.querySelectorAll('input[name="goal-race"]').forEach((r) => r.addEventListener("change", syncRaceNote));
+    syncRaceNote();
+
     async function saveGoal() {
       const nickname = state.member.nickname;
       const status = document.getElementById("goal-status");
       const goalTime = readTime("goal-time");
       const pb = readTime("goal-pb");
       const motto = document.getElementById("goal-motto").value.trim();
-      const goalRace = document.getElementById("goal-race").value;
+      const goalRace = selectedGoalRace();
+      const goalRaceNote = goalRace === "기타" ? raceNoteEl.value.trim() : "";
       if (!goalTime) { status.textContent = "목표 기록을 입력해 주세요. (시:분)"; return; }
       if (!pb) { status.textContent = "PB를 입력해 주세요. (시:분)"; return; }
       if (!motto) { status.textContent = "각오를 입력해 주세요."; return; }
+      if (goalRace === "기타" && !goalRaceNote) { status.textContent = "대회 이름을 입력해 주세요."; return; }
       document.getElementById("btn-goal").disabled = true;
       try {
-        const data = await api("save-goal", { nickname, goalTime, pb, motto, goalRace, weeklyKmGoal: readWeekKm(), rememberToken: state.token });
+        const data = await api("save-goal", { nickname, goalTime, pb, motto, goalRace, goalRaceNote, weeklyKmGoal: readWeekKm(), rememberToken: state.token });
         if (!data.ok) { status.textContent = data.error || "저장하지 못했어요."; return; }
         show("guide");
       } finally {

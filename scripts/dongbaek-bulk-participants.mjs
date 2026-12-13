@@ -4,9 +4,11 @@
 // 사용법 (비밀번호는 채팅에 남기지 않는다 — 환경변수로만):
 //   DMC_ADMIN_PW='...' node scripts/dongbaek-bulk-participants.mjs            # 미리보기(쓰기 없음)
 //   DMC_ADMIN_PW='...' node scripts/dongbaek-bulk-participants.mjs --apply    # 실제 등록
+//   DMC_ADMIN_PW='...' node scripts/dongbaek-bulk-participants.mjs --prune --apply   # 잔재 정리 + 등록
 //   ... --base http://127.0.0.1:8778     # 목 서버 대상(기본: 라이브)
 //
 // 이미 참가자인 사람은 건너뛴다(멱등). 팀은 클럽 명단에서 자동으로 가져온다.
+// --prune: 클럽 명단(members)에 없는 참가자를 제거한다(시즌 전 테스트 잔재 정리). --apply 와 함께 써야 실제 반영.
 
 const BASE = (() => {
   const i = process.argv.indexOf("--base");
@@ -15,6 +17,8 @@ const BASE = (() => {
   return urlArg ? urlArg.replace(/\/$/, "") : "https://dmc-attendance.web.app";
 })();
 const APPLY = process.argv.includes("--apply");
+// --prune: 클럽 명단(members)에 없는 참가자를 제거한다(잔재 정리). 기본은 추가만.
+const PRUNE = process.argv.includes("--prune");
 const PW = process.env.DMC_ADMIN_PW || "";
 
 if (!PW) {
@@ -33,7 +37,7 @@ const api = async (action, body) => {
 };
 
 const main = async () => {
-  console.log(`대상: ${BASE}${APPLY ? "" : "  (미리보기 — 쓰기 없음, --apply 로 실행)"}`);
+  console.log(`대상: ${BASE}${APPLY ? "" : "  (미리보기 — 쓰기 없음, --apply 로 실행)"}${PRUNE ? "  · 정리(--prune)" : ""}`);
   const { status, json } = await api("list-members", {});
   if (!json.ok) {
     console.error(`명단을 읽지 못했습니다 (HTTP ${status}): ${json.error || "알 수 없는 오류"}`);
@@ -41,17 +45,43 @@ const main = async () => {
     process.exit(1);
   }
   const members = json.members || [];
+  const clubNames = new Set(members.map((m) => m.nickname));
   const pending = members.filter((m) => !m.participant);
+
+  // 현재 참가자 중 클럽 명단에 없는 사람 = 잔재(정리 대상). list-participants 는 공개(read)다.
+  let orphans = [];
+  if (PRUNE) {
+    const { json: pj } = await api("list-participants", {});
+    orphans = (pj.participants || []).filter((p) => !clubNames.has(p.nickname)).map((p) => p.nickname);
+  }
+
   console.log(`클럽 명단 ${members.length}명 · 이미 참가자 ${members.length - pending.length}명 · 등록 대상 ${pending.length}명`);
-  if (!pending.length) {
-    console.log("등록할 사람이 없습니다 — 이미 전원 참가자입니다.");
-    return;
-  }
-  console.log("등록 대상: " + pending.map((m) => `${m.nickname}(${m.team || "팀없음"})`).join(", "));
+  if (pending.length) console.log("추가 대상: " + pending.map((m) => `${m.nickname}(${m.team || "팀없음"})`).join(", "));
+  if (orphans.length) console.log("정리 대상(명단에 없음): " + orphans.join(", "));
+
   if (!APPLY) {
-    console.log("\n미리보기입니다. 실제로 등록하려면 --apply 를 붙여 다시 실행하세요.");
+    if (!pending.length && !orphans.length) {
+      console.log(PRUNE ? "\n할 일이 없습니다 — 명단과 참가자가 이미 일치합니다." : "\n등록할 사람이 없습니다 — 이미 전원 참가자입니다.");
+      return;
+    }
+    console.log("\n미리보기입니다. 실제로 반영하려면 --apply 를 붙여 다시 실행하세요.");
     return;
   }
+
+  let removed = 0;
+  const removeFailed = [];
+  for (const nickname of orphans) {
+    const r = await api("remove-participant", { nickname });
+    if (r.json.ok) {
+      removed += 1;
+      console.log(`  − ${nickname}`);
+    } else {
+      removeFailed.push(`${nickname}: ${r.json.error || "HTTP " + r.status}`);
+      console.log(`  ✗ ${nickname} — ${r.json.error || "HTTP " + r.status}`);
+    }
+    await new Promise((r) => setTimeout(r, 120));
+  }
+
   let ok = 0;
   const failed = [];
   for (const m of pending) {
@@ -65,9 +95,10 @@ const main = async () => {
     }
     await new Promise((r) => setTimeout(r, 120));
   }
-  console.log(`\n완료 — 등록 ${ok}명${failed.length ? ` · 실패 ${failed.length}명` : ""}`);
-  if (failed.length) {
-    console.log("실패 목록:\n  " + failed.join("\n  "));
+  const allFailed = [...removeFailed, ...failed];
+  console.log(`\n완료 — 정리 ${removed}명 · 등록 ${ok}명${allFailed.length ? ` · 실패 ${allFailed.length}명` : ""}`);
+  if (allFailed.length) {
+    console.log("실패 목록:\n  " + allFailed.join("\n  "));
     process.exit(1);
   }
 };
