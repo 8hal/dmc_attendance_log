@@ -165,7 +165,7 @@ export function buildHomeModel(config, todayKey, restDays) {
   let phase = "after";
   let currentWeek = null;
   if (todayKey < config.day1) {
-    statusLine = "0주차 준비 기간";
+    statusLine = "0주차 · 베타 운영 기간";
     phase = "prep";
     currentWeek = weeks[0];
   } else if (todayKey === config.raceDate) {

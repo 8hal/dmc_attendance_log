@@ -65,7 +65,7 @@ describe("dongbaek season", async () => {
   it("states today as prep week or as a counted training day", () => {
     const prepDay = add(day1, -1);
     const prep = season.buildHomeModel(DONGBAEK_SEASON, prepDay);
-    assert.equal(prep.statusLine, "0주차 준비 기간");
+    assert.equal(prep.statusLine, "0주차 · 베타 운영 기간");
     assert.equal(prep.ddayLabel, `D-${season.daysUntil(prepDay, raceDate)}`);
     assert.equal(prep.currentWeek.number, 0);
     assert.equal(prep.showWeek0, true);

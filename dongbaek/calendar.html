@@ -121,7 +121,7 @@
         const row = document.createElement("div");
         row.className = "week-row" + (isCur ? " current" : "");
         row.innerHTML = miniRing(w.score, km, goal, 46)
-          + `<div class="wk-mid"><span class="wk-num">${w.number}주차</span><span class="wk-meta">${meta}</span></div>`
+          + `<div class="wk-mid"><span class="wk-num">${w.number === 0 ? "0주차 · 베타" : `${w.number}주차`}</span><span class="wk-meta">${meta}</span></div>`
           + `<span class="wk-state">${isCur ? "진행 중" : ""}</span>`;
         box.appendChild(row);
       }

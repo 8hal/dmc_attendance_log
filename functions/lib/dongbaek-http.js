@@ -224,9 +224,13 @@ async function handleDongbaekRequest(req, res) {
       (w) => w.number > 0 && serverToday >= w.start && serverToday <= w.end
     ) || null;
     const shape = (w) => ({ number: w.number, start: w.start, end: w.end, dates: w.dates });
+    const phase = serverToday < config.day1 ? "prep"
+      : serverToday > config.raceDate ? "after"
+      : serverToday === config.raceDate ? "race" : "training";
     return res.json({
       ok: true,
       today: serverToday,
+      phase,
       defaultWeeklyKmGoal: Number(config.defaultWeeklyKmGoal) || 0,
       currentWeek: currentWeek ? shape(currentWeek) : null,
       weeks: derived.weeks.map(shape),

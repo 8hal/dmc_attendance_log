@@ -354,7 +354,7 @@ for (const week of model.weeks) {
   const item = document.createElement("li");
   if (current && week.number === current.number) item.className = "current";
   const title = document.createElement("strong");
-  title.textContent = `${week.number}주차`;
+  title.textContent = week.number === 0 ? "0주차 · 베타" : `${week.number}주차`;
   const range = document.createElement("span");
   range.textContent = week.counted ? `목표 ${week.goal}점` : "집계 제외";
   item.append(title, range);

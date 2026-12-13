@@ -135,28 +135,77 @@ async function handleGarminRequest(req, res) {
     return res.json({ ok: true, removed });
   }
 
-  // ─── 활동 데이터 조회 ───
+  // ─── Garmin Push (활동 요약 수신) ───
+  // 가민 Endpoint Tool(https://apis.garmin.com/tools/endpoints)에 등록하는 URL.
+  // 가민이 활동 요약을 JSON 으로 직접 POST 한다(헤더 garmin-client-id):
+  //   { activities: [ { userId, userAccessToken, summaryId, activityType,
+  //     startTimeInSeconds, startTimeOffsetInSeconds, durationInSeconds, distanceInMeters, ... } ] }
+  if (action === "garmin-push" || req.path === "/dongbaek/garmin/push") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    const expected = process.env.GARMIN_CLIENT_ID || "";
+    const got = String(req.headers["garmin-client-id"] || "");
+    if (expected && got && got !== expected) {
+      // 우리 키가 아닌 요청 — 저장하지 않고 200 으로 닫는다(가민 재시도 폭주 방지).
+      return res.json({ ok: true, ignored: "client-id mismatch" });
+    }
+    const activities = (req.body && req.body.activities) || [];
+    let stored = 0;
+    for (const a of activities) {
+      if (!a || typeof a !== "object" || !a.summaryId) continue;
+      const uat = a.userAccessToken || "";
+      let garminId = a.userId || "";
+      let nickname = "";
+      if (uat) {
+        const q = await db.collection("dongbaek_garmin_tokens").where("accessToken", "==", uat).limit(1).get();
+        if (!q.empty) { nickname = q.docs[0].data().nicknameLinked || ""; garminId = q.docs[0].data().garminId || garminId; }
+      }
+      if (!nickname && garminId) {
+        const doc = await db.collection("dongbaek_garmin_tokens").doc(garminTokenDoc(garminId)).get();
+        if (doc.exists) nickname = doc.data().nicknameLinked || "";
+      }
+      if (!nickname || !garminId) continue;
+      const start = Number(a.startTimeInSeconds) || 0;
+      const off = Number(a.startTimeOffsetInSeconds) || 0;
+      await db.collection("dongbaek_garmin_activities").doc(`${DONGBAEK_SEASON.id}_${garminId}_${a.summaryId}`).set({
+        seasonId: DONGBAEK_SEASON.id,
+        nickname,
+        garminId,
+        summaryId: String(a.summaryId),
+        activityType: a.activityType || "",
+        startTimeInSeconds: start,
+        startTimeOffsetInSeconds: off,
+        startTimeLocal: start ? new Date((start + off) * 1000).toISOString() : "",
+        distanceInMeters: Number(a.distanceInMeters) || 0,
+        durationInSeconds: Number(a.durationInSeconds) || 0,
+        syncedAt: new Date().toISOString(),
+      }, { merge: true });
+      stored += 1;
+    }
+    return res.json({ ok: true, stored });
+  }
+
+  // ─── 활동 데이터 조회 (가민 Push 로 쌓인 요약을 돌려준다 — 가민 pull 은 쓰지 않는다) ───
   if (action === "garmin-activities") {
     const nickname = req.query.nickname || "";
     if (!nickname) return res.status(400).json({ ok: false, error: "nickname required" });
 
-    const tokens = await db.collection("dongbaek_garmin_tokens")
-      .where("nicknameLinked", "==", nickname)
-      .get();
-    const linked = tokens.docs.map((d) => d.data()).filter((t) => t.accessToken);
-
-    const results = [];
-    for (const token of linked) {
-      const fresh = await getOrRefreshToken(db, garminTokenDoc(token.garminId));
-      if (!fresh || !fresh.accessToken) continue;
-      try {
-        const activities = await fetchActivities(fresh.accessToken);
-        results.push({ garminId: token.garminId, activities });
-      } catch (_) {
-        // 개별 실패는 무시
-      }
+    const snap = await db.collection("dongbaek_garmin_activities").where("nickname", "==", nickname).get();
+    const byGid = new Map();
+    for (const doc of snap.docs) {
+      const a = doc.data();
+      const list = byGid.get(a.garminId) || [];
+      list.push({
+        summaryId: a.summaryId,
+        activityType: a.activityType,
+        startTimeInSeconds: a.startTimeInSeconds,
+        startTimeLocal: a.startTimeLocal,
+        distanceInMeters: a.distanceInMeters,
+        durationInSeconds: a.durationInSeconds,
+      });
+      byGid.set(a.garminId, list);
     }
-    return res.json({ ok: true, accounts: results.length, activities: results });
+    const accounts = [...byGid.entries()].map(([garminId, activities]) => ({ garminId, activities }));
+    return res.json({ ok: true, accounts, activities: accounts });
   }
 
   return res.status(400).json({ ok: false, error: "unknown action" });

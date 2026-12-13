@@ -212,7 +212,7 @@
       fetch(`${API}?action=roster&date=${todayKST()}`).then((r) => r.json()).catch(() => ({})),
     ]);
     allExc = er.ok ? er.exceptions : [];
-    weekInfo = { weeks: (wi.weeks || []).filter((w) => w.number > 0), currentWeek: wi.currentWeek || null, today: wi.today || "" };
+    weekInfo = { weeks: (wi.weeks || []).filter((w) => w.number > 0), currentWeek: wi.currentWeek || null, today: wi.today || "", phase: wi.phase || "" };
     acts = connected ? normGarmin(gm) : manualToActs(manual);
     rosterMe = (ro.ok && (ro.members || []).find((m) => m.nickname === currentNick)) || null;
     goal = Number((participant && participant.weeklyKmGoal) || 0) || Number(wi.defaultWeeklyKmGoal) || 0;
@@ -259,7 +259,7 @@
     const wk = weekInfo.currentWeek;
     const box = document.getElementById("weekBars");
     box.innerHTML = "";
-    if (!wk) { box.innerHTML = '<p class="note-line">훈련 기간이 아닙니다.</p>'; document.getElementById("day-total").textContent = "—"; return; }
+    if (!wk) { box.innerHTML = '<p class="note-line">' + (weekInfo.phase === "prep" ? "0주차 · 베타 운영 기간" : "훈련 기간이 아닙니다.") + '</p>'; document.getElementById("day-total").textContent = "—"; return; }
     const per = {};
     for (const d of wk.dates) per[d] = 0;
     for (const a of acts) if (a.date in per) per[a.date] += a.dist || 0;
@@ -285,7 +285,7 @@
     const bar = document.getElementById("currentWeekBar");
     const label = document.getElementById("currentWeekLabel");
     const pill = document.getElementById("week-score");
-    if (!week) { bar.innerHTML = ""; label.textContent = weekInfo.weeks.length ? "시즌 후" : "훈련 기간이 아닙니다."; pill.textContent = "—"; return; }
+    if (!week) { bar.innerHTML = ""; label.textContent = weekInfo.phase === "prep" ? "0주차 · 베타 운영 기간" : (weekInfo.weeks.length ? "시즌 후" : "훈련 기간이 아닙니다."); pill.textContent = "—"; return; }
     bar.innerHTML = week.dates.map((d) => {
       const cls = stateOf(d);
       return `<button type="button" class="wd2 ${cls}${d === now ? " today" : ""}" data-date="${d}" title="${fmtKo(d)} · ${STATE_LABEL[cls] || ""}"><b>${weekdayKo(d)}</b></button>`;

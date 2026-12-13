@@ -61,6 +61,10 @@
       {
         "source": "/dongbaek/garmin/callback",
         "function": { "functionId": "garmin", "region": "asia-northeast3" }
+      },
+      {
+        "source": "/dongbaek/garmin/push",
+        "function": { "functionId": "garmin", "region": "asia-northeast3" }
       }
     ],
     "headers": [
