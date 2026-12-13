@@ -72,21 +72,25 @@ jobs:
       # 운영진 접근은 이제 비밀번호가 아니라 닉네임 허용목록(기기 토큰, opsAuth)으로 판정한다 — 배포 전 비번 가드는 두지 않는다.
 
       # 동백(Http only) — 스케줄 작업 없이 동백 함수만 올린다(functions-all 은 Scheduler IAM 필요).
-      - name: Deploy Functions (dongbaek)
+      # garmin(OAuth·활동)도 함께 — 별도 함수라 동백만 올리면 옛 코드가 남는다.
+      - name: Deploy Functions (dongbaek + garmin)
         if: inputs.deploy_target == 'functions-dongbaek' || inputs.deploy_target == 'hosting-and-dongbaek'
-        run: npx firebase-tools@13.29.1 deploy --only functions:dongbaek --project dmc-attendance --non-interactive
+        run: npx firebase-tools@13.29.1 deploy --only functions:dongbaek,functions:garmin --project dmc-attendance --non-interactive
 
       # GEMINI_API_KEY(사진 OCR)를 동백 함수의 Cloud Run 서비스에 넣는다.
       # --update-env-vars 는 비파괴적이다 — 기존 환경변수(GMAIL_USER·ADMIN_EMAIL·DMC_*·ADMIN_SECRET)를 지우지 않는다.
       # (--set-env-vars 와 functions/.env 는 기존 변수를 지울 수 있어 쓰지 않는다.)
       # 배포 뒤에 둔다 — firebase deploy 가 함수 리비전을 다시 만들 때 덮지 않도록.
-      - name: Set secrets on dongbaek service (GEMINI_API_KEY · GARMIN_*)
+      - name: Set secrets on dongbaek + garmin services (GEMINI_API_KEY · GARMIN_*)
         if: inputs.deploy_target == 'functions-dongbaek' || inputs.deploy_target == 'hosting-and-dongbaek' || inputs.deploy_target == 'functions-all'
         run: |
-          svc="$(gcloud run services list --region=asia-northeast3 --format='value(metadata.name)' --filter='metadata.name~dongbaek' | head -1)"
-          echo "target service: $svc"
-          test -n "$svc"
-          gcloud run services update "$svc" --region=asia-northeast3 --update-env-vars "GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }},GARMIN_CLIENT_ID=${{ secrets.GARMIN_CLIENT_ID }},GARMIN_CLIENT_SECRET=${{ secrets.GARMIN_CLIENT_SECRET }}"
+          svcs="$(gcloud run services list --region=asia-northeast3 --format='value(metadata.name)' --filter='metadata.name~dongbaek OR metadata.name~garmin')"
+          echo "target services: $svcs"
+          test -n "$svcs"
+          for svc in $svcs; do
+            echo "→ $svc"
+            gcloud run services update "$svc" --region=asia-northeast3 --update-env-vars "GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }},GARMIN_CLIENT_ID=${{ secrets.GARMIN_CLIENT_ID }},GARMIN_CLIENT_SECRET=${{ secrets.GARMIN_CLIENT_SECRET }}"
+          done
 
       - name: Deploy Hosting
         if: inputs.deploy_target == 'hosting' || inputs.deploy_target == 'hosting-and-attendance' || inputs.deploy_target == 'hosting-and-dongbaek'
