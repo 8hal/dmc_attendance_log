@@ -314,7 +314,9 @@
     let distHtml = '<div class="sheet-k">이 날 거리</div>' + (dayActs.length
       ? dayActs.map((a) => `<div class="sheet-act"><span>${a.type}</span><span class="val">${(a.dist / 1000).toFixed(2)}km · ${fmtDuration(a.dur)}${pace(a.dist, a.dur) ? " · " + pace(a.dist, a.dur) : ""}</span></div>`).join("")
       : '<p class="note-line">기록이 없어요.</p>');
-    if (!connected) {
+    // 수동 거리는 미연동 회원만 — 그리고 아직 오지 않은 날에는 막는다(미리 채우기 방지).
+    const canEditDist = !connected && st !== "future";
+    if (canEditDist) {
       const cur = manual[date] || {};
       const mins = cur.dur ? Math.round(cur.dur / 60) : "";
       distHtml += `<div class="sheet-manual">
@@ -327,13 +329,23 @@
           <input type="file" id="sm-file" accept="image/*" hidden>
         </div>
         <p class="sheet-note" id="sm-msg">직접 적은 거리는 팀 화면에 보여요. km를 0으로 저장하면 지워져요.</p>`;
+    } else if (!connected && st === "future") {
+      const cur = manual[date] || {};
+      if (cur.km != null && Number(cur.km) > 0) {
+        distHtml += `<div class="sheet-manual"><button type="button" class="linkbtn" id="sm-clear">이 날 거리 지우기</button></div>
+        <p class="sheet-note" id="sm-msg">아직 오지 않은 날이에요 — 잘못 들어간 기록은 지울 수 있어요.</p>`;
+      } else {
+        distHtml += '<p class="sheet-note" id="sm-msg">아직 오지 않은 날이에요 — 그날이 되면 거리를 적을 수 있어요.</p>';
+      }
     }
     document.getElementById("sheet-dist").innerHTML = distHtml;
-    if (!connected) {
+    if (canEditDist) {
       document.getElementById("sm-save").addEventListener("click", () => saveManual(date));
       document.getElementById("sm-ocr").addEventListener("click", () => document.getElementById("sm-file").click());
       document.getElementById("sm-file").addEventListener("change", (e) => readRunShot(date, e.target.files[0]));
     }
+    const clearBtn = document.getElementById("sm-clear");
+    if (clearBtn) clearBtn.addEventListener("click", () => saveManual(date, 0));
     // 출석 액션
     const btn = document.getElementById("sheet-act");
     const locked = st === "future" || st === "rest";
@@ -356,13 +368,17 @@
     document.getElementById("day-sheet").hidden = true;
   }
   // 수동 거리 저장 (가민 미연동). km=0이면 그 날을 지운다.
-  async function saveManual(date) {
+  // forceKm 을 주면 입력칸 대신 그 값을 쓴다(미래 날짜의 잘못된 기록 지우기 등).
+  async function saveManual(date, forceKm) {
     const dev = JSON.parse(localStorage.getItem("dongbaek-device") || "null");
     const msg = document.getElementById("sm-msg");
-    if (!dev || !dev.token) { msg.textContent = "홈에서 먼저 로그인해 주세요."; return; }
-    const km = Number(document.getElementById("sm-km").value) || 0;
-    const mins = Number(document.getElementById("sm-min").value) || 0;
-    msg.textContent = "저장하는 중…";
+    const say = (t) => { if (msg) msg.textContent = t; };
+    if (!dev || !dev.token) { say("홈에서 먼저 로그인해 주세요."); return; }
+    const km = forceKm != null ? forceKm : (Number(document.getElementById("sm-km").value) || 0);
+    const mins = forceKm != null ? 0 : (Number(document.getElementById("sm-min").value) || 0);
+    // 미래 날짜에는 적을 수 없다 — 잘못 들어간 값을 지우는 0 저장만 허용.
+    if (date > today() && km > 0) { say("아직 오지 않은 날이에요."); return; }
+    say("저장하는 중…");
     const data = await api("save-manual-distance", { nickname: currentNick, date, km, dur: Math.round(mins * 60), rememberToken: dev.token });
     if (!data.ok) { msg.textContent = data.error || "저장하지 못했어요."; return; }
     manual = data.manual || {};

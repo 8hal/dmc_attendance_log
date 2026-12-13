@@ -965,6 +965,8 @@ async function handleDongbaekRequest(req, res) {
     }
     const mDate = String(body.date || "").slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(mDate)) return res.status(400).json({ ok: false, error: "date (YYYY-MM-DD) required" });
+    // 미래 날짜에는 적을 수 없다 — 단, 잘못 들어간 값을 지우는 0 저장은 허용한다.
+    if (mDate > serverToday && Number(body.km) > 0) return res.status(400).json({ ok: false, error: "아직 오지 않은 날이에요." });
     const mv = validateManualDistance({ km: body.km, dur: body.dur });
     if (!mv.ok) return res.status(400).json({ ok: false, error: mv.error });
     const mRef = distances.doc(distanceDocId(config.id, nickname));
