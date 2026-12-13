@@ -195,16 +195,19 @@ async function handleDongbaekRequest(req, res) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return res.status(400).json({ ok: false, error: "date (YYYY-MM-DD) required" });
     }
-    const [partSnap, attSnap, excSnap, photoSnap, restSnap] = await Promise.all([
+    const [partSnap, attSnap, excSnap, photoSnap, restSnap, pinSnap] = await Promise.all([
       db.collection("dongbaek_participants").get(),
       db.collection("dongbaek_attendance").get(),
       db.collection("dongbaek_exceptions").get(),
       db.collection("dongbaek_photos").get(),
       restDaysQuery(),
+      db.collection("dongbaek_pins").get(),
     ]);
+    // 팀 화면에는 실제로 가입(PIN 설정)한 회원만 보인다 — 명단에만 올라와 있고 앱에 들어오지 않은 사람은 뺀다.
+    const joined = new Set(pinSnap.docs.map((d) => decodeURIComponent(d.id.slice(config.id.length + 1))));
     const roster = buildRoster(config, {
       date,
-      participants: partSnap.docs.map((d) => d.data()),
+      participants: partSnap.docs.map((d) => d.data()).filter((p) => joined.has(p.nickname)),
       attendance: attSnap.docs.map((d) => d.data()),
       exceptions: excSnap.docs.map((d) => d.data()),
       photos: photoSnap.docs.map((d) => d.data()),
