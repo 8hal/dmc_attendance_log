@@ -83,13 +83,18 @@ jobs:
       # 배포 뒤에 둔다 — firebase deploy 가 함수 리비전을 다시 만들 때 덮지 않도록.
       - name: Set secrets on dongbaek + garmin services (GEMINI_API_KEY · GARMIN_*)
         if: inputs.deploy_target == 'functions-dongbaek' || inputs.deploy_target == 'hosting-and-dongbaek' || inputs.deploy_target == 'functions-all'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GARMIN_CLIENT_ID: ${{ secrets.GARMIN_CLIENT_ID }}
+          GARMIN_CLIENT_SECRET: ${{ secrets.GARMIN_CLIENT_SECRET }}
         run: |
+          echo "secret lengths → GEMINI:${#GEMINI_API_KEY} GARMIN_ID:${#GARMIN_CLIENT_ID} GARMIN_SECRET:${#GARMIN_CLIENT_SECRET}"
           svcs="$(gcloud run services list --region=asia-northeast3 --format='value(metadata.name)' --filter='metadata.name~dongbaek OR metadata.name~garmin')"
           echo "target services: $svcs"
           test -n "$svcs"
           for svc in $svcs; do
             echo "→ $svc"
-            gcloud run services update "$svc" --region=asia-northeast3 --update-env-vars "GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }},GARMIN_CLIENT_ID=${{ secrets.GARMIN_CLIENT_ID }},GARMIN_CLIENT_SECRET=${{ secrets.GARMIN_CLIENT_SECRET }}"
+            gcloud run services update "$svc" --region=asia-northeast3 --update-env-vars "GEMINI_API_KEY=$GEMINI_API_KEY,GARMIN_CLIENT_ID=$GARMIN_CLIENT_ID,GARMIN_CLIENT_SECRET=$GARMIN_CLIENT_SECRET"
           done
 
       - name: Deploy Hosting
