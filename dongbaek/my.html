@@ -226,8 +226,8 @@
   function renderHero() {
     const wk = weekInfo.currentWeek;
     if (wk) {
-      document.getElementById("week-chip").textContent = wk.number + "주차";
-      document.getElementById("wk-sub").textContent = "동백 · " + wk.number + "주차";
+      document.getElementById("week-chip").textContent = wk.number === 0 ? "0주차 · 베타" : wk.number + "주차";
+      document.getElementById("wk-sub").textContent = wk.number === 0 ? "동백 · 0주차 · 베타 운영 기간" : "동백 · " + wk.number + "주차";
     }
     const km = wk ? kmIn(wk.dates) : 0;
     document.getElementById("ring-km").textContent = km.toFixed(1);
@@ -291,8 +291,12 @@
       return `<button type="button" class="wd2 ${cls}${d === now ? " today" : ""}" data-date="${d}" title="${fmtKo(d)} · ${STATE_LABEL[cls] || ""}"><b>${weekdayKo(d)}</b></button>`;
     }).join("");
     bar.querySelectorAll("button.wd2").forEach((el) => el.addEventListener("click", () => openDay(el.dataset.date)));
-    label.textContent = `${week.number}주차 · ${fmtKo(week.start)}~${fmtKo(week.end)} · 목표 3점`;
-    pill.textContent = rosterMe && typeof rosterMe.weekScore === "number" ? rosterMe.weekScore + "점 · 목표 3점" : "이번 주";
+    label.textContent = week.number === 0
+      ? `0주차 · 베타 운영 기간 · ${fmtKo(week.start)}~${fmtKo(week.end)}`
+      : `${week.number}주차 · ${fmtKo(week.start)}~${fmtKo(week.end)} · 목표 3점`;
+    pill.textContent = week.number === 0
+      ? "베타 · 집계 제외"
+      : (rosterMe && typeof rosterMe.weekScore === "number" ? rosterMe.weekScore + "점 · 목표 3점" : "이번 주");
   }
 
   // ── '그 날' 시트 ──

@@ -13,17 +13,18 @@ describe("dongbaek check-in", async () => {
   const week0Day = add(-1);
   const trainingDay = add(4);
 
-  it("allows week 0 check-in (excluded from scoring) and a counted training day", () => {
+  it("allows week 0 check-in (shown in the beta ring, excluded from scoring)", () => {
     const prep = summarizeCheckIn(DONGBAEK_SEASON, week0Day, []);
     assert.equal(prep.canCheckIn, true);
-    assert.equal(prep.weekGoal, null);
+    assert.equal(prep.weekGoal, 3); // 0주차(베타)에도 링이 보이도록 목표를 준다
     assert.equal(prep.weekScore, 0);
 
-    // 0주차에 남긴 출석은 '오늘 남김'으로 보이지만 점수·시즌 일수에는 안 들어간다.
+    // 0주차에 남긴 출석은 링(표시)에는 반영되지만, 시즌 일수·집계·벌금에는 안 들어간다.
     const prepAfter = summarizeCheckIn(DONGBAEK_SEASON, week0Day, [{ date: week0Day, kind: "attend" }]);
     assert.equal(prepAfter.already, true);
     assert.equal(prepAfter.canCheckIn, false);
     assert.equal(prepAfter.seasonDays, 0);
+    assert.equal(prepAfter.weekScore, 1);
 
     const day = summarizeCheckIn(DONGBAEK_SEASON, trainingDay, []);
     assert.equal(day.canCheckIn, true);

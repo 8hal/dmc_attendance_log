@@ -221,7 +221,7 @@ async function handleDongbaekRequest(req, res) {
   if (action === "week-info") {
     const derived = deriveSeason(config);
     const currentWeek = derived.weeks.find(
-      (w) => w.number > 0 && serverToday >= w.start && serverToday <= w.end
+      (w) => serverToday >= w.start && serverToday <= w.end
     ) || null;
     const shape = (w) => ({ number: w.number, start: w.start, end: w.end, dates: w.dates });
     const phase = serverToday < config.day1 ? "prep"

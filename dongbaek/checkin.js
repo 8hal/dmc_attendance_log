@@ -46,13 +46,18 @@ export function summarizeCheckIn(config, todayKey, records, restDays) {
     if (!countsTowardAttendance(derived, record.date)) continue;
     attended.add(record.date);
   }
-  const weekDays = model.currentWeek && model.currentWeek.trainingDates
-    ? model.currentWeek.trainingDates
-    : (model.currentWeek && model.currentWeek.counted ? model.currentWeek.dates : []);
+  // 이번 주 링에 쓸 날짜 — 0주차(베타)도 7일을 그대로 쓴다(집계·벌금에서는 제외하되 표시는 한다).
+  const weekDays = model.currentWeek
+    ? (model.currentWeek.counted ? (model.currentWeek.trainingDates || model.currentWeek.dates) : model.currentWeek.dates)
+    : [];
   const weekDates = new Set(weekDays);
+  const attendedAll = new Set();
+  for (const record of records || []) {
+    if (record.kind === "attend") attendedAll.add(record.date);
+  }
   let weekScore = 0;
-  for (const date of attended) {
-    if (weekDates.has(date)) weekScore += 1;
+  for (const date of weekDates) {
+    if (attendedAll.has(date)) weekScore += 1;
   }
   const block = checkInBlockReason(model);
   const already = attendedToday;
@@ -61,7 +66,7 @@ export function summarizeCheckIn(config, todayKey, records, restDays) {
     already,
     reason: already ? "오늘 출석을 남겼습니다." : block,
     weekScore,
-    weekGoal: model.currentWeek ? model.currentWeek.goal : null,
+    weekGoal: model.currentWeek ? (model.currentWeek.goal != null ? model.currentWeek.goal : (config.weeklyGoal || 3)) : null,
     seasonDays: attended.size,
     mileageVisibility: config.mileageVisibility || "private",
   };
