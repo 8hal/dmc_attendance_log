@@ -48,6 +48,7 @@
         <span class="state-text" id="checkin-status"></span>
       </div>
       <button type="button" class="cta" id="checkin-button" hidden>출석하기</button>
+      <a class="nudge-btn" id="hero-garmin" href="garmin.html" hidden>가민 연동하고 자동 기록 받기</a>
       <div class="hero-note" id="hero-note"></div>
     </section>
 
@@ -120,6 +121,9 @@
           const payload = ms && ms.connected === true ? { km, goal } : { hide: true };
           if (window.__setHeroMileage) window.__setHeroMileage(payload);
           else window.__pendingHeroMileage = payload;
+          // 가민 미연동이면 홈 히어로에서 연동을 권한다(연동하면 워치 기록이 자동 반영).
+          const nudge = document.getElementById("hero-garmin");
+          if (nudge) nudge.hidden = !(ms && ms.connected === false);
         } catch (_) {}
       })();
     })();
