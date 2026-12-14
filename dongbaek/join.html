@@ -89,6 +89,8 @@
           <input class="input pin-secure" id="pin2" type="text" inputmode="numeric" maxlength="4" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
         </label>
         <p class="note-line" id="pin-status"></p>
+        <p class="note-line" id="pin-forgot-line">PIN을 잊었어요. <a href="#" class="linkbtn" id="pin-forgot">기기 기억 지우고 다시 입력</a></p>
+        <p class="note-line" id="pin-saved" hidden>이 기기에 저장된 PIN이 있어요. </p>
         <button type="button" class="btn btn-primary btn-block mt" id="btn-pin">PIN 만들고 계속</button>
       </section>
 
@@ -176,7 +178,34 @@
     }
 
     // 이미 로그인된 기기면 홈으로
-    if (device()?.token) location.replace(NEXT);
+    if (device()?.token && new URLSearchParams(location.search).get("stay") !== "1") location.replace(NEXT);
+
+    // PIN을 잊었을 때 — 기기 토큰이 아닌 PIN과 명단만으로 '내 기기'로 만들 수 있는가?
+    // PIN은 기기 토큰과 다른 값이고, 틀린 PIN은 서버가 1회씩 카운트한다(5회 10분 잠금).
+    // 그래서 확인은 기기가 보관 중인 PIN과 맞을 때만 진행하는 선택형이다 — 입력이 없으면 아무것도 호출하지 않는다.
+    const savedPin = localStorage.getItem("dongbaek-pin") || "";
+    const forgetLink = document.getElementById("pin-forgot");
+    const forgetLine = document.getElementById("pin-forgot-line");
+    const savedLine = document.getElementById("pin-saved");
+    if (savedPin && /^\d{4}$/.test(savedPin)) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "linkbtn";
+      btn.textContent = "이 기기에 보관된 PIN으로 로그인";
+      btn.addEventListener("click", () => {
+        document.getElementById("pin1").value = savedPin;
+        forgetLine.hidden = true;
+        savedLine.hidden = true;
+      });
+      savedLine.hidden = false;
+      savedLine.appendChild(btn);
+    }
+    forgetLink?.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      if (!confirm("이 기기의 로그인 정보를 지우고 PIN을 다시 입력할까요?")) return;
+      localStorage.removeItem(DEVICE_KEY);
+      location.replace(`join.html?next=${encodeURIComponent(NEXT)}`);
+    });
 
     document.getElementById("btn-start").addEventListener("click", () => { loadRoster(); show("pick"); });
 
@@ -230,6 +259,8 @@
       if (!state.member) return;
       const joined = state.member.joined;
       document.getElementById("pin-title").textContent = joined ? "PIN 입력" : "PIN 만들기";
+      forgetLine.hidden = !joined;
+      if (!joined) savedLine.hidden = true;
       document.getElementById("pin2-label").hidden = joined;
       document.getElementById("btn-pin").textContent = joined ? "로그인" : "PIN 만들고 계속";
       document.getElementById("pin-status").textContent = "";
@@ -249,6 +280,7 @@
           const data = await api("login", { nickname, pin, remember: true });
           if (!data.ok) { status.textContent = data.error || "로그인하지 못했어요."; return; }
           writeDevice({ nickname, token: data.rememberToken });
+          try { localStorage.setItem("dongbaek-pin", pin); } catch (_) {}
           location.replace(NEXT);
         } else {
           const pin2 = document.getElementById("pin2").value.trim();
@@ -256,6 +288,7 @@
           if (!data.ok) { status.textContent = data.error || "가입하지 못했어요."; return; }
           state.token = data.rememberToken;
           writeDevice({ nickname, token: data.rememberToken });
+          try { localStorage.setItem("dongbaek-pin", pin); } catch (_) {}
           show("goal");
         }
       } finally {
