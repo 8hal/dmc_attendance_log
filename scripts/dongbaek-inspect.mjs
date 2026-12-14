@@ -27,6 +27,8 @@ for (const doc of pins.docs) {
       `lockedUntil=${d.lockedUntil ?? 0}`,
       `updatedAt=${d.updatedAt ?? "-"}`,
       `createdAt=${d.createdAt ?? "-"}`,
+      `docCreate=${doc.createTime?.toDate().toISOString() ?? "-"}`,
+      `docUpdate=${doc.updateTime?.toDate().toISOString() ?? "-"}`,
     ].join(" ")
   );
 }
@@ -36,7 +38,7 @@ console.log(`\n출석 문서(그 날짜): ${att.size}`);
 for (const doc of att.docs) {
   const d = doc.data() || {};
   if (!String(d.nickname || "").includes(TARGET)) continue;
-  console.log(JSON.stringify({ id: doc.id, ...d }, null, 0));
+  console.log(JSON.stringify({ id: doc.id, createTime: doc.createTime?.toDate().toISOString(), updateTime: doc.updateTime?.toDate().toISOString(), ...d }));
 }
 
 const part = await db.collection("dongbaek_participants").get();
