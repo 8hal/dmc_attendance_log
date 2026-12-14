@@ -42,6 +42,24 @@ describe("dongbaek roster (다른 회원 출석 확인)", async () => {
     assert.equal(by["다온"].weekScore, 0.5);
   });
 
+  it("0주차(베타)도 요일 상태와 표시용 점수를 보여준다 — 집계는 제외", () => {
+    const w0 = add(-5); // 0주차(day1 7일 전~1일 전) 안의 하루
+    const r = buildRoster(DONGBAEK_SEASON, {
+      date: w0,
+      participants: [{ seasonId: "dongbaek-2027", nickname: "가람", joinDate: add(-6) }],
+      attendance: [{ seasonId: "dongbaek-2027", nickname: "가람", date: w0, kind: "attend" }],
+      exceptions: [],
+      photos: [],
+      todayKey: w0,
+    });
+    assert.equal(r.week.number, 0);
+    assert.equal(r.week.goal, null); // 0주차엔 목표가 없다(집계 제외)
+    const m = r.members.find((x) => x.nickname === "가람");
+    assert.equal(m.weekScore, 1); // 표시용 점수엔 반영된다
+    assert.equal(m.weekDays.length, 7); // 0주차도 7일 상태를 그린다
+    assert.equal(m.weekDays.find((d) => d.date === w0).state, "attend");
+  });
+
   it("keeps a pending exception out of the feed until it is approved", () => {
     const pending = exceptions.map((e) => ({ ...e, status: "pending" }));
     const r = buildRoster(DONGBAEK_SEASON, { ...base, exceptions: pending });

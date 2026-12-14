@@ -20,3 +20,4 @@
 {"ts":"2026-12-11","area":"exception","decision":"예외 종류를 코드·문서와 통일(부상·질병·휴가·경조사·일정·기타) — SSOT가 화면에 없는 값(출장·가족·회사)을 갖고 있었다"}
 {"ts":"2026-12-11","area":"record","decision":"목표 대회는 회원별(동아마라톤/기타) — 가입 때 고르고, 대회일·기록 마감은 시즌 문서에서 파생(record.js 소스 상수 제거)"}
 {"ts":"2026-12-13","area":"ops","decision":"운영진 접근을 비밀번호(adminPw)에서 닉네임 허용목록(기기 토큰, opsAuth)으로 전환 — 비번 제거","sets":{"policies.opsAccess.method":"nickname-allowlist","policies.opsAccess.password":false}}
+{"ts":"2026-12-14","area":"attendance","decision":"0주차(베타) 출석은 화면(홈 링·요일 막대·팀 탭의 표시용 주간 점수)에 그대로 보이고, 집계(시즌 일수·벌금·목표 달성 인원)에서만 제외한다."}

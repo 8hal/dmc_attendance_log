@@ -17,7 +17,9 @@ export function buildRoster(config, { date, participants, attendance, exceptions
   const rest = restDays instanceof Set ? restDays : new Set(restDays || []);
   const week = weekContaining(derived.weeks, day);
   const goal = week ? weekGoal(config, week) : null;
-  const weekDates = new Set(week && week.number > 0 ? (week.trainingDates || week.dates) : []);
+  // 이번 주 점수에 쓸 날짜 — 0주차(베타)도 7일을 그대로 쓴다(표시용).
+  // 시즌 일수·벌금 같은 집계는 0주차를 계속 제외한다 — 여기선 weekScore(표시)만 살린다.
+  const weekDates = new Set(week ? (week.number > 0 ? (week.trainingDates || week.dates) : week.dates) : []);
 
   const attByNick = new Map();
   for (const row of attendance || []) {
@@ -58,7 +60,7 @@ export function buildRoster(config, { date, participants, attendance, exceptions
       const weekElapsed = [...weekDates].filter((d) => d <= day);
       const weekPerfect = weekElapsed.length > 0 && weekElapsed.every((d) => dates.has(d));
       // 주간 출석 카드용 — 이번 주 요일별 상태(attend/exception/none/future).
-      // 0주차(시범운영)도 상태만 보여준다 — 점수(weekScore)는 위에서 제외된다.
+      // 0주차(베타)도 요일 상태(weekDays)와 표시용 점수(weekScore)를 보여준다 — 집계는 제외.
       const weekDays = (week ? week.dates : []).map((d) => ({
         date: d,
         state: d > day ? "future" : rest.has(d) ? "rest" : dates.has(d) ? "attend" : exc.has(d) ? "exception" : "none",

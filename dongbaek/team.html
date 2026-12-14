@@ -138,9 +138,10 @@
       const members = rr.members || [];
       const distByNick = Object.fromEntries(((dr.ok && dr.distances) || []).map((d) => [d.nickname, d]));
 
+      const wk0 = Boolean(rr.week && rr.week.number === 0);
       const met = members.filter((m) => m.weekGoal != null && m.weekScore >= m.weekGoal).length;
-      document.querySelector("#team-count").textContent = "목표 달성 " + met + "명";
-      document.querySelector("#team-sub").textContent = rr.week ? "동백 · " + rr.week.number + "주차" : "동백 · " + rr.date;
+      document.querySelector("#team-count").textContent = wk0 ? "베타 · 집계 제외" : "목표 달성 " + met + "명";
+      document.querySelector("#team-sub").textContent = rr.week ? (wk0 ? "동백 · 0주차 · 베타" : "동백 · " + rr.week.number + "주차") : "동백 · " + rr.date;
 
       list.innerHTML = "";
       for (const m of members) {
