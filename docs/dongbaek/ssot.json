@@ -100,6 +100,7 @@
       "_comment": "거리(마일리지) — 출석과 별개. 입력 경로는 배타적(미연동=수동만 / 연동=가민만). 점수·순위에 안 들어감.",
       "manualEntry": "only-when-not-linked",
       "linkedSource": "garmin-only",
+      "weeklyKmSource": "derived-from-garmin-activities-and-manual",
       "manualVisibilityDefault": "public",
       "garminVisibilityDefault": "private",
       "manualPhoto": "optional",

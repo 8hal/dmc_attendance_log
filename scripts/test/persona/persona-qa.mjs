@@ -135,13 +135,12 @@ tc("P4 가민회원", "TC4-1", "주간 목표 설정(save-goal weeklyKmGoal=40)"
   const r = await api("save-goal", { body: { nickname: "바다", weeklyKmGoal: 40, rememberToken: token } });
   return ok(r.ok === true && r.goal.weeklyKmGoal === 40, "40 반영", JSON.stringify(r.goal || r).slice(0, 90));
 });
-tc("P4 가민회원", "TC4-2", "거리 저장(save-distance) → 주차 링에 반영", "write", async () => {
-  const r = await api("save-distance", {
-    body: { nickname: "바다", week: weekStart(1), weekNumber: 1, km: 33.4, count: 3, goalKm: 40, rememberToken: token },
-  });
+tc("P4 가민회원", "TC4-2", "저장된 가민 활동이 주차 링 km에 반영된다(캐시 아님)", "write", async () => {
+  // 거리는 클라이언트 캐시(save-distance)가 아니라 서버에 쌓인 가민 활동에서 파생된다.
+  // 목은 1주차 하루를 33.4km 활동으로 심어 둔다(mock-dongbaek-server.mjs).
   const w = await api("my-weeks", { query: { nickname: "바다" } });
   const wk1 = (w.weeks || []).find((x) => x.number === 1);
-  return ok(r.ok && wk1 && Number(wk1.km) === 33.4, "1주차 km 33.4", wk1 ? `km:${wk1.km} goal:${wk1.goalKm}` : "주차 없음");
+  return ok(wk1 && Number(wk1.km) === 33.4, "1주차 km 33.4(가민 활동 파생)", wk1 ? `km:${wk1.km} goal:${wk1.goalKm}` : "주차 없음");
 });
 tc("P4 가민회원", "TC4-3", "지난 주 목표가 주차별로 보존된다(weeks 맵)", "write", async () => {
   await api("save-distance", { body: { nickname: "바다", week: weekStart(2), weekNumber: 2, km: 12, count: 1, goalKm: 25, rememberToken: token } });

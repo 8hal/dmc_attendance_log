@@ -33,7 +33,7 @@
    "kind": "read",
    "verdict": "PASS",
    "expected": "ok:true + weeks[]",
-   "actual": "{\"status\":200,\"ok\":true,\"today\":\"2026-12-22\",\"defaultWeeklyKmGoal\":50,\"currentWeek\":{\"numb"
+   "actual": "{\"status\":200,\"ok\":true,\"today\":\"2026-12-22\",\"phase\":\"training\",\"defaultWeeklyKmGoal\":50,\""
   },
   {
    "persona": "P1 비회원",
@@ -87,7 +87,7 @@
    "kind": "write",
    "verdict": "PASS",
    "expected": "ok + rememberToken",
-   "actual": "{\"status\":200,\"ok\":true,\"rememberToken\":\"de30176ebb3c92720949ecf92e51abc9a575b053be35c6a803ee6fbec34"
+   "actual": "{\"status\":200,\"ok\":true,\"rememberToken\":\"9af3903564f0b708677c6e4614bb4fd6cbc4cc5ab24db919c2f902ccfda"
   },
   {
    "persona": "P2 신규회원",
@@ -182,10 +182,10 @@
   {
    "persona": "P4 가민회원",
    "id": "TC4-2",
-   "title": "거리 저장(save-distance) → 주차 링에 반영",
+   "title": "저장된 가민 활동이 주차 링 km에 반영된다(캐시 아님)",
    "kind": "write",
    "verdict": "PASS",
-   "expected": "1주차 km 33.4",
+   "expected": "1주차 km 33.4(가민 활동 파생)",
    "actual": "km:33.4 goal:40"
   },
   {
@@ -204,7 +204,7 @@
    "kind": "write",
    "verdict": "PASS",
    "expected": "공개 목록에 포함",
-   "actual": "km:0 goal:40"
+   "actual": "km:33.4 goal:40"
   },
   {
    "persona": "P4 가민회원",

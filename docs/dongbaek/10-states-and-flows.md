@@ -149,7 +149,7 @@
 **확정(2026-12)**: **동의는 가민 연동(OAuth 시작) 시점**에 받는다 — 가입이 아니라 데이터를 받는 순간(`garmin.html`). 기본 해제 체크박스(미리 체크 금지, 문서 06). 동의하면 그 회원의 **이번 주 누적 거리와 목표 달성도가 모든 회원에게** 보인다(팀 화면, 순위 없이 닉네임 순). 동의는 주간 탭에서 언제든 바꾼다. 가입 화면에는 동의를 두지 않는다.
 - **공개 범위**: 동의한 회원의 **이번 주 누적 거리 + 이번 주 활동 요약(날짜·종목·거리·시간·페이스)**을 다른 회원이 본다(팀 화면, 회원 탭하면 펼침). **경로·좌표·심박 등 건강 항목은 동의해도 비공개.** 주간 목표(km)는 회원이 직접 정하고 매주 바꿀 수 있다(기본값=참가 문서 `weeklyKmGoal`, 주 기록=그 주의 `goalKm`).
 - **가민 약관 근거(FRM-0952)**: Activity API 데이터를 Licensee Application에 표시(display)하는 것은 허용(**4.1(b)(ii)(B)**), 단 **각 End User의 동의**(**4.1(b)(iii)**)와 **Garmin 출처 표기**(**6.4**)가 조건. 5.2(o)는 "제3자 제품에 넘기는 것"을 막는 조항이라 같은 앱 안 동료 공개와는 별개. → 팀 화면에 "데이터 출처: Garmin" 표기, 개인정보방침 §4에 조건부 허용 명시(한·영).
-- 구현: 백엔드 `save-distance`/`distance-board`/`set-distance-public`/`my-weeks` + `join`·`save-goal`의 `distancePublic`, 도메인 `mileage.js`. **주차별 목표·거리는 거리 문서의 `weeks` 맵에 남긴다**(`withWeekEntry`/`weekHistory`) — 목표를 바꿔도 지난 주 목표가 보존된다.
+- 구현: 백엔드 `distance-board`/`set-distance-public`/`my-weeks` + `join`·`save-goal`의 `distancePublic`, 도메인 `mileage.js`. **주간 거리는 별도 저장 캐시가 아니라 원천에서 조회 시점에 집계한다** — 가민 연동자는 저장된 활동(`dongbaek_garmin_activities`, `garminToActivities`+`summarizeWeek`), 미연동자는 수동 입력(`manualWeek`). **주차별 목표는 거리 문서의 `weeks` 맵에 남긴다**(`withWeekEntry`/`weekHistory`) — 목표를 바꿔도 지난 주 목표가 보존된다. (`save-distance` 는 옛 캐시 경로로 남아 있으나 화면은 쓰지 않는다 — 클라이언트가 부른 적이 없어 팀 탭·주차 링이 0으로 났다. 목표 기록은 `save-goal` 이 `weeks` 맵에 쓴다.)
 - **주차 링 뷰**: `GET action=my-weeks&nickname=`(공개) → 시즌 전체 주차 보드(`weeks[]`: number·start·end·goal·score·closed·current·achieved + `km`·`goalKm`) + `currentWeek` + `mileage`. 도메인 `weeks.js`의 `buildWeekBoard`.
 
 ## 4. 상태 매트릭스 (화면 × 상태)

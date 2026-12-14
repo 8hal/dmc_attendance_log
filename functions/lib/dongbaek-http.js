@@ -147,6 +147,8 @@ async function handleDongbaekRequest(req, res) {
     buildWeekBoard,
     withWeekEntry,
     weekHistory,
+    summarizeWeek,
+    garminToActivities,
     // 구조분해가 빠져 런타임에 'X is not a function' 500 이 나던 도메인 함수들(2026-12 복원).
     // refresh 목록이 통째로 재작성되며 사라졌다 — dongbaek-http-wiring 테스트가 재발을 막는다.
     buildParticipantRecord,
@@ -240,29 +242,51 @@ async function handleDongbaekRequest(req, res) {
   // ─── 이번 주 거리 목표 달성도 (공개 동의자만 · 닉네임 불필요) ───
   if (action === "distance-board") {
     const derived = deriveSeason(config);
-    const cw = derived.weeks.find((w) => w.number > 0 && serverToday >= w.start && serverToday <= w.end) || null;
-    const [partSnap, distSnap, tokSnap] = await Promise.all([
+    // 이번 주 = 오늘을 포함하는 주(0주차 포함). 거리는 '표시'라 베타 주에도 보여준다 —
+    // 시즌 누적·벌금 같은 '집계'에서만 0주차를 뺀다(출석과 같은 원칙).
+    const cw = derived.weeks.find((w) => serverToday >= w.start && serverToday <= w.end) || null;
+    const weekDates = cw ? cw.dates : [];
+    const [partSnap, distSnap, tokSnap, actSnap] = await Promise.all([
       db.collection("dongbaek_participants").get(),
       db.collection("dongbaek_distance").get(),
       db.collection("dongbaek_garmin_tokens").get(),
+      db.collection("dongbaek_garmin_activities").get(),
     ]);
     const linked = new Set(tokSnap.docs.map((d) => d.data().nicknameLinked).filter(Boolean));
     const distByNick = new Map(
       distSnap.docs.map((d) => d.data()).filter((r) => r.seasonId === config.id).map((r) => [r.nickname, r])
     );
+    // 가민 주간 km 는 저장된 활동에서 직접 센다 — 클라이언트 캐시(save-distance)에 의존하지 않는다.
+    const actByNick = new Map();
+    for (const doc of actSnap.docs) {
+      const a = doc.data();
+      if (!a || a.seasonId !== config.id || !a.nickname) continue;
+      const arr = actByNick.get(a.nickname) || [];
+      arr.push(a);
+      actByNick.set(a.nickname, arr);
+    }
     const list = [];
     for (const d of partSnap.docs) {
       const r = d.data();
       if (r.seasonId !== config.id) continue;
-      const rec = distByNick.get(r.nickname) || { nickname: r.nickname, week: "", weekNumber: 0, km: 0, count: 0 };
       const goalKm = Number(r.weeklyKmGoal) || 0;
       if (linked.has(r.nickname)) {
         // 가민 연동자 — 동의(opt-in)한 사람만 공개.
         if (r.distancePublic !== true) continue;
-        list.push(publicDistance(rec, { goalKm, currentWeek: cw ? cw.start : null }));
+        const acts = garminToActivities(actByNick.get(r.nickname) || []);
+        const sum = summarizeWeek(acts, weekDates);
+        list.push(publicDistance({
+          nickname: r.nickname,
+          week: cw ? cw.start : "",
+          weekNumber: cw ? cw.number : 0,
+          km: sum.km,
+          count: sum.count,
+          goalKm,
+          activities: acts.filter((a) => weekDates.indexOf(a.date) >= 0).slice(0, 30),
+        }, { goalKm, currentWeek: cw ? cw.start : null }));
       } else {
         // 미연동자 — 수동 거리(기본 공개). 기록이 있을 때만 싣는다.
-        const pm = publicManual(rec, { weekDates: cw ? cw.dates : [], goalKm });
+        const pm = publicManual(distByNick.get(r.nickname) || { nickname: r.nickname }, { weekDates, goalKm });
         if (pm.count > 0) list.push(pm);
       }
     }
@@ -305,11 +329,12 @@ async function handleDongbaekRequest(req, res) {
 
   // ─── 주차 보드 (회원 본인) — '주차 링' 뷰 ───
   if (action === "my-weeks") {
-    const [attSnap, excSnap, partSnap, distSnap] = await Promise.all([
+    const [attSnap, excSnap, partSnap, distSnap, actSnap] = await Promise.all([
       db.collection("dongbaek_attendance").get(),
       db.collection("dongbaek_exceptions").get(),
       db.collection("dongbaek_participants").doc(participantDocId(config.id, nickname)).get(),
       db.collection("dongbaek_distance").doc(distanceDocId(config.id, nickname)).get(),
+      db.collection("dongbaek_garmin_activities").where("nickname", "==", nickname).get(),
     ]);
     const restDays = await loadRestDays();
     const weeks = buildWeekBoard(config, {
@@ -325,21 +350,33 @@ async function handleDongbaekRequest(req, res) {
     const goalKm = Number((partSnap.exists ? partSnap.data().weeklyKmGoal : 0) || config.defaultWeeklyKmGoal) || 0;
     const rec = distSnap.exists ? distSnap.data() : null;
     const connected = await garminLinked(db, nickname);
+    const gacts = garminToActivities(actSnap.docs.map((d) => d.data()));
     const manualMap = (rec && rec.manual) || {};
     const weekly = weekHistory(rec, { fallbackGoalKm: goalKm });
     const withKm = weeks.map((w) => {
       const h = weekly[w.start] || null;
+      const goalForWeek = h ? h.goalKm : (w.current ? goalKm : 0);
       if (!connected) {
         const m = manualWeek(manualMap, datesByStart.get(w.start) || []);
-        return { ...w, km: m.km, goalKm: h ? h.goalKm : (w.current ? goalKm : 0), hasDistance: m.count > 0, source: "manual" };
+        return { ...w, km: m.km, goalKm: goalForWeek, hasDistance: m.count > 0, source: "manual" };
       }
-      return { ...w, km: h ? h.km : 0, goalKm: h ? h.goalKm : (w.current ? goalKm : 0), hasDistance: !!h };
+      // 가민 주간 km 는 저장된 활동에서 파생한다 — 클라이언트 캐시(save-distance)에 의존하지 않는다.
+      const sum = summarizeWeek(gacts, datesByStart.get(w.start) || []);
+      return { ...w, km: sum.km, goalKm: goalForWeek, hasDistance: sum.count > 0, source: "garmin" };
     });
     const mileage = !connected
       ? publicManual(rec || { nickname }, { weekDates: cw ? cw.dates : [], goalKm })
-      : rec
-        ? publicDistance(rec, { goalKm, currentWeek: cw ? cw.start : null })
-        : { km: 0, count: 0, goalKm, achieved: false };
+      : (() => {
+          const sum = summarizeWeek(gacts, cw ? cw.dates : []);
+          return publicDistance({
+            nickname,
+            week: cw ? cw.start : "",
+            weekNumber: cw ? cw.number : 0,
+            km: sum.km,
+            count: sum.count,
+            goalKm,
+          }, { goalKm, currentWeek: cw ? cw.start : null });
+        })();
     return res.json({ ok: true, today: serverToday, currentWeek: cw ? cw.number : null, weeklyKmGoal: goalKm, connected, weeks: withKm, mileage });
   }
 

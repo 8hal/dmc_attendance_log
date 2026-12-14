@@ -6,7 +6,7 @@ describe("dongbaek mileage (weekly)", async () => {
   const {
     monthKey, summarizeWeek, summarizeSeason, buildDistanceRecord, publicDistance,
     distanceDocId, validateWeeklyKmGoal, withWeekEntry, weekHistory,
-    validateManualDistance, withManualDay, manualWeek, publicManual,
+    validateManualDistance, withManualDay, manualWeek, publicManual, garminToActivities,
   } = await import(path.join(__dirname, "../../functions/lib/dongbaek/mileage.js"));
 
   const weekDates = ["2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17"];
@@ -34,6 +34,31 @@ describe("dongbaek mileage (weekly)", async () => {
 
   it("sums the whole season", () => {
     assert.equal(summarizeSeason(acts).count, 5);
+  });
+
+  it("normalizes garmin activity docs into activities (date = startTimeLocal 앞 10자)", () => {
+    const rows = [
+      { startTimeLocal: "2026-12-22T05:21:59.000Z", activityType: "RUNNING", distanceInMeters: 33400, durationInSeconds: 5857 },
+      { startTimeInSeconds: 1797193319, distanceInMeters: 18238.51, durationInSeconds: 5857 },
+      { startTimeLocal: "bad", distanceInMeters: 1 }, // 날짜 없음 → 제외
+    ];
+    const a = garminToActivities(rows);
+    assert.equal(a.length, 2);
+    assert.equal(a[0].date, "2026-12-22");
+    assert.equal(a[0].dist, 33400);
+    assert.equal(a[0].type, "RUNNING");
+    assert.equal(a[1].date, new Date(1797193319 * 1000).toISOString().slice(0, 10));
+    assert.equal(a[1].type, "러닝"); // 종목 없으면 기본
+  });
+
+  it("derives the week km from garmin activities only for that week", () => {
+    const a = garminToActivities([
+      { startTimeLocal: "2026-12-22T05:00:00.000Z", distanceInMeters: 33400 },
+      { startTimeLocal: "2026-12-29T05:00:00.000Z", distanceInMeters: 5000 }, // 다음 주
+    ]);
+    const wk = ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"];
+    assert.equal(summarizeWeek(a, wk).km, 33.4);
+    assert.equal(summarizeWeek(a, wk).count, 1);
   });
 
   it("builds a week record keyed by season + nickname", () => {

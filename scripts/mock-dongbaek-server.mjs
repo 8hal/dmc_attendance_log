@@ -158,6 +158,25 @@ store.set("dongbaek_garmin_tokens/mock-bada", {
   updatedAt: new Date().toISOString(),
 });
 
+// 가민 활동(원본) — 거리는 캐시가 아니라 이 저장분에서 파생된다(2026-12).
+// 1주차(day1=2026-12-21) 하루를 33.4km 로 심어 '주차 링·팀 탭 km가 활동에서 계산되는지' QA 한다.
+const SEED_WEEK1_DAY = (() => {
+  const d1 = DONGBAEK_SEASON.day1; // 2026-12-21
+  const add = (n) => { const d = new Date(`${d1}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  return add(1); // 2026-12-22
+})();
+store.set(`dongbaek_garmin_activities/${DONGBAEK_SEASON.id}_mock-bada_seed1`, {
+  seasonId: DONGBAEK_SEASON.id,
+  nickname: "바다",
+  garminId: "mock-bada",
+  summaryId: "seed1",
+  activityType: "RUNNING",
+  startTimeInSeconds: 1797556119,
+  startTimeLocal: `${SEED_WEEK1_DAY}T05:21:59.000Z`,
+  distanceInMeters: 33400,
+  durationInSeconds: 5857,
+});
+
 // ─── HTTP 서버 ────────────────────────────────────────────────
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 

@@ -1,20 +1,20 @@
 # 동백 페르소나 QA 결과
 
 - 대상: `http://127.0.0.1:8778` (LOCAL MOCK(전체))
-- 실행: 2026-12-13T11:09:02.870Z
+- 실행: 2026-12-14T12:48:39.384Z
 - 합계 52 · 통과 52 · 실패 0 · 건너뜀 0
 
 | TC | 페르소나 | 항목 | 종류 | 판정 | 실제 |
 |---|---|---|---|---|---|
 | TC1-1 | P1 비회원 | 홈·주간·팀·더보기·주차 링 페이지가 모두 열린다 | read | PASS | index:200 my.html:200 team.html:200 more.html:200 calendar.html:200 join.html:200 exception.html:200 garmin.html:200 |
 | TC1-2 | P1 비회원 | 주차 링 화면에 4탭이 아닌 '더보기 ›' 진입 표시가 있다 | read | PASS | calendar.html 내용 확인 |
-| TC1-3 | P1 비회원 | 주간 마일리지 주차 정보(week-info)는 공개다 | read | PASS | {"status":200,"ok":true,"today":"2026-12-22","defaultWeeklyKmGoal":50,"currentWeek":{"numb |
+| TC1-3 | P1 비회원 | 주간 마일리지 주차 정보(week-info)는 공개다 | read | PASS | {"status":200,"ok":true,"today":"2026-12-22","phase":"training","defaultWeeklyKmGoal":50," |
 | TC1-4 | P1 비회원 | 개인 액션은 닉네임 없이 호출하면 400 | read | PASS | 400 닉네임을 입력해 주세요. |
 | TC1-5 | P1 비회원 | 목록성 액션(훈련표·기록·예외목록)은 닉네임 없이도 열린다 | read | PASS | slots:true records:true exceptions:true |
 | TC2-1 | P2 신규회원 | 명단 조회가 열린다(list-participants) | read | PASS | ok:true n=5 |
 | TC2-2 | P2 신규회원 | 명단에 없는 닉네임으로 가입하면 404 | read | PASS | 404 명단에 없는 닉네임입니다. 운영진에게 문의해 주세요. |
 | TC2-3 | P2 신규회원 | PIN 확인 불일치면 400 | write | PASS | 400 PIN이 서로 다릅니다. |
-| TC2-4 | P2 신규회원 | 정상 가입 → rememberToken 발급 | write | PASS | {"status":200,"ok":true,"rememberToken":"de30176ebb3c92720949ecf92e51abc9a575b053be35c6a803ee6fbec34 |
+| TC2-4 | P2 신규회원 | 정상 가입 → rememberToken 발급 | write | PASS | {"status":200,"ok":true,"rememberToken":"9af3903564f0b708677c6e4614bb4fd6cbc4cc5ab24db919c2f902ccfda |
 | TC2-5 | P2 신규회원 | 이미 가입된 닉네임 재가입은 409 | write | PASS | 409 이미 가입돼 있습니다. PIN으로 로그인해 주세요. |
 | TC2-6 | P2 신규회원 | 가입 후 my-status 가 registered:true | write | PASS | registered:true |
 | TC3-1 | P3 기존회원 | 로그인(기기 기억) → rememberToken | write | PASS | true token:발급 |
@@ -25,9 +25,9 @@
 | TC3-5b | P3 기존회원 | 마감된 주의 출석은 회원이 못 고친다 | write | PASS | 2026-12-15 → 이 주는 마감되어 회원은 출석을 고칠 수 없습니다. |
 | TC3-6 | P3 기존회원 | 팀 명단(roster)에 내 출석이 반영된다 | read | PASS | attendedToday:true |
 | TC4-1 | P4 가민회원 | 주간 목표 설정(save-goal weeklyKmGoal=40) | write | PASS | {"goalTime":null,"pb":null,"motto":"","weeklyKmGoal":40} |
-| TC4-2 | P4 가민회원 | 거리 저장(save-distance) → 주차 링에 반영 | write | PASS | km:33.4 goal:40 |
+| TC4-2 | P4 가민회원 | 저장된 가민 활동이 주차 링 km에 반영된다(캐시 아님) | write | PASS | km:33.4 goal:40 |
 | TC4-3 | P4 가민회원 | 지난 주 목표가 주차별로 보존된다(weeks 맵) | write | PASS | 1주:40 2주:25 |
-| TC4-4 | P4 가민회원 | 거리 공개 동의 → distance-board 에 노출 | write | PASS | km:0 goal:40 |
+| TC4-4 | P4 가민회원 | 거리 공개 동의 → distance-board 에 노출 | write | PASS | km:33.4 goal:40 |
 | TC4-5 | P4 가민회원 | 주차 링이 시즌 전체 주차를 돌려준다 | read | PASS | 13주 |
 | TC8-1 | P8 수동거리 | 미연동 회원(별하)이 수동 거리를 직접 남긴다 | write | PASS | {"status":200,"ok":true,"manual":{"2026-12-22":{"km":5.2,"dur":1800,"updatedAt":"2026-12-2 |
 | TC8-2 | P8 수동거리 | 수동 거리는 팀 보드에 기본 공개된다 | write | PASS | km:5.2 |

@@ -58,6 +58,27 @@ export function summarizeSeason(activities) {
   return { km: round1(meters / 1000), count };
 }
 
+// 가민 활동 문서(dongbaek_garmin_activities) 목록 → 활동 배열({date,type,dist,dur}).
+// 날짜는 저장된 startTimeLocal(UTC ISO)의 앞 10자 — 클라이언트 정규화(normGarmin)와 같은 규칙.
+// 이렇게 서버가 직접 세면 클라이언트가 저장(save-distance)하지 않아도 팀 탭·주차 링 km가 정확하다.
+export function garminToActivities(rows) {
+  const out = [];
+  for (const x of rows || []) {
+    if (!x || typeof x !== "object") continue;
+    const d = x.startTimeLocal
+      || (x.startTimeInSeconds ? new Date(Number(x.startTimeInSeconds) * 1000).toISOString() : "");
+    const date = String(d).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    out.push({
+      date,
+      type: x.activityType || "러닝",
+      dist: Number(x.distanceInMeters || 0),
+      dur: Number(x.durationInSeconds || 0),
+    });
+  }
+  return out;
+}
+
 // 최신 1주만 저장한다. week = 그 주의 시작일(YYYY-MM-DD), weekNumber = 시즌 주차.
 export function buildDistanceRecord(seasonId, nickname, { week, weekNumber, km, count, goalKm, activities }) {
   const record = {
