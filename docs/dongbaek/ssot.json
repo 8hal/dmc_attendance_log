@@ -101,6 +101,7 @@
       "manualEntry": "only-when-not-linked",
       "linkedSource": "garmin-only",
       "weeklyKmSource": "derived-from-garmin-activities-and-manual",
+    "onlyRunning": true,
       "manualVisibilityDefault": "public",
       "garminVisibilityDefault": "private",
       "manualPhoto": "optional",

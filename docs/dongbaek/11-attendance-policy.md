@@ -100,6 +100,7 @@ finePolicy: {
 
 거리는 출석 점수와 분리한다. 점수·순위에 들어가지 않는다.
 
+- **러닝만 인정(2026-12).** 가민 활동 중 **러닝 계열(RUNNING·TRAIL_RUNNING·TREADMILL_RUNNING·TRACK_RUNNING·ULTRA_RUN·OBSTACLE_RUN)** 만 주간 km에 넣는다. 수영·근력·사이클·걷기는 활동 기록에는 남지만 마일리지 합산·팀 탭 거리·주차 링 km에서 빠진다(`mileage.js` `isRunningActivity`, 클라이언트 `normGarmin` 동일 규칙). 수동 입력은 회원이 적은 러닝 거리로 본다.
 - **입력 경로는 배타적.** 가민 **미연동 = 수동 입력만** / 가민 **연동 = 가민만** 신뢰(연동하면 수동 UI 숨김).
 - **공개 기본값.** 수동 = **기본 공개**(팀 탭), 가민 = **기본 비공개**(opt-in 동의).
 - **사진 선택** + 있으면 OCR(Google Gemini)로 km·시간 자동 채움. 실패·미첨부면 수동 그대로.

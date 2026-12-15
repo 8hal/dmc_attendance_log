@@ -22,3 +22,4 @@
 {"ts":"2026-12-13","area":"ops","decision":"운영진 접근을 비밀번호(adminPw)에서 닉네임 허용목록(기기 토큰, opsAuth)으로 전환 — 비번 제거","sets":{"policies.opsAccess.method":"nickname-allowlist","policies.opsAccess.password":false}}
 {"ts":"2026-12-14","area":"attendance","decision":"0주차(베타) 출석은 화면(홈 링·요일 막대·팀 탭의 표시용 주간 점수)에 그대로 보이고, 집계(시즌 일수·벌금·목표 달성 인원)에서만 제외한다."}
 {"ts":"2026-12-14","area":"distance","decision":"주간 거리의 진실 원천은 가민 활동 원본(dongbaek_garmin_activities)과 수동 입력이다 — 별도 거리 캐시(save-distance)에 의존하지 않고 조회 시점에 집계해 화면(팀 탭·주차 링)에 보여준다. (가민 회원은 활동에서, 미연동 회원은 수동에서.)","sets":{"policies.distance.weeklyKmSource":"derived-from-garmin-activities-and-manual"}}
+{"ts":"2026-12-15","area":"distance","decision":"마일리지(주간 거리)는 러닝 활동만 인정한다 — 수영·근력·사이클은 주간 km에서 제외","sets":{"policies.distance.onlyRunning":true}}

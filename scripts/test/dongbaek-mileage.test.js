@@ -6,7 +6,7 @@ describe("dongbaek mileage (weekly)", async () => {
   const {
     monthKey, summarizeWeek, summarizeSeason, buildDistanceRecord, publicDistance,
     distanceDocId, validateWeeklyKmGoal, withWeekEntry, weekHistory,
-    validateManualDistance, withManualDay, manualWeek, publicManual, garminToActivities,
+    validateManualDistance, withManualDay, manualWeek, publicManual, garminToActivities, isRunningActivity,
   } = await import(path.join(__dirname, "../../functions/lib/dongbaek/mileage.js"));
 
   const weekDates = ["2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17"];
@@ -49,6 +49,30 @@ describe("dongbaek mileage (weekly)", async () => {
     assert.equal(a[0].type, "RUNNING");
     assert.equal(a[1].date, new Date(1797193319 * 1000).toISOString().slice(0, 10));
     assert.equal(a[1].type, "러닝"); // 종목 없으면 기본
+  });
+
+  it("counts running activities only — swimming·strength·cycling are excluded", () => {
+    assert.equal(isRunningActivity("RUNNING"), true);
+    assert.equal(isRunningActivity("TRAIL_RUNNING"), true);
+    assert.equal(isRunningActivity("TREADMILL_RUNNING"), true);
+    assert.equal(isRunningActivity("ULTRA_RUN"), true);
+    assert.equal(isRunningActivity("LAP_SWIMMING"), false);
+    assert.equal(isRunningActivity("STRENGTH_TRAINING"), false);
+    assert.equal(isRunningActivity("CYCLING"), false);
+    assert.equal(isRunningActivity(""), true); // 종류 미기록(옛 문서)은 러닝으로 본다
+
+    const a = garminToActivities([
+      { startTimeLocal: "2026-12-15T05:00:00.000Z", activityType: "RUNNING", distanceInMeters: 12140, durationInSeconds: 3506 },
+      { startTimeLocal: "2026-12-15T21:00:00.000Z", activityType: "LAP_SWIMMING", distanceInMeters: 600, durationInSeconds: 734 },
+      { startTimeLocal: "2026-12-14T21:00:00.000Z", activityType: "LAP_SWIMMING", distanceInMeters: 300, durationInSeconds: 281 },
+      { startTimeLocal: "2026-12-14T09:00:00.000Z", activityType: "STRENGTH_TRAINING", distanceInMeters: 0, durationInSeconds: 1764 },
+      { startTimeLocal: "2026-12-16T06:00:00.000Z", activityType: "TRAIL_RUNNING", distanceInMeters: 8000, durationInSeconds: 3600 },
+    ]);
+    assert.equal(a.length, 2);
+    const wk = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"];
+    const sum = summarizeWeek(a, wk);
+    assert.equal(sum.km, 20.1);
+    assert.equal(sum.count, 2);
   });
 
   it("derives the week km from garmin activities only for that week", () => {

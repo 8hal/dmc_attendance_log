@@ -164,6 +164,8 @@
       if (!Array.isArray(list)) list = (list && (list.activities || list.activityList || list.summaries)) || [];
       for (const x of list) {
         if (!x || typeof x !== "object") continue;
+        const type0 = String(x.activityType || x.type || "");
+        if (type0 && !/RUN/i.test(type0)) continue; // 마일리지는 러닝만 인정(수영·근력·사이클 제외)
         const d = x.startTimeLocal || (x.startTimeInSeconds ? new Date(x.startTimeInSeconds * 1000).toISOString() : (x.startTimeGMT || ""));
         out.push({ date: String(d).slice(0, 10), type: x.activityType || x.type || "러닝",
                    dist: x.distanceInMeters ?? x.distance ?? 0, dur: x.durationInSeconds ?? x.duration ?? 0 });

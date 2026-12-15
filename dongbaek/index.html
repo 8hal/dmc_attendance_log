@@ -98,6 +98,8 @@
           if (!Array.isArray(acts)) acts = (acts && (acts.activities || acts.activityList || acts.summaries)) || [];
           for (const x of acts) {
             if (!x || typeof x !== "object") continue;
+            const type = String(x.activityType || x.type || "");
+            if (type && !/RUN/i.test(type)) continue; // 마일리지는 러닝만 인정(수영·근력·사이클 제외)
             const d = x.startTimeLocal || (x.startTimeInSeconds ? new Date(x.startTimeInSeconds * 1000).toISOString() : (x.startTimeGMT || ""));
             out.push({ date: String(d).slice(0, 10), dist: x.distanceInMeters ?? x.distance ?? 0 });
           }

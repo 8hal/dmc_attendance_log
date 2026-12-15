@@ -58,6 +58,15 @@ export function summarizeSeason(activities) {
   return { km: round1(meters / 1000), count };
 }
 
+// 마일리지는 **러닝만** 인정한다 — 수영·근력·사이클은 주간 km에 넣지 않는다(2026-12 결정).
+// 가민 종류 값은 RUNNING·TRAIL_RUNNING·TREADMILL_RUNNING·TRACK_RUNNING·ULTRA_RUN·OBSTACLE_RUN 처럼
+// 'RUN' 을 포함한다. 종류가 비어 있는 옛 문서는 러닝으로 본다(그때는 러닝만 저장했다).
+export function isRunningActivity(value) {
+  const type = typeof value === "string" ? value : (value && (value.activityType || value.type));
+  if (!type) return true;
+  return /RUN/i.test(String(type));
+}
+
 // 가민 활동 문서(dongbaek_garmin_activities) 목록 → 활동 배열({date,type,dist,dur}).
 // 날짜는 저장된 startTimeLocal(UTC ISO)의 앞 10자 — 클라이언트 정규화(normGarmin)와 같은 규칙.
 // 이렇게 서버가 직접 세면 클라이언트가 저장(save-distance)하지 않아도 팀 탭·주차 링 km가 정확하다.
@@ -69,6 +78,7 @@ export function garminToActivities(rows) {
       || (x.startTimeInSeconds ? new Date(Number(x.startTimeInSeconds) * 1000).toISOString() : "");
     const date = String(d).slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    if (!isRunningActivity(x)) continue; // 수영·근력 등은 마일리지에서 뺀다
     out.push({
       date,
       type: x.activityType || "러닝",
