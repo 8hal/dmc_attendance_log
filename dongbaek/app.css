@@ -171,6 +171,17 @@ a { color: inherit; }
 .pill.ok { background: var(--ok-bg); color: var(--ok); }
 .pill.warn { background: var(--warn-bg); color: var(--warn); }
 
+/* ── 오늘 출석한 회원 (홈) ── */
+.today-members { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.today-members .member-chip {
+  display: inline-flex; align-items: center;
+  padding: 7px 12px; border-radius: 999px;
+  background: var(--surface-2); color: var(--ink);
+  font-size: 13px; font-weight: 700;
+}
+.today-members .me { background: var(--accent-tint); color: var(--cyan-ink); }
+
+
 /* ── 주차 점 (요일 + 날짜) ── */
 .dots { display: flex; gap: 6px; margin-top: 14px; }
 .dot {

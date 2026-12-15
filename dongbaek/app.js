@@ -219,7 +219,7 @@ function showLogin() {
   noteEl.textContent = "";
   if (nickEl) nickEl.hidden = true;
   // 로그아웃 상태에는 회원 화면 요소를 감춘다 — 로그인 카드만 남긴다.
-  for (const sel of ["#hero", "#photo-card", ".fold", ".foot"]) {
+  for (const sel of ["#hero", "#photo-card", "#today-card", ".foot"]) {
     const el = document.querySelector(sel);
     if (el) el.hidden = true;
   }
@@ -306,6 +306,7 @@ cta.addEventListener("click", async () => {
     if (data.rememberToken) writeDevice({ nickname: device.nickname, token: data.rememberToken });
     paint(data);
     if (window.__refreshHomePhotos) window.__refreshHomePhotos();
+    loadTodayMembers();
   } catch (_) {
     paint(null, "저장하지 못했습니다.");
   }
@@ -347,19 +348,37 @@ async function loadFine() {
 }
 loadFine();
 
-// ─── 전체 주차 ───
-const list = document.querySelector("#weeks");
-for (const week of model.weeks) {
-  if (week.number === 0 && !model.showWeek0) continue;
-  const item = document.createElement("li");
-  if (current && week.number === current.number) item.className = "current";
-  const title = document.createElement("strong");
-  title.textContent = week.number === 0 ? "0주차 · 베타" : `${week.number}주차`;
-  const range = document.createElement("span");
-  range.textContent = week.counted ? `목표 ${week.goal}점` : "집계 제외";
-  item.append(title, range);
-  list.append(item);
+// ─── 오늘 출석한 회원 ───
+// 전체 주차 목록은 홈에서 뺐다(같은 정보는 주간 탭·주차 링에 있다). 그 자리에는
+// 오늘 출석한 회원만 순서 없이 보여 준다 — 순위·서열은 쓰지 않는다.
+const todayCountEl = document.querySelector("#today-count");
+const todayListEl = document.querySelector("#today-members");
+
+async function loadTodayMembers() {
+  if (!todayListEl) return;
+  try {
+    const res = await fetch(`${API}?action=roster&date=${todayKey}`);
+    const data = await res.json();
+    const members = (data && data.ok && Array.isArray(data.members)) ? data.members : [];
+    const attended = members.filter((m) => m && m.attendedToday);
+    todayCountEl.textContent = attended.length ? `${attended.length}명` : "—";
+    todayListEl.innerHTML = "";
+    if (!attended.length) {
+      todayListEl.innerHTML = '<p class="photo-empty">아직 출석한 회원이 없어요.</p>';
+      return;
+    }
+    for (const m of attended) {
+      const chip = document.createElement("span");
+      chip.className = "member-chip" + (device && m.nickname === device.nickname ? " me" : "");
+      chip.textContent = m.nickname;
+      todayListEl.appendChild(chip);
+    }
+  } catch (_) {
+    todayCountEl.textContent = "—";
+    todayListEl.innerHTML = '<p class="photo-empty">불러오지 못했어요.</p>';
+  }
 }
+loadTodayMembers();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/dongbaek/sw.js").catch(() => {});
