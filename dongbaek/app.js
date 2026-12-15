@@ -69,9 +69,10 @@ const ARC_GAP = cssNum("--ring-arc-gap", 3);      // 12시 기준 첫 호 시작
 const ARC_LEN = 2 * Math.PI * RING_R * (ARC_SPAN / 360);
 const CIRC_OUT = 2 * Math.PI * RING_OUT_R;
 // 동백꽃 꽃잎(7/7 만개) — 토큰.
-const FLOWER_CY = cssNum("--ring-flower-cy", 21);
-const FLOWER_RX = cssNum("--ring-flower-rx", 1.5);
-const FLOWER_RY = cssNum("--ring-flower-ry", 2.6);
+const FLOWER_CY = cssNum("--ring-flower-cy", 19.4);
+const FLOWER_RX = cssNum("--ring-flower-rx", 2.3);
+const FLOWER_RY = cssNum("--ring-flower-ry", 4.0);
+const FLOWER_CORE = cssNum("--ring-flower-core", 1.7);
 
 function ringPoint(deg, r) {
   const a = ((deg - 90) * Math.PI) / 180;
@@ -128,7 +129,7 @@ function buildRing() {
   const core = document.createElementNS(SVG_NS, "circle");
   core.setAttribute("cx", "24");
   core.setAttribute("cy", "24");
-  core.setAttribute("r", "1.4");
+  core.setAttribute("r", String(FLOWER_CORE));
   sprout.append(core);
   heroFlower.append(sprout);
 }

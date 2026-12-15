@@ -18,9 +18,10 @@
       w: num("--ring-w", 3.6),
       span: num("--ring-arc-span", 114),
       gap: num("--ring-arc-gap", 3),
-      fCy: num("--ring-flower-cy", 21),
-      fRx: num("--ring-flower-rx", 1.5),
-      fRy: num("--ring-flower-ry", 2.6),
+      fCy: num("--ring-flower-cy", 19.4),
+      fRx: num("--ring-flower-rx", 2.3),
+      fRy: num("--ring-flower-ry", 4.0),
+      fCore: num("--ring-flower-core", 1.7),
     };
   }
   const T = tokens();
@@ -105,7 +106,7 @@
         petal.style.fill = "var(--stage-full)";
         g.append(petal);
       }
-      const core = el("circle", { cx, cy, r: 1.4 });
+      const core = el("circle", { cx, cy, r: t.fCore });
       core.style.fill = "var(--stage-base)";
       g.append(core);
       svg.append(g);

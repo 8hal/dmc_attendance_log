@@ -27,6 +27,7 @@
   // (--ring-in-r 12.3 · --ring-out-r 16.5 · --ring-w 3.6 · --ring-arc-span 114 · --ring-arc-gap 3)
   const R_IN = 12.3, R_OUT = 16.5, ARCS = 3, SPAN = 114, GAP = 3;
   const W = 3.6;   // 링 두께 — 안쪽·바깥 동일
+  const F_CY = 19.4, F_RX = 2.3, F_RY = 4.0, F_CORE = 1.7;   // 동백꽃 꽃잎·중심
   const CYAN = "#00e5ff", GREEN = "#38e0a5", GOLD = "#ffd76a", INK = "#0a0e13";
 
   function pt(deg, r) {
@@ -65,16 +66,16 @@
       svg.append(p);
     }
 
-    // 가운데 동백꽃(금색 만개) — 앱 .sprout 기하(rx1.5·ry2.6·cy21, 꽃잎 5장) 그대로.
+    // 가운데 동백꽃(금색 만개) — 앱 .sprout/DBRing 기하와 동일(꽃잎 5장).
     const flower = el("g", {});
     for (let i = 0; i < 5; i += 1) {
       flower.append(el("ellipse", {
-        cx: 24, cy: 21.0, rx: 1.5, ry: 2.6,
+        cx: 24, cy: F_CY, rx: F_RX, ry: F_RY,
         transform: `rotate(${(i * 72).toFixed(1)} 24 24)`,
         fill: GOLD,
       }));
     }
-    flower.append(el("circle", { cx: 24, cy: 24, r: 1.4, fill: INK }));
+    flower.append(el("circle", { cx: 24, cy: 24, r: F_CORE, fill: INK }));
     svg.append(flower);
   }
 

@@ -28,6 +28,10 @@ describe("동백 주차 링 토큰", () => {
     assert.equal(token(theme, "ring-w"), 3.6); // 안쪽·바깥 공통 두께(하나로 통일)
     assert.equal(token(theme, "ring-arc-span"), 114);
     assert.equal(token(theme, "ring-arc-gap"), 3);
+    assert.equal(token(theme, "ring-flower-rx"), 2.3);
+    assert.equal(token(theme, "ring-flower-ry"), 4.0);
+    assert.equal(token(theme, "ring-flower-cy"), 19.4);
+    assert.equal(token(theme, "ring-flower-core"), 1.7);
     // 안쪽/바깥 두께를 따로 두지 않는다 — 다시 갈라지면 드리프트가 시작된다.
     assert.equal(token(theme, "ring-in-w"), null, "--ring-in-w를 두면 안 된다(공통 --ring-w 사용)");
     assert.equal(token(theme, "ring-out-w"), null, "--ring-out-w를 두면 안 된다(공통 --ring-w 사용)");
@@ -73,5 +77,10 @@ describe("동백 주차 링 토큰", () => {
     // 아이콘도 안쪽·바깥 두께를 따로 두지 않는다.
     assert.equal(numIn(icon, "W_IN"), null);
     assert.equal(numIn(icon, "W_OUT"), null);
+    // 동백꽃 꽃잎도 토큰과 일치.
+    assert.equal(numIn(icon, "F_RX"), token(theme, "ring-flower-rx"));
+    assert.equal(numIn(icon, "F_RY"), token(theme, "ring-flower-ry"));
+    assert.equal(numIn(icon, "F_CY"), token(theme, "ring-flower-cy"));
+    assert.equal(numIn(icon, "F_CORE"), token(theme, "ring-flower-core"));
   });
 });
