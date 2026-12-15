@@ -83,16 +83,16 @@ a { color: inherit; }
 .flower { width: 124px; height: 124px; overflow: visible; transition: filter 0.4s ease; }
 .flower path, .flower circle { fill: none; stroke-linecap: round; }
 /* 바깥 링 = 이번 주 마일리지(km). 민트, 초과는 동백 분홍으로 덧칠. 두께·색은 주차 링 토큰. */
-.mile-base { stroke: var(--stage-base); stroke-width: var(--ring-out-w); }
-.mile-c1 { stroke: var(--stage-mile); stroke-width: var(--ring-out-w); transition: stroke-dasharray 0.5s ease; }
-.mile-c2 { stroke: var(--stage-over); stroke-width: var(--ring-out-w); transition: stroke-dasharray 0.5s ease; }
+.mile-base { stroke: var(--stage-base); stroke-width: var(--ring-w); }
+.mile-c1 { stroke: var(--stage-mile); stroke-width: var(--ring-w); transition: stroke-dasharray 0.5s ease; }
+.mile-c2 { stroke: var(--stage-over); stroke-width: var(--ring-w); transition: stroke-dasharray 0.5s ease; }
 /* 마일리지 값 — 링 바깥 줄(링 색 = 민트) */
 .wg-mile { margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--stage-mile); }
 .wg-mile b { font-size: 16px; font-weight: 800; }
 .wg-mile-goal { margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--on-ink-faint); }
-.ring-base { stroke: var(--stage-base); stroke-width: var(--ring-in-w); }
-.ring-c1 { stroke: var(--stage-goal); stroke-width: var(--ring-in-w); transition: stroke-dasharray 0.45s ease; }
-.ring-c2 { stroke: var(--stage-over); stroke-width: var(--ring-in-w); transition: stroke-dasharray 0.45s ease, stroke 0.3s ease; }
+.ring-base { stroke: var(--stage-base); stroke-width: var(--ring-w); }
+.ring-c1 { stroke: var(--stage-goal); stroke-width: var(--ring-w); transition: stroke-dasharray 0.45s ease; }
+.ring-c2 { stroke: var(--stage-over); stroke-width: var(--ring-w); transition: stroke-dasharray 0.45s ease, stroke 0.3s ease; }
 .sprout { opacity: 0; transition: opacity 0.35s ease; }
 .sprout ellipse { fill: var(--stage-full); }
 .sprout circle { fill: var(--ink); }

@@ -25,23 +25,20 @@ describe("동백 주차 링 토큰", () => {
     assert.equal(token(theme, "ring-vb"), 48);
     assert.equal(token(theme, "ring-in-r"), 9);
     assert.equal(token(theme, "ring-out-r"), 16.5);
-    assert.equal(token(theme, "ring-in-w"), 4.6);
-    assert.equal(token(theme, "ring-out-w"), 3.2);
+    assert.equal(token(theme, "ring-w"), 3.6); // 안쪽·바깥 공통 두께(하나로 통일)
     assert.equal(token(theme, "ring-arc-span"), 114);
     assert.equal(token(theme, "ring-arc-gap"), 3);
+    // 안쪽/바깥 두께를 따로 두지 않는다 — 다시 갈라지면 드리프트가 시작된다.
+    assert.equal(token(theme, "ring-in-w"), null, "--ring-in-w를 두면 안 된다(공통 --ring-w 사용)");
+    assert.equal(token(theme, "ring-out-w"), null, "--ring-out-w를 두면 안 된다(공통 --ring-w 사용)");
   });
 
-  it("app.css(홈 히어로)가 링 두께를 토큰으로 쓴다 — 숫자 하드코딩 없음", () => {
+  it("app.css(홈 히어로)가 링 두께를 공통 토큰으로 쓴다 — 숫자 하드코딩 없음", () => {
     const css = read("app.css");
-    for (const cls of ["ring-base", "ring-c1", "ring-c2"]) {
+    for (const cls of ["ring-base", "ring-c1", "ring-c2", "mile-base", "mile-c1", "mile-c2"]) {
       const m = css.match(new RegExp(`\\.${cls}\\s*\\{[^}]*\\}`));
       assert.ok(m, `${cls} 규칙이 있어야 한다`);
-      assert.match(m[0], /stroke-width:\s*var\(--ring-in-w\)/, `${cls} 두께는 --ring-in-w`);
-    }
-    for (const cls of ["mile-base", "mile-c1", "mile-c2"]) {
-      const m = css.match(new RegExp(`\\.${cls}\\s*\\{[^}]*\\}`));
-      assert.ok(m, `${cls} 규칙이 있어야 한다`);
-      assert.match(m[0], /stroke-width:\s*var\(--ring-out-w\)/, `${cls} 두께는 --ring-out-w`);
+      assert.match(m[0], /stroke-width:\s*var\(--ring-w\)/, `${cls} 두께는 --ring-w`);
     }
   });
 
@@ -53,6 +50,8 @@ describe("동백 주차 링 토큰", () => {
       assert.match(src, /--ring-arc-span/, `${file}: --ring-arc-span 참조`);
       assert.doesNotMatch(src, /RING_R\s*=\s*9|R_IN\s*=\s*9\b/, `${file}: 반지름을 9로 하드코딩하면 안 된다`);
     }
+    // 두께는 app.js가 아니라 app.css 클래스로 준다(홈). 공용 ring.js는 --ring-w를 직접 읽는다.
+    assert.match(read("ring.js"), /--ring-w/, "ring.js: --ring-w 참조");
   });
 
   it("팀 탭·주차 링이 공용 ring.js를 쓰고 자체 기하를 정의하지 않는다", () => {
@@ -70,7 +69,9 @@ describe("동백 주차 링 토큰", () => {
     assert.equal(numIn(icon, "R_OUT"), token(theme, "ring-out-r"));
     assert.equal(numIn(icon, "SPAN"), token(theme, "ring-arc-span"));
     assert.equal(numIn(icon, "GAP"), token(theme, "ring-arc-gap"));
-    assert.equal(numIn(icon, "W_IN"), token(theme, "ring-in-w"));
-    assert.equal(numIn(icon, "W_OUT"), token(theme, "ring-out-w"));
+    assert.equal(numIn(icon, "W"), token(theme, "ring-w"));
+    // 아이콘도 안쪽·바깥 두께를 따로 두지 않는다.
+    assert.equal(numIn(icon, "W_IN"), null);
+    assert.equal(numIn(icon, "W_OUT"), null);
   });
 });

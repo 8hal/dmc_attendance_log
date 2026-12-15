@@ -24,9 +24,9 @@
 <script>
   const NS = "http://www.w3.org/2000/svg";
   // 앱의 주차 링과 같은 기하·두께 — theme.css의 --ring-* 토큰과 값을 맞춘다.
-  // (--ring-in-r 9 · --ring-out-r 16.5 · --ring-in-w 4.6 · --ring-out-w 3.2 · --ring-arc-span 114 · --ring-arc-gap 3)
+  // (--ring-in-r 9 · --ring-out-r 16.5 · --ring-w 3.6 · --ring-arc-span 114 · --ring-arc-gap 3)
   const R_IN = 9.0, R_OUT = 16.5, ARCS = 3, SPAN = 114, GAP = 3;
-  const W_IN = 4.6, W_OUT = 3.2;
+  const W = 3.6;   // 링 두께 — 안쪽·바깥 동일
   const CYAN = "#00e5ff", GREEN = "#38e0a5", GOLD = "#ffd76a", INK = "#0a0e13";
 
   function pt(deg, r) {
@@ -50,7 +50,7 @@
     const mile = el("circle", { cx: 24, cy: 24, r: R_OUT, transform: "rotate(-90 24 24)" });
     mile.setAttribute("fill", "none");
     mile.setAttribute("stroke", GREEN);
-    mile.setAttribute("stroke-width", String(W_OUT));
+    mile.setAttribute("stroke-width", String(W));
     mile.setAttribute("stroke-linecap", "round");
     svg.append(mile);
 
@@ -60,7 +60,7 @@
       const p = el("path", { d: arcPath(i * step + GAP, i * step + GAP + SPAN) });
       p.setAttribute("fill", "none");
       p.setAttribute("stroke", GOLD);
-      p.setAttribute("stroke-width", String(W_IN));
+      p.setAttribute("stroke-width", String(W));
       p.setAttribute("stroke-linecap", "round");
       svg.append(p);
     }
