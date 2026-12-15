@@ -348,18 +348,32 @@ async function loadFine() {
 }
 loadFine();
 
-// ─── 오늘 출석한 회원 ───
+// ─── 오늘 출석한 회원과 오늘 거리 ───
 // 전체 주차 목록은 홈에서 뺐다(같은 정보는 주간 탭·주차 링에 있다). 그 자리에는
-// 오늘 출석한 회원만 순서 없이 보여 준다 — 순위·서열은 쓰지 않는다.
+// 오늘 출석한 회원과 그 사람이 오늘 뛴 거리를 보여 준다. 순위·정렬은 하지 않는다(명단 순서 그대로).
+// 거리는 공개에 동의한 회원만 나온다 — 비공개 회원은 이름만 남는다.
 const todayCountEl = document.querySelector("#today-count");
 const todayListEl = document.querySelector("#today-members");
+
+function todayKmOf(dist, date) {
+  const acts = (dist && Array.isArray(dist.activities)) ? dist.activities : [];
+  let meters = 0;
+  for (const a of acts) {
+    if (!a || String(a.date).slice(0, 10) !== date) continue;
+    meters += Number(a.dist || 0);
+  }
+  return meters / 1000;
+}
 
 async function loadTodayMembers() {
   if (!todayListEl) return;
   try {
-    const res = await fetch(`${API}?action=roster&date=${todayKey}`);
-    const data = await res.json();
-    const members = (data && data.ok && Array.isArray(data.members)) ? data.members : [];
+    const [rosterRes, distRes] = await Promise.all([
+      fetch(`${API}?action=roster&date=${todayKey}`).then((r) => r.json()).catch(() => ({})),
+      fetch(`${API}?action=distance-board`).then((r) => r.json()).catch(() => ({})),
+    ]);
+    const members = (rosterRes && rosterRes.ok && Array.isArray(rosterRes.members)) ? rosterRes.members : [];
+    const distByNick = new Map(((distRes && distRes.ok && distRes.distances) || []).map((d) => [d.nickname, d]));
     const attended = members.filter((m) => m && m.attendedToday);
     todayCountEl.textContent = attended.length ? `${attended.length}명` : "—";
     todayListEl.innerHTML = "";
@@ -368,10 +382,20 @@ async function loadTodayMembers() {
       return;
     }
     for (const m of attended) {
-      const chip = document.createElement("span");
-      chip.className = "member-chip" + (device && m.nickname === device.nickname ? " me" : "");
-      chip.textContent = m.nickname;
-      todayListEl.appendChild(chip);
+      const row = document.createElement("div");
+      row.className = "member-row";
+      const name = document.createElement("span");
+      name.className = "member-name" + (device && m.nickname === device.nickname ? " me" : "");
+      name.textContent = m.nickname;
+      row.appendChild(name);
+      const km = todayKmOf(distByNick.get(m.nickname), todayKey);
+      if (km > 0) {
+        const meta = document.createElement("span");
+        meta.className = "member-meta";
+        meta.textContent = `${km.toFixed(1)}km`;
+        row.appendChild(meta);
+      }
+      todayListEl.appendChild(row);
     }
   } catch (_) {
     todayCountEl.textContent = "—";
