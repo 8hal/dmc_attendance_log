@@ -57,27 +57,37 @@ describe("dongbaek exception", async () => {
     assert.ok(result.error.includes("훈련일"));
   });
 
-  it("rejects future dates", () => {
+  it("accepts an advance (future) date — 예외는 미리 신청", () => {
     const result = exception.validateExceptionRequest(config, {
       nickname: "홍길동",
       kind: "기타",
       dates: ["2026-12-20"],
       todayKey: "2026-12-15",
     });
-    assert.equal(result.ok, false);
-    assert.ok(result.error.includes("이후"));
+    assert.equal(result.ok, true);
+    assert.equal(result.dateCount, 1);
   });
 
-  it("rejects span longer than 14 days", () => {
+  it("rejects a date more than a week ahead", () => {
+    const result = exception.validateExceptionRequest(config, {
+      nickname: "홍길동",
+      kind: "기타",
+      dates: ["2026-12-25"],
+      todayKey: "2026-12-15",
+    });
+    assert.equal(result.ok, false);
+    assert.ok(result.error.includes("앞까지만"));
+  });
+
+  it("rejects a date older than the 7-day lookback", () => {
     const result = exception.validateExceptionRequest(config, {
       nickname: "홍길동",
       kind: "휴가",
       dates: ["2026-12-15", "2026-12-30"],
       todayKey: "2026-12-31",
     });
-    // Dec 15 to Dec 30 = 15 days > 14, reject (and oldest=16 within 7-day lookback from Dec 31)
     assert.equal(result.ok, false);
-    assert.ok(result.error.includes("14일"));
+    assert.ok(result.error.includes("7일"));
   });
 
   it("rejects too long reason", () => {

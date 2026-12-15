@@ -271,9 +271,9 @@ tc("P5 예외신청", "TC5-4", "7일을 넘긴 날짜 예외는 거부된다", "
   const r = await api("submit-exception", { body: { nickname: "바다", kind: "일정", dates: [daysAgo(8)], reason: "x" } });
   return ok(r.ok === false && /7일/.test(r.error || ""), "거부(7일 초과)", `${r.status} ${r.error}`);
 });
-tc("P5 예외신청", "TC5-5", "미래 날짜 예외는 거부된다", "read", async () => {
+tc("P5 예외신청", "TC5-5", "미래(앞으로) 날짜 예외는 접수된다 — 예외는 미리 신청", "write", async () => {
   const r = await api("submit-exception", { body: { nickname: "바다", kind: "일정", dates: [daysAgo(-1)], reason: "x" } });
-  return ok(r.ok === false && /오늘 이후/.test(r.error || ""), "거부(미래)", `${r.status} ${r.error}`);
+  return ok(r.ok === true, "접수(미래)", `${r.status} ${r.error || "ok"}`);
 });
 tc("P5 예외신청", "TC5-6", "허용되지 않은 예외 종류는 거부된다", "read", async () => {
   const r = await api("submit-exception", { body: { nickname: "바다", kind: "감기", dates: [daysAgo(1)], reason: "x" } });

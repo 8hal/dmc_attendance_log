@@ -74,6 +74,14 @@
       "duplicateCheckIn": "idempotent",
       "futureDateAllowed": false
     },
+    "exceptionRequest": {
+      "_comment": "예외는 미리 신청한다 — 최근 7일(오늘 포함)부터 1주 앞까지, 한 번에 최대 14일(훈련일만, 운영진 승인).",
+      "lookbackDays": 7,
+      "aheadDays": 7,
+      "maxSpanDays": 14,
+      "advance": true,
+      "requiresApproval": true
+    },
     "pinUsage": {
       "_comment": "PIN은 로그인할 때 쓴다. 출석할 때마다 입력하지 않는다 — 회원은 기기 토큰(rememberToken)으로 알아본다. 토큰이 안 맞으면 로그인 화면으로 보낸다.",
       "checkInRequiresPin": false,

@@ -39,7 +39,7 @@
 
       <section class="card" id="formCard" hidden>
         <div class="card-head"><h2>예외 신청</h2></div>
-        <p class="note-line">이번 주 지난 훈련일 중 못 뛴 날을 고르세요. 승인되면 그 날은 0.5점이에요.</p>
+        <p class="note-line">못 뛸 날(오늘부터 1주 앞까지)을 미리 골라 신청하세요. 승인되면 그 날은 0.5점이에요.</p>
         <label class="field"><span>종류</span>
           <select class="input" id="excKind">
             <option value="부상">부상</option>
@@ -114,16 +114,25 @@
 
   function currentWeek() { return weekInfo.currentWeek || null; }
 
+  function shiftDate(k, n) {
+    const dt = new Date(k + "T00:00:00Z");
+    dt.setUTCDate(dt.getUTCDate() + n);
+    return dt.toISOString().slice(0, 10);
+  }
+
   function renderDates() {
     const box = document.getElementById("excDateOptions");
-    const wk = currentWeek();
-    if (!wk) { box.innerHTML = "<p class='note-line'>현재 훈련 기간이 아닙니다.</p>"; return; }
     const now = today();
-    const past = wk.dates.filter((d) => d < now);
-    box.innerHTML = past.map((d) => {
-      const exc = allExc.some((e) => e.dates.includes(d));
-      return `<label><input type="checkbox" value="${d}" ${exc ? "disabled" : ""}> ${fmtKo(d)}${exc ? " (이미 예외)" : ""}</label>`;
-    }).join("") || "<p class='note-line'>이번 주에 예외 신청할 지난 날짜가 없어요.</p>";
+    if (!weekInfo.weeks.length) { box.innerHTML = "<p class='note-line'>현재 훈련 기간이 아닙니다.</p>"; return; }
+    const earliest = shiftDate(now, -6), latest = shiftDate(now, 7);
+    const dates = [];
+    for (const w of weekInfo.weeks) for (const d of (w.dates || [])) if (d >= earliest && d <= latest) dates.push(d);
+    dates.sort();
+    box.innerHTML = dates.map((d) => {
+      const exc = allExc.some((e) => (e.dates || []).includes(d));
+      const tag = d === now ? " (오늘)" : "";
+      return `<label><input type="checkbox" value="${d}" ${exc ? "disabled" : ""}> ${fmtKo(d)}${tag}${exc ? " (이미 예외)" : ""}</label>`;
+    }).join("") || "<p class='note-line'>예외 신청할 훈련일이 없어요.</p>";
   }
 
   function renderHistory() {
