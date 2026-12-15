@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>동백 링 프로모션</title>
+<style>
+  :root {
+    --bg: #0a0e13;
+    --ink: #f2f6f8;
+    --muted: #93a2b3;
+    --faint: #5d6b7a;
+    --cyan: #00e5ff;
+    --green: #38e0a5;
+    --camellia: #ff6ba9;
+    --gold: #ffd76a;
+    --base: rgba(120, 150, 170, 0.26);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #22282f; font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .card {
+    width: 1080px; height: 1080px; position: relative; overflow: hidden;
+    background:
+      radial-gradient(900px 620px at 50% -12%, rgba(0, 229, 255, 0.10), transparent 70%),
+      radial-gradient(700px 520px at 108% 112%, rgba(255, 215, 106, 0.08), transparent 70%),
+      var(--bg);
+    color: var(--ink);
+    display: flex; flex-direction: column;
+    padding: 66px 76px 52px;
+  }
+  .card + .card { margin-top: 24px; }
+
+  .eyebrow { font-size: 24px; font-weight: 700; color: var(--cyan); letter-spacing: 0.02em; }
+  h1 { margin-top: 14px; font-size: 56px; font-weight: 800; line-height: 1.22; letter-spacing: -0.02em; }
+  h1 .dim { color: var(--muted); font-weight: 700; }
+  .sub { margin-top: 14px; font-size: 25px; color: var(--muted); line-height: 1.5; }
+
+  /* 4단계 */
+  .steps { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 22px 24px; }
+  .step { display: flex; flex-direction: column; align-items: center; gap: 18px;
+          background: rgba(255, 255, 255, 0.028); border: 1px solid rgba(255, 255, 255, 0.06);
+          border-radius: 26px; padding: 22px 16px 20px; }
+  .step .ring { width: 178px; height: 178px; }
+  .step .cap { font-size: 25px; font-weight: 800; letter-spacing: -0.01em; }
+  .step .cap small { display: block; margin-top: 6px; font-size: 18px; font-weight: 600; color: var(--faint); }
+  .step .cap .c1 { color: var(--cyan); }
+  .step .cap .c2 { color: var(--camellia); }
+  .step .cap .c3 { color: var(--gold); }
+  .step .cap .c4 { color: var(--green); }
+
+  .foot { margin-top: 24px; display: flex; justify-content: space-between; align-items: baseline;
+          font-size: 21px; color: var(--faint); font-weight: 600; }
+  .foot b { color: var(--muted); font-weight: 700; }
+
+  /* 2번째 카드 */
+  .hero2 { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .hero2 .ring { width: 400px; height: 400px; }
+  .hero2 .cap { margin-top: 40px; font-size: 38px; font-weight: 800; text-align: center; line-height: 1.34; letter-spacing: -0.02em; }
+  .hero2 .cap .g { color: var(--gold); }
+  .hero2 .note { margin-top: 20px; font-size: 25px; color: var(--muted); text-align: center; line-height: 1.55; }
+  .mile-line { margin-top: 26px; display: flex; gap: 26px; font-size: 22px; font-weight: 700; color: var(--faint); }
+  .mile-line span b { color: var(--muted); }
+  .dot-cyan { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--cyan); margin-right: 9px; }
+  .dot-green { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--green); margin-right: 9px; }
+  .dot-gold { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); margin-right: 9px; }
+</style>
+</head>
+<body>
+
+<!-- ── 1. 링이 자라는 4단계 ── -->
+<section class="card" id="card1">
+  <div class="eyebrow">동백 · 동마클 100일 훈련</div>
+  <h1>하루 1점, <span class="dim">매주 3점.</span><br>넘기면 더 채워집니다</h1>
+  <p class="sub">3점에서 원이 닫히고, 하루씩 더 달릴수록 링이 한 번 더 채워집니다.</p>
+
+  <div class="steps">
+    <div class="step">
+      <svg class="ring" viewBox="4.5 4.5 39 39" data-points="3"></svg>
+      <div class="cap"><span class="c1">3점</span> · 목표 달성<small>세 칸이 모두 시안색으로</small></div>
+    </div>
+    <div class="step">
+      <svg class="ring" viewBox="4.5 4.5 39 39" data-points="6"></svg>
+      <div class="cap"><span class="c2">6점</span> · 초과 만땅<small>호가 핑크로 한 번 더</small></div>
+    </div>
+    <div class="step">
+      <svg class="ring" viewBox="4.5 4.5 39 39" data-points="7" data-full="1"></svg>
+      <div class="cap"><span class="c3">7/7</span> · 금빛 만개<small>동백꽃이 피어납니다</small></div>
+    </div>
+    <div class="step">
+      <svg class="ring" viewBox="4.5 4.5 39 39" data-points="7" data-full="1" data-mile="1"></svg>
+      <div class="cap"><span class="c4">마일리지까지</span> 완성<small>바깥 링까지 채우면 끝</small></div>
+    </div>
+  </div>
+
+  <div class="foot"><span>동백 시즌 2027 · 100일</span><b>dmc-attendance.web.app</b></div>
+</section>
+
+<!-- ── 2. 완성된 링 ── -->
+<section class="card" id="card2">
+  <div class="eyebrow">완성된 한 주</div>
+  <div class="hero2">
+    <svg class="ring" viewBox="4.5 4.5 39 39" data-points="7" data-full="1" data-mile="1"></svg>
+    <div class="cap">일곱 번 달리면 <span class="g">동백이 피고</span>,<br>마일리지까지 채우면 링이 완성됩니다</div>
+    <p class="note">주 3점이 목표 · 하루 1점<br>러닝만 마일리지로 인정합니다</p>
+    <div class="mile-line">
+      <span><i class="dot-cyan"></i><b>안쪽</b> 출석 3점</span>
+      <span><i class="dot-gold"></i><b>금색</b> 풀출석 7/7</span>
+      <span><i class="dot-green"></i><b>바깥</b> 주간 마일리지</span>
+    </div>
+  </div>
+  <div class="foot"><span>동백 시즌 2027 · 100일</span><b>dmc-attendance.web.app</b></div>
+</section>
+
+<script>
+  const NS = "http://www.w3.org/2000/svg";
+  const R_IN = 9.0, R_OUT = 16.5, ARCS = 3, SPAN = 114;
+  const ARC_LEN = 2 * Math.PI * R_IN * (SPAN / 360);
+  const CIRC = 2 * Math.PI * R_OUT;
+
+  function pt(deg, r) {
+    const a = ((deg - 90) * Math.PI) / 180;
+    return [24 + r * Math.cos(a), 24 + r * Math.sin(a)];
+  }
+  function arc(startDeg, endDeg) {
+    const [x0, y0] = pt(startDeg, R_IN);
+    const [x1, y1] = pt(endDeg, R_IN);
+    return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${R_IN} ${R_IN} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+  function el(tag, attrs) {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    return n;
+  }
+
+  // 앱(app.js buildRing/renderWeekGoal)과 같은 기하·색으로 그린다.
+  function drawRing(svg, { points = 0, full = false, mile = false }) {
+    const score = Number(points) || 0;
+    svg.textContent = "";
+    const outBase = el("circle", { cx: 24, cy: 24, r: R_OUT, transform: "rotate(-90 24 24)" });
+    outBase.setAttribute("fill", "none");
+    outBase.setAttribute("stroke", mile ? "rgba(120,150,170,0.26)" : "transparent");
+    outBase.setAttribute("stroke-width", "3.2");
+    svg.append(outBase);
+
+    if (mile) {
+      const c1 = el("circle", { cx: 24, cy: 24, r: R_OUT, transform: "rotate(-90 24 24)" });
+      c1.setAttribute("fill", "none");
+      c1.setAttribute("stroke", "#38e0a5");
+      c1.setAttribute("stroke-width", "3.2");
+      c1.setAttribute("stroke-linecap", "round");
+      c1.style.strokeDasharray = `${CIRC} ${CIRC}`;
+      svg.append(c1);
+    }
+
+    const base = el("circle", { cx: 24, cy: 24, r: R_IN });
+    base.setAttribute("fill", "none");
+    base.setAttribute("stroke", "#2a3441");
+    base.setAttribute("stroke-width", "4.6");
+    svg.append(base);
+
+    const step = 360 / ARCS;
+    for (let i = 0; i < ARCS; i += 1) {
+      const d = arc(i * step + 3, i * step + 3 + SPAN);
+      // 1~3점: 시안 / 4~6점: 같은 호가 핑크로 덧칠
+      const owned = Math.max(0, Math.min(1, score - i));
+      if (owned > 0.001) {
+        const p = el("path", { d });
+        p.setAttribute("fill", "none");
+        p.setAttribute("stroke", full ? "#ffd76a" : "#00e5ff");
+        p.setAttribute("stroke-width", "4.6");
+        p.setAttribute("stroke-linecap", "round");
+        p.style.strokeDasharray = `${(ARC_LEN * owned).toFixed(2)} ${(ARC_LEN + 4).toFixed(2)}`;
+        svg.append(p);
+      }
+      const over = Math.max(0, Math.min(1, score - ARCS - i));
+      if (over > 0.001) {
+        const p = el("path", { d });
+        p.setAttribute("fill", "none");
+        p.setAttribute("stroke", full ? "#ffd76a" : "#ff6ba9");
+        p.setAttribute("stroke-width", "4.6");
+        p.setAttribute("stroke-linecap", "round");
+        p.style.strokeDasharray = `${(ARC_LEN * over).toFixed(2)} ${(ARC_LEN + 4).toFixed(2)}`;
+        svg.append(p);
+      }
+    }
+
+    if (full) {
+      const g = el("g", {});
+      for (let i = 0; i < 5; i += 1) {
+        g.append(el("ellipse", {
+          cx: 24, cy: 21.0, rx: 1.5, ry: 2.6,
+          transform: `rotate(${(i * 72).toFixed(1)} 24 24)`,
+          fill: "#ffd76a",
+        }));
+      }
+      g.append(el("circle", { cx: 24, cy: 24, r: 1.35, fill: "#0a0e13" }));
+      svg.append(g);
+    }
+  }
+
+  for (const svg of document.querySelectorAll("svg.ring")) {
+    drawRing(svg, {
+      points: Number(svg.dataset.points) || 0,
+      full: svg.dataset.full === "1",
+      mile: svg.dataset.mile === "1",
+    });
+  }
+  document.title = "동백 링 프로모션 · ready";
+</script>
+</body>
+</html>
