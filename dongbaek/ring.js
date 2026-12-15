@@ -107,7 +107,7 @@
         g.append(petal);
       }
       const core = el("circle", { cx, cy, r: t.fCore });
-      core.style.fill = "var(--stage-base)";
+      core.style.fill = "var(--ink)";
       g.append(core);
       svg.append(g);
     }
