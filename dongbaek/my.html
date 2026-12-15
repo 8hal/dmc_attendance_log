@@ -103,7 +103,7 @@
           <p id="currentWeekLabel" class="note-line"></p>
         </section>
 
-        <p class="foot">주간 거리는 출석과 별개예요 · <a class="linkbtn" href="exception.html">예외 신청</a></p>
+        <p class="foot"><a class="linkbtn" href="exception.html">예외 신청</a></p>
       </div>
     </div>
   </div>
@@ -337,7 +337,7 @@
           <button type="button" class="linkbtn" id="sm-ocr">사진에서 읽기</button>
           <input type="file" id="sm-file" accept="image/*" hidden>
         </div>
-        <p class="sheet-note" id="sm-msg">직접 적은 거리는 팀 화면에 보여요. km를 0으로 저장하면 지워져요.</p>`;
+        <p class="sheet-note" id="sm-msg">km를 0으로 저장하면 지워져요.</p>`;
     } else if (!connected && st === "future") {
       const cur = manual[date] || {};
       if (cur.km != null && Number(cur.km) > 0) {

@@ -36,7 +36,7 @@
       "as": "member",
       "steps": [
         { "screen": "더보기", "url": "more.html", "do": "더보기 탭을 연다", "expect": ["예외 신청"] },
-        { "screen": "예외 신청", "url": "exception.html", "do": "예외 신청을 누른다", "expect": ["예외 신청", "예외는 운영진 승인 뒤에 점수로 인정돼요"] }
+        { "screen": "예외 신청", "url": "exception.html", "do": "예외 신청을 누른다", "expect": ["예외 신청", "0.5점"] }
       ]
     },
     {
