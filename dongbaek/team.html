@@ -10,8 +10,8 @@
   <title>동백 팀</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
-  <link rel="stylesheet" href="theme.css?v=20261215i">
-  <link rel="stylesheet" href="app.css?v=20261215i">
+  <link rel="stylesheet" href="theme.css?v=20261215j">
+  <link rel="stylesheet" href="app.css?v=20261215j">
   <style>
     .stat-line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 9px 0; border-top: 1px solid var(--line-2); }
 
@@ -91,8 +91,9 @@
     </div>
   </div>
   <script src="tabbar.js?v=20261215a"></script>
+  <script src="cache.js?v=20261215j"></script>
   <script src="photos.js?v=20261215e"></script>
-  <script src="ring.js?v=20261215i"></script>
+  <script src="ring.js?v=20261215j"></script>
   <script>
     const API = "/api/dongbaek";
     const params = new URLSearchParams(location.search);
@@ -149,8 +150,8 @@
     async function loadMembers() {
       const list = document.querySelector("#team-list");
       const [rr, dr] = await Promise.all([
-        fetch(`${API}?action=roster&date=${today}`).then((r) => r.json()).catch(() => ({})),
-        fetch(`${API}?action=distance-board`).then((r) => r.json()).catch(() => ({})),
+        DBCache.json(`${API}?action=roster&date=${today}`).catch(() => ({})),
+        DBCache.json(`${API}?action=distance-board`).catch(() => ({})),
       ]);
       if (!rr.ok) { list.innerHTML = '<p class="photo-empty">' + (rr.error || "명단을 불러오지 못했어요.") + "</p>"; return; }
       const members = rr.members || [];

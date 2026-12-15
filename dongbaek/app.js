@@ -8,6 +8,10 @@ import { buildHomeModel, formatKoreanDate, weekdayKo, kstDateKey } from "./seaso
 const API = "/api/dongbaek";
 const DEVICE_KEY = "dongbaek-device";
 
+// 읽기(GET)는 공용 캐시(cache.js)를 거친다 — 탭을 오갈 때 즉시 뜨도록. 쓰기 뒤엔 dropCache().
+const cacheJson = (url) => (window.DBCache ? window.DBCache.json(url) : fetch(url).then((r) => r.json()));
+const dropCache = () => { if (window.DBCache) window.DBCache.clear(); };
+
 function readDevice() {
   try {
     const parsed = JSON.parse(localStorage.getItem(DEVICE_KEY) || "null");
@@ -277,8 +281,7 @@ async function loadSaved() {
   forgetBtn.hidden = false;
   if (nickEl) { nickEl.textContent = device.nickname; nickEl.hidden = false; }
   try {
-    const res = await fetch(`${API}?action=summary&nickname=${encodeURIComponent(device.nickname)}&date=${todayKey}`);
-    const data = await res.json();
+    const data = await cacheJson(`${API}?action=summary&nickname=${encodeURIComponent(device.nickname)}&date=${todayKey}`);
     paint(data && data.ok ? data : null, data && data.ok ? "" : "불러오지 못했습니다.");
   } catch (_) {
     paint(null, "불러오지 못했습니다.");
@@ -318,6 +321,7 @@ cta.addEventListener("click", async () => {
     }
     if (data.rememberToken) writeDevice({ nickname: device.nickname, token: data.rememberToken });
     paint(data);
+    dropCache(); // 내 출석이 바뀌었으니 캐시(요약·명단·거리)를 버린다
     if (window.__refreshHomePhotos) window.__refreshHomePhotos();
     loadTodayMembers();
   } catch (_) {
@@ -344,8 +348,7 @@ async function loadFine() {
     return;
   }
   try {
-    const res = await fetch(`${API}?action=my-fine&nickname=${encodeURIComponent(device.nickname)}`);
-    const data = await res.json();
+    const data = await cacheJson(`${API}?action=my-fine&nickname=${encodeURIComponent(device.nickname)}`);
     const fine = data && data.ok ? data.fine : null;
     if (!fine || fine.paid) {
       card.hidden = true;
@@ -382,8 +385,8 @@ async function loadTodayMembers() {
   if (!todayListEl) return;
   try {
     const [rosterRes, distRes] = await Promise.all([
-      fetch(`${API}?action=roster&date=${todayKey}`).then((r) => r.json()).catch(() => ({})),
-      fetch(`${API}?action=distance-board`).then((r) => r.json()).catch(() => ({})),
+      cacheJson(`${API}?action=roster&date=${todayKey}`).catch(() => ({})),
+      cacheJson(`${API}?action=distance-board`).catch(() => ({})),
     ]);
     const members = (rosterRes && rosterRes.ok && Array.isArray(rosterRes.members)) ? rosterRes.members : [];
     const distByNick = new Map(((distRes && distRes.ok && distRes.distances) || []).map((d) => [d.nickname, d]));

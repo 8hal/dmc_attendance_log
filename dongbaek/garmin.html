@@ -10,8 +10,8 @@
   <title>동백 가민 연동</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
-  <link rel="stylesheet" href="theme.css?v=20261215i">
-  <link rel="stylesheet" href="app.css?v=20261215i">
+  <link rel="stylesheet" href="theme.css?v=20261215j">
+  <link rel="stylesheet" href="app.css?v=20261215j">
   <style>
     .guide-list { margin: 6px 0 0; padding: 0; list-style: none; }
     .guide-lead { margin: 2px 0 0; font-size: 14px; line-height: 1.55; color: var(--ink); }
@@ -47,8 +47,11 @@
       <p class="foot">동의는 언제든 바꿀 수 있고, 연결을 끊으면 가져온 데이터를 지워요.</p>
     </div>
   </div>
+  <script src="cache.js?v=20261215j"></script>
   <script>
     const API = "/api/dongbaek";
+    const cacheJson = (url) => (window.DBCache ? window.DBCache.json(url) : fetch(url).then((r) => r.json()));
+    const dropCache = () => { if (window.DBCache) window.DBCache.clear(); };
     let dev = null;
     try { dev = JSON.parse(localStorage.getItem("dongbaek-device") || "null"); } catch (_) {}
     const msg = document.getElementById("g-msg");
@@ -63,8 +66,8 @@
       if (!dev || !dev.nickname) return;
       try {
         const [st, my] = await Promise.all([
-          fetch(`/api/garmin?action=garmin-status&nickname=${encodeURIComponent(dev.nickname)}`).then((r) => r.json()),
-          fetch(`${API}?action=my-status&nickname=${encodeURIComponent(dev.nickname)}`).then((r) => r.json()),
+          cacheJson(`/api/garmin?action=garmin-status&nickname=${encodeURIComponent(dev.nickname)}`),
+          cacheJson(`${API}?action=my-status&nickname=${encodeURIComponent(dev.nickname)}`),
         ]);
         document.getElementById("g-status").textContent = st.connected ? "연동됨" : "미연동";
         startBtn.textContent = st.connected ? "재연동" : "가민 연동하기";
@@ -84,7 +87,9 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ nickname: dev.nickname, distancePublic: document.getElementById("g-pub").checked, rememberToken: dev.token }),
           });
+          dropCache();
         }
+        // garmin-auth는 매번 새 URL을 받아야 하므로 캐시하지 않는다(그대로 fetch).
         const res = await fetch(`/api/garmin?action=garmin-auth&nickname=${encodeURIComponent(dev.nickname)}`);
         const data = await res.json();
         if (data.ok && data.authUrl) location.href = data.authUrl;
@@ -106,7 +111,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ nickname: dev.nickname, rememberToken: dev.token || "" }),
         }).then((x) => x.json());
-        if (r.ok) location.reload();
+        if (r.ok) { dropCache(); location.reload(); }
         else { msg.textContent = r.error || "해제하지 못했어요."; offBtn.disabled = false; }
       } catch (_) {
         msg.textContent = "해제하지 못했어요.";

@@ -10,8 +10,8 @@
   <title>동백 예외 신청</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
-  <link rel="stylesheet" href="theme.css?v=20261215i">
-  <link rel="stylesheet" href="app.css?v=20261215i">
+  <link rel="stylesheet" href="theme.css?v=20261215j">
+  <link rel="stylesheet" href="app.css?v=20261215j">
   <style>
     .stat-line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 9px 0; border-top: 1px solid var(--line-2); }
     .stat-line:first-child { border-top: none; }
@@ -68,8 +68,12 @@
       <p class="foot">예외는 운영진 승인 뒤에 점수로 인정돼요.</p>
     </div>
   </div>
+  <script src="cache.js?v=20261215j"></script>
   <script>
   const API = "/api/dongbaek";
+  const cacheJson = (url) => (window.DBCache ? window.DBCache.json(url) : fetch(url).then((r) => r.json()));
+  const cacheFresh = (url) => (window.DBCache ? window.DBCache.fresh(url) : fetch(url).then((r) => r.json()));
+  const dropCache = () => { if (window.DBCache) window.DBCache.clear(); };
   const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
   let nick = "";
@@ -92,9 +96,9 @@
     document.getElementById("who-pill").textContent = nick;
     const enc = encodeURIComponent(nick);
     const [pr, wi, er] = await Promise.all([
-      fetch(`${API}?action=my-status&nickname=${enc}`).then((r) => r.json()).catch(() => ({})),
-      fetch(`${API}?action=week-info`).then((r) => r.json()).catch(() => ({})),
-      fetch(`${API}?action=list-exceptions&nickname=${enc}`).then((r) => r.json()).catch(() => ({})),
+      cacheJson(`${API}?action=my-status&nickname=${enc}`).catch(() => ({})),
+      cacheJson(`${API}?action=week-info`).catch(() => ({})),
+      cacheJson(`${API}?action=list-exceptions&nickname=${enc}`).catch(() => ({})),
     ]);
     if (!pr.ok || !pr.registered) {
       document.getElementById("excMsg").className = "exc-msg err";
@@ -155,7 +159,8 @@
     msg.className = "exc-msg ok";
     msg.textContent = `제출됐어요 — ${checked.length}일 · 운영진 승인 대기 (${(checked.length * 0.5)}점)`;
     document.getElementById("excReason").value = "";
-    const er = await fetch(`${API}?action=list-exceptions&nickname=${encodeURIComponent(nick)}`).then((r) => r.json()).catch(() => ({}));
+    dropCache();
+    const er = await cacheFresh(`${API}?action=list-exceptions&nickname=${encodeURIComponent(nick)}`).catch(() => ({}));
     allExc = er.ok ? er.exceptions : [];
     renderDates();
     renderHistory();

@@ -10,8 +10,8 @@
   <title>동백 주간</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
-  <link rel="stylesheet" href="theme.css?v=20261215i">
-  <link rel="stylesheet" href="app.css?v=20261215i">
+  <link rel="stylesheet" href="theme.css?v=20261215j">
+  <link rel="stylesheet" href="app.css?v=20261215j">
   <style>
     /* 이번 주 출석 — 요일 칸(편집). 라이트 카드 위 전용 토큰. */
     .week-dots { display: flex; gap: 6px; margin-top: 10px; }
@@ -123,9 +123,14 @@
   </div>
 
   <script src="tabbar.js?v=20261215a"></script>
+  <script src="cache.js?v=20261215j"></script>
   <script src="photos.js?v=20261215e"></script>
   <script>
   const API = "/api/dongbaek";
+  // 읽기(GET)는 공용 캐시(cache.js)를 거쳐 탭 전환이 즉시 뜨게 한다. 쓰기 뒤엔 dropCache().
+  const cacheJson = (url) => (window.DBCache ? window.DBCache.json(url) : fetch(url).then((r) => r.json()));
+  const cacheFresh = (url) => (window.DBCache ? window.DBCache.fresh(url) : fetch(url).then((r) => r.json()));
+  const dropCache = () => { if (window.DBCache) window.DBCache.clear(); };
   const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
   const STATE_LABEL = { attend: "출석", exception: "예외", rest: "휴무", none: "미출석", future: "예정" };
   const STATE_MSG = { attend: "출석했어요", exception: "예외로 인정됐어요", rest: "휴무일이에요", none: "아직 출석 전이에요", future: "아직 오지 않은 날이에요" };
@@ -201,7 +206,7 @@
     document.getElementById("myDashboard").style.display = "block";
     const enc = encodeURIComponent(nick);
 
-    const pr = await fetch(`${API}?action=my-status&nickname=${enc}`).then((r) => r.json()).catch(() => ({}));
+    const pr = await cacheJson(`${API}?action=my-status&nickname=${enc}`).catch(() => ({}));
     if (!pr.ok || !pr.registered) {
       document.getElementById("myDashboard").innerHTML = `<p class="card" style="color:var(--danger)">${nick} 님은 아직 동백에 참가하지 않았어요. <a href="index.html">참가 신청</a> 먼저 해 주세요.</p>`;
       return;
@@ -211,10 +216,10 @@
     manual = pr.manual || {};
 
     const [er, wi, gm, ro] = await Promise.all([
-      fetch(`${API}?action=list-exceptions&nickname=${enc}`).then((r) => r.json()).catch(() => ({})),
-      fetch(`${API}?action=week-info`).then((r) => r.json()).catch(() => ({})),
-      fetch(`/api/garmin?action=garmin-activities&nickname=${enc}`).then((r) => r.json()).catch(() => ({})),
-      fetch(`${API}?action=roster&date=${todayKST()}`).then((r) => r.json()).catch(() => ({})),
+      cacheJson(`${API}?action=list-exceptions&nickname=${enc}`).catch(() => ({})),
+      cacheJson(`${API}?action=week-info`).catch(() => ({})),
+      cacheJson(`/api/garmin?action=garmin-activities&nickname=${enc}`).catch(() => ({})),
+      cacheJson(`${API}?action=roster&date=${todayKST()}`).catch(() => ({})),
     ]);
     allExc = er.ok ? er.exceptions : [];
     weekInfo = { weeks: (wi.weeks || []).filter((w) => w.number > 0), currentWeek: wi.currentWeek || null, today: wi.today || "", phase: wi.phase || "" };
@@ -387,6 +392,7 @@
     if (!data.ok) { msg.textContent = data.error || "저장하지 못했어요."; return; }
     manual = data.manual || {};
     acts = manualToActs(manual);
+    dropCache();
     renderHero(); renderWeekBars();
     openDay(date);
   }
@@ -441,6 +447,7 @@
       const data = await res.json();
       if (!res.ok || !data.ok) { stateEl.textContent = data.error || "저장하지 못했어요."; btn.disabled = false; btn.textContent = remove ? "출석 취소" : "출석 남기기"; return; }
       if (data.rememberToken) localStorage.setItem("dongbaek-device", JSON.stringify({ nickname: dev.nickname, token: data.rememberToken }));
+      dropCache();
       await refreshAttendance();
       openDay(date);
     } catch (_) {
@@ -451,7 +458,7 @@
 
   async function refreshAttendance() {
     const enc = encodeURIComponent(currentNick);
-    const ro = await fetch(`${API}?action=roster&date=${todayKST()}`).then((r) => r.json()).catch(() => ({}));
+    const ro = await cacheFresh(`${API}?action=roster&date=${todayKST()}`).catch(() => ({}));
     rosterMe = (ro.ok && (ro.members || []).find((m) => m.nickname === currentNick)) || null;
     renderCurrentWeek();
   }
@@ -478,6 +485,7 @@
     msg.textContent = data.ok ? "저장됨" : (data.error || "저장 실패");
     setTimeout(() => { msg.textContent = ""; }, 2000);
     if (data.ok && participant) participant.weeklyKmGoal = goal;
+    if (data.ok) dropCache();
     renderHero(); renderGoalChips();
   }
 

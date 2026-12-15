@@ -449,3 +449,15 @@ a.linkbtn:hover { text-decoration: underline; }
   box-shadow: var(--shadow-2); opacity: 0; pointer-events: none;
   transition: opacity .18s ease, transform .18s ease; }
 .db-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── 상단 로딩 바 — API 응답을 기다리는 동안 화면이 멈춘 것처럼 보이지 않게 ──
+   탭을 처음 열거나 캐시가 오래됐을 때만 뜬다(cache.js가 띄우고 내린다).
+   캐시가 신선하면 잠깐 사이에 끝나 아예 뜨지 않는다. */
+.db-loadbar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 300;
+  overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .15s ease; }
+.db-loadbar.on { opacity: 1; }
+.db-loadbar span { position: absolute; top: 0; bottom: 0; width: 45%; border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  animation: db-loadslide 1.05s cubic-bezier(.5, 0, .5, 1) infinite; }
+@keyframes db-loadslide { 0% { left: -45%; } 100% { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .db-loadbar span { animation-duration: 2.4s; } }
