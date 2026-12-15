@@ -10,8 +10,8 @@
   <title>동백 팀</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
-  <link rel="stylesheet" href="theme.css?v=20261215a">
-  <link rel="stylesheet" href="app.css?v=20261215e">
+  <link rel="stylesheet" href="theme.css?v=20261215f">
+  <link rel="stylesheet" href="app.css?v=20261215f">
   <style>
     .stat-line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 9px 0; border-top: 1px solid var(--line-2); }
 
@@ -43,13 +43,10 @@
     /* 회원 한 줄 — 안(출석)·바깥(마일리지) 동심 링. 라이트 카드 위 색을 쓴다. */
     .member-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line-2); cursor: pointer; }
     .member-row:first-child { border-top: none; }
+    /* 회원 링 — 기하·두께·색은 공용 ring.js가 theme.css의 --ring-* / --stage-* 토큰에서 그린다(화면 간 통일). */
     .m-ring { width: 44px; height: 44px; flex: none; }
-    .m-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
-    .m-ring circle { fill: none; stroke-linecap: round; }
-    .m-ring .track { stroke: var(--line); }
-    .m-ring .mile { stroke: var(--stage-mile); stroke-width: 4; transition: stroke-dasharray .4s ease; }
-    .m-ring .att { stroke: var(--stage-goal); stroke-width: 3.4; transition: stroke-dasharray .4s ease; }
-    .m-ring .over { stroke: var(--stage-over); stroke-width: 3.4; }
+    .m-ring svg { width: 100%; height: 100%; display: block; }
+    .m-ring svg path, .m-ring svg circle { transition: stroke-dasharray .4s ease; }
     .m-name { font-weight: 700; }
     .m-meta { margin-left: auto; text-align: right; font-size: 13px; color: var(--muted); }
     .m-meta .sc { color: var(--cyan-ink); font-weight: 800; }
@@ -95,43 +92,18 @@
   </div>
   <script src="tabbar.js?v=20261215a"></script>
   <script src="photos.js?v=20261215e"></script>
+  <script src="ring.js?v=20261215f"></script>
   <script>
     const API = "/api/dongbaek";
     const params = new URLSearchParams(location.search);
     const today = params.get("today") || new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
     const DAY_LABEL = { attend: "출석", exception: "예외", rest: "휴무", none: "미출석", future: "예정" };
-    const NS = "http://www.w3.org/2000/svg";
-    const R_OUT = 17.5, R_IN = 9;                 // 히어로와 같은 기하(48 viewBox로 축소)
-    const C_OUT = 2 * Math.PI * R_OUT, C_IN = 2 * Math.PI * R_IN;
 
-    function circle(cls, r, dash, offset) {
-      const c = document.createElementNS(NS, "circle");
-      c.setAttribute("class", cls);
-      c.setAttribute("cx", 24); c.setAttribute("cy", 24); c.setAttribute("r", r);
-      if (dash !== undefined) c.setAttribute("stroke-dasharray", `${dash.toFixed(2)} ${(2 * Math.PI * r).toFixed(2)}`);
-      if (offset !== undefined) c.setAttribute("stroke-dashoffset", offset.toFixed(2));
-      return c;
-    }
-
-    // 회원 한 명의 동심 2겹 링 — 바깥=이번 주 마일리지(민트), 안=출석 3호(시안, 초과는 분홍).
+    // 동심 2겹 링은 공용 ring.js(DBRing)로 그린다 — 홈 히어로와 같은 기하·색(theme.css --ring-* 토큰).
     function miniRing(score, km, goalKm) {
-      const svg = document.createElementNS(NS, "svg");
-      svg.setAttribute("viewBox", "0 0 48 48");
-      svg.setAttribute("aria-hidden", "true");
-      svg.append(circle("track", R_OUT));
-      const pOut = goalKm > 0 ? Math.min(km / goalKm, 1) : 0;
-      const mile = circle("mile", R_OUT, pOut * C_OUT);
-      mile.style.opacity = pOut > 0.001 ? "1" : "0";
-      svg.append(mile);
-      svg.append(circle("track", R_IN));
-      const pIn = Math.min(score, 3) / 3;
-      const att = circle("att", R_IN, pIn * C_IN);
-      att.style.opacity = pIn > 0.001 ? "1" : "0";
-      svg.append(att);
-      const pOver = score > 3 ? Math.min((score - 3) / 3, 1) : 0;
-      if (pOver > 0.001) svg.append(circle("over", R_IN, pOver * C_IN, -(pIn * C_IN)));
-      return svg;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      return DBRing.render(svg, { score, km, goalKm, size: 44 });
     }
 
     function fmtDur(sec) {

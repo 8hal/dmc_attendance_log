@@ -24,3 +24,4 @@
 {"ts":"2026-12-14","area":"distance","decision":"주간 거리의 진실 원천은 가민 활동 원본(dongbaek_garmin_activities)과 수동 입력이다 — 별도 거리 캐시(save-distance)에 의존하지 않고 조회 시점에 집계해 화면(팀 탭·주차 링)에 보여준다. (가민 회원은 활동에서, 미연동 회원은 수동에서.)","sets":{"policies.distance.weeklyKmSource":"derived-from-garmin-activities-and-manual"}}
 {"ts":"2026-12-15","area":"distance","decision":"마일리지(주간 거리)는 러닝 활동만 인정한다 — 수영·근력·사이클은 주간 km에서 제외","sets":{"policies.distance.onlyRunning":true}}
 {"ts":"2026-12-15","area":"auth","decision":"기기 토큰은 닉네임당 여러 개를 둔다(최대 5개) — 한 기기에서 로그인해도 다른 기기의 토큰이 무효가 되지 않는다(예전엔 단일 rememberHash를 덮어써 이전 기기가 풀렸다). 저장은 rememberHashes 배열, 옛 단일 rememberHash도 계속 인정.","sets":{"policies.pinUsage.multiDeviceTokens":true}}
+{"ts":"2026-12-15","area":"design","decision":"주차 링(동심 2겹)의 기하·두께·색을 theme.css의 --ring-* 토큰으로 단일화한다 — 홈 히어로(app.js)·팀 탭·주차 링이 공용 ring.js로 같은 값을 쓰고, 화면 간 드리프트는 dongbaek-ring-tokens 테스트가 막는다."}

@@ -10,8 +10,8 @@
   <title>동백 주차 링</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
-  <link rel="stylesheet" href="theme.css?v=20261215a">
-  <link rel="stylesheet" href="app.css?v=20261215e">
+  <link rel="stylesheet" href="theme.css?v=20261215f">
+  <link rel="stylesheet" href="app.css?v=20261215f">
   <style>
     .week-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-2); }
     .week-row:first-child { border-top: none; }
@@ -52,6 +52,7 @@
     </div>
   </div>
   <script src="tabbar.js?v=20261215a"></script>
+  <script src="ring.js?v=20261215f"></script>
   <script type="module">
     import { DONGBAEK_SEASON } from "./season-config.js";
     import { buildHomeModel, formatKoreanDate, kstDateKey } from "./season.js";
@@ -70,34 +71,10 @@
   <script>
     const API = "/api/dongbaek";
     const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
-    const R_IN = 9, R_OUT = 16.5, ARC_SPAN = 114, LEN = 2 * Math.PI * R_IN * (ARC_SPAN / 360);
-    const pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [24 + r * Math.cos(a), 24 + r * Math.sin(a)]; };
-    const arcPath = (a0, a1, r) => {
-      const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r);
-      return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
-    };
 
-    // 작은 동심 링 — 바깥(마일리지, 0도=12시) / 안(출석 3호)
+    // 작은 동심 링은 공용 ring.js(DBRing)로 — 홈 히어로와 같은 기하·두께·색(theme.css --ring-* 토큰).
     function miniRing(score, km, goal, size) {
-      let s = `<svg class="mini" viewBox="0 0 48 48" style="width:${size}px;height:${size}px" aria-hidden="true">`;
-      if (goal > 0) {
-        s += `<circle cx="24" cy="24" r="${R_OUT}" fill="none" stroke="var(--on-ink-disabled)" stroke-width="3.4"/>`;
-        const p = Math.min(km / goal, 1);
-        if (p > 0) s += `<path d="${arcPath(0, Math.max(1, 360 * p), R_OUT)}" fill="none" stroke="var(--stage-mile)" stroke-width="3.4" stroke-linecap="round"/>`;
-        if (km > goal) {
-          const ov = Math.min((km - goal) / goal, 1);
-          s += `<path d="${arcPath(0, Math.max(1, 360 * ov), R_OUT)}" fill="none" stroke="var(--stage-over)" stroke-width="3.4" stroke-linecap="round"/>`;
-        }
-      }
-      for (let i = 0; i < 3; i += 1) {
-        const d = arcPath(i * 120 + 4, i * 120 + 4 + ARC_SPAN, R_IN);
-        s += `<path d="${d}" fill="none" stroke="var(--stage-base)" stroke-width="4" stroke-linecap="round"/>`;
-        const f = Math.max(0, Math.min(1, score - i));
-        if (f > 0.001) s += `<path d="${d}" fill="none" stroke="var(--stage-goal)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(LEN * f).toFixed(1)} 999"/>`;
-        const fo = Math.max(0, Math.min(1, score - 3 - i));
-        if (fo > 0.001) s += `<path d="${d}" fill="none" stroke="var(--stage-over)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(LEN * fo).toFixed(1)} 999"/>`;
-      }
-      return s + "</svg>";
+      return DBRing.html({ score, km, goalKm: goal, size, cls: "mini" });
     }
 
     async function load(nick) {

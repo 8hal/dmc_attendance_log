@@ -54,12 +54,24 @@ function fmtPoints(n) {
 // 주간 목표 링 — 3개의 호가 목표 3점. 다 채우면 원이 닫힌다(= 완성).
 // 3점을 넘으면 같은 호가 다른 색(앰버)으로 한 번 더 칠해지고(초과),
 // 그 주 훈련일을 모두 채우면(7/7) 가운데에 동백꽃이 피어나며 금색 만개.
-const RING_R = 9.0;                // 출석(안쪽) 3호 — 작게 잡아 가운데 구멍을 줄인다
-const RING_OUT_R = 16.5;           // 마일리지(바깥) 한 바퀴
+// 주차 링 기하·두께는 theme.css의 --ring-* 토큰이 단일 진실이다(화면 간 드리프트 방지).
+// 홈 히어로·팀 탭·주차 링·앱 아이콘이 같은 값을 쓴다.
+const cssNum = (name, fallback) => {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const n = parseFloat(raw);
+  return Number.isFinite(n) ? n : fallback;
+};
+const RING_R = cssNum("--ring-in-r", 9);          // 출석(안쪽) 3호 — 작게 잡아 가운데 구멍을 줄인다
+const RING_OUT_R = cssNum("--ring-out-r", 16.5);  // 마일리지(바깥) 한 바퀴
 const RING_ARCS = 3;
-const ARC_SPAN = 114; // 120도에서 6도 틈을 둬 '3개'로 읽히게
+const ARC_SPAN = cssNum("--ring-arc-span", 114);  // 120도에서 6도 틈을 둬 '3개'로 읽히게
+const ARC_GAP = cssNum("--ring-arc-gap", 3);      // 12시 기준 첫 호 시작 오프셋
 const ARC_LEN = 2 * Math.PI * RING_R * (ARC_SPAN / 360);
 const CIRC_OUT = 2 * Math.PI * RING_OUT_R;
+// 동백꽃 꽃잎(7/7 만개) — 토큰.
+const FLOWER_CY = cssNum("--ring-flower-cy", 21);
+const FLOWER_RX = cssNum("--ring-flower-rx", 1.5);
+const FLOWER_RY = cssNum("--ring-flower-ry", 2.6);
 
 function ringPoint(deg, r) {
   const a = ((deg - 90) * Math.PI) / 180;
@@ -93,7 +105,7 @@ function buildRing() {
   heroFlower.append(base);
   const step = 360 / RING_ARCS;
   for (let i = 0; i < RING_ARCS; i += 1) {
-    const d = ringArc(i * step + 3, i * step + 3 + ARC_SPAN);
+    const d = ringArc(i * step + ARC_GAP, i * step + ARC_GAP + ARC_SPAN);
     for (const cls of ["ring-c1", "ring-c2"]) {
       const arc = document.createElementNS(SVG_NS, "path");
       arc.setAttribute("class", cls);
@@ -107,9 +119,9 @@ function buildRing() {
   for (let i = 0; i < 5; i += 1) {
     const petal = document.createElementNS(SVG_NS, "ellipse");
     petal.setAttribute("cx", "24");
-    petal.setAttribute("cy", "21.0");
-    petal.setAttribute("rx", "1.5");
-    petal.setAttribute("ry", "2.6");
+    petal.setAttribute("cy", String(FLOWER_CY));
+    petal.setAttribute("rx", String(FLOWER_RX));
+    petal.setAttribute("ry", String(FLOWER_RY));
     petal.setAttribute("transform", `rotate(${(i * 72).toFixed(1)} 24 24)`);
     sprout.append(petal);
   }
