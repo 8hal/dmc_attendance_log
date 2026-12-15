@@ -158,6 +158,7 @@ async function handleDongbaekRequest(req, res) {
     validateExceptionRequest,
     buildExceptionRecord,
     exceptionDocId,
+    isMemberEditLocked,
     publicException,
     adminException,
     validatePhotoUpload,
@@ -493,6 +494,13 @@ async function handleDongbaekRequest(req, res) {
     });
     if (!validation.ok) return res.status(400).json({ ok: false, error: validation.error });
     const { nickname: vNick, kind: vKind, dates: vDates, reason: vReason } = validation;
+    // 같은 날짜에 이미 (반려가 아닌) 예외가 있으면 새로 만들지 않는다 — 수정은 삭제 후 재신청.
+    for (const date of vDates) {
+      const snap = await exceptions.doc(exceptionDocId(config.id, vNick, date)).get();
+      if (snap.exists && (snap.data().status || "approved") !== "rejected") {
+        return res.status(409).json({ ok: false, error: "이미 예외 신청한 날짜가 있어요. 삭제한 뒤 다시 신청해 주세요." });
+      }
+    }
     // 날짜마다 문서 하나 — 각 문서는 '그 날짜만' 담는다(전체 날짜 목록을 복사하지 않는다).
     // 전체 목록을 복사하면 읽는 쪽(목록·스냅샷)이 날짜 수만큼 곱해 세어 중복된다.
     const batch = db.batch();
@@ -507,6 +515,30 @@ async function handleDongbaekRequest(req, res) {
       exception: publicException(buildExceptionRecord(config, { nickname: vNick, kind: vKind, dates: vDates, reason: vReason })),
       dateCount: vDates.length,
     });
+  }
+
+  // 예외 신청 삭제(회원 본인) — 수정은 삭제 후 재신청한다. 그 주 마감 전까지만.
+  if (action === "delete-exception") {
+    if (req.method !== "POST") return res.status(405).json({ ok: false, error: "POST required" });
+    if (!pin) return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
+    if (body.rememberToken) {
+      if (!rememberMatches(pin, body.rememberToken)) return res.status(401).json({ ok: false, error: "이 기기의 기억이 맞지 않습니다." });
+    } else if (body.pin) {
+      const verdict = verifyPin(pin, body.pin, now);
+      if (!verdict.ok) return res.status(401).json({ ok: false, error: verdict.error });
+    } else {
+      return res.status(401).json({ ok: false, error: "인증이 필요합니다." });
+    }
+    const date = String(body.date || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ ok: false, error: "날짜(YYYY-MM-DD)가 필요합니다." });
+    if (isMemberEditLocked(date, now)) {
+      return res.status(403).json({ ok: false, error: "이 주는 마감되어 회원은 예외를 지울 수 없어요." });
+    }
+    const excRef = exceptions.doc(exceptionDocId(config.id, nickname, date));
+    const excSnap = await excRef.get();
+    if (!excSnap.exists) return res.status(404).json({ ok: false, error: "해당 예외 신청이 없어요." });
+    await excRef.delete();
+    return res.json({ ok: true, date });
   }
 
   if (action === "list-exceptions") {

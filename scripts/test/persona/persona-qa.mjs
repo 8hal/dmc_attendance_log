@@ -287,6 +287,18 @@ tc("P5 예외신청", "TC5-7", "여러 날짜를 신청해도 날짜마다 1건�
   const entries = mine.reduce((s, e) => s + (e.dates || []).length, 0);
   return ok(sub.ok === true && mine.length === 2 && entries === 2, "2 날짜 → 2건·날짜 2", `docs:${mine.length} dates:${entries}`);
 });
+tc("P5 예외신청", "TC5-8", "이미 신청한 날짜를 다시 신청하면 거부된다(삭제 후 재신청)", "write", async () => {
+  const d = daysAgo(-1); // TC5-5 에서 이미 pending
+  const r = await api("submit-exception", { body: { nickname: "바다", kind: "부상", dates: [d], reason: "x" } });
+  return ok(r.ok === false && /이미/.test(r.error || ""), "거부(중복)", `${r.status} ${r.error}`);
+});
+tc("P5 예외신청", "TC5-9", "본인 예외를 삭제하면 목록에서 사라진다", "write", async () => {
+  const d = daysAgo(-1);
+  const del = await api("delete-exception", { body: { nickname: "바다", date: d, rememberToken: token } });
+  const list = await api("list-exceptions", { query: { nickname: "바다" } });
+  const still = (list.exceptions || []).some((e) => (e.dates || []).includes(d));
+  return ok(del.ok === true && !still, "삭제 ok · 목록에서 사라짐", `del:${del.ok} still:${still}`);
+});
 
 // ─── P3. 인증 경계 ─────────────────────────────────────────────
 tc("P3 기존회원", "TC3-7", "PIN 없이 출석하면 처음 출석 안내(needsSetup)", "read", async () => {

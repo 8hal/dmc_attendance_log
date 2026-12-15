@@ -129,9 +129,10 @@
     for (const w of weekInfo.weeks) for (const d of (w.dates || [])) if (d >= earliest && d <= latest) dates.push(d);
     dates.sort();
     box.innerHTML = dates.map((d) => {
-      const exc = allExc.some((e) => (e.dates || []).includes(d));
+      const rec = allExc.find((e) => (e.dates || []).includes(d));
+      const blocked = !!rec && rec.status !== "rejected";
       const tag = d === now ? " (오늘)" : "";
-      return `<label><input type="checkbox" value="${d}" ${exc ? "disabled" : ""}> ${fmtKo(d)}${tag}${exc ? " (이미 예외)" : ""}</label>`;
+      return `<label><input type="checkbox" value="${d}" ${blocked ? "disabled" : ""}> ${fmtKo(d)}${tag}${blocked ? " (이미 예외)" : ""}</label>`;
     }).join("") || "<p class='note-line'>예외 신청할 훈련일이 없어요.</p>";
   }
 
@@ -147,7 +148,7 @@
     rows.sort((a, b) => (a.d < b.d ? 1 : -1));
     document.getElementById("excCount").textContent = rows.length ? rows.length + "일" : "—";
     el.innerHTML = rows.length
-      ? rows.map((r) => `<div class="stat-line"><span>${fmtKo(r.d)} · ${r.kind}</span><span class="val" style="color:${r.cls}">${r.st}</span></div>`).join("")
+      ? rows.map((r) => `<div class="stat-line"><span>${fmtKo(r.d)} · ${r.kind}</span><span style="display:flex;align-items:center;gap:12px"><span class="val" style="color:${r.cls}">${r.st}</span><button type="button" class="linkbtn" data-del="${r.d}">삭제</button></span></div>`).join("")
       : '<p class="note-line">아직 없어요.</p>';
   }
 
@@ -166,6 +167,24 @@
     msg.className = "exc-msg ok";
     msg.textContent = `제출됐어요 — ${checked.length}일 · 운영진 승인 대기 (${(checked.length * 0.5)}점)`;
     document.getElementById("excReason").value = "";
+    dropCache();
+    const er = await cacheFresh(`${API}?action=list-exceptions&nickname=${encodeURIComponent(nick)}`).catch(() => ({}));
+    allExc = er.ok ? er.exceptions : [];
+    renderDates();
+    renderHistory();
+  });
+
+  document.getElementById("excHistory").addEventListener("click", async (ev) => {
+    const d = ev.target && ev.target.getAttribute ? ev.target.getAttribute("data-del") : null;
+    if (!d) return;
+    if (!confirm(`${fmtKo(d)} 예외 신청을 삭제할까요? 삭제한 뒤 다시 신청할 수 있어요.`)) return;
+    const dev = JSON.parse(localStorage.getItem("dongbaek-device") || "null");
+    const body = { nickname: nick, date: d };
+    if (dev && dev.token) body.rememberToken = dev.token;
+    const msg = document.getElementById("excMsg");
+    const data = await fetch(`${API}?action=delete-exception`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json()).catch(() => ({}));
+    if (!data.ok) { msg.className = "exc-msg err"; msg.textContent = data.error || "삭제하지 못했어요."; return; }
+    msg.className = "exc-msg ok"; msg.textContent = `${fmtKo(d)} 예외를 삭제했어요.`;
     dropCache();
     const er = await cacheFresh(`${API}?action=list-exceptions&nickname=${encodeURIComponent(nick)}`).catch(() => ({}));
     allExc = er.ok ? er.exceptions : [];
