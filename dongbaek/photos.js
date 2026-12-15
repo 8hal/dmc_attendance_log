@@ -76,6 +76,23 @@
     location.replace(`join.html?next=${encodeURIComponent(back)}&stay=1`);
   }
 
+  // 성공 알림 토스트 — 업로드가 끝났는데 화면에 아무 반응이 없으면 됐는지 알 수 없다.
+  // 시트·스크림(z-index 50~51) 위에 떠야 하므로 z-index를 높게 잡는다(app.css .db-toast).
+  function toast(msg) {
+    let el = document.querySelector(".db-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "db-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+
   async function uploadPhoto({ file, nickname, date, caption = "", index = 0 }) {
     const imageBase64 = await compressImage(file);
     const body = { nickname, date, caption, index, imageBase64 };
@@ -190,7 +207,7 @@
         if (!file) return resolve(null);
         try {
           const data = await uploadPhoto({ file, nickname, date, caption, index });
-          if (data.ok) resolve(data.photo);
+          if (data.ok) { toast("사진을 올렸어요"); resolve(data.photo); }
           else if (data.relogin) resolve(null); // 이미 로그인 화면으로 이동 중 — 알림을 겹쳐 띄우지 않는다.
           else reject(new Error(data.error || "업로드 실패"));
         } catch (err) {
@@ -205,6 +222,6 @@
 
   window.DBPhotos = {
     API, MAX_PER_DATE, device, compressImage, listPhotos, uploadPhoto,
-    renderGrid, openLightbox, pickAndUpload,
+    renderGrid, openLightbox, pickAndUpload, toast,
   };
 })();

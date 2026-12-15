@@ -16,12 +16,15 @@ for (const doc of pins.docs) {
   const nick = decodeURIComponent(id.slice(id.lastIndexOf("/") + 1).split("_").slice(1).join("_") || id);
   const d = doc.data() || {};
   const marked = id.includes(encodeURIComponent(TARGET)) || id.includes(TARGET);
-  const head = d.rememberHash ? String(d.rememberHash).slice(0, 10) : "(없음)";
+  // 기기 토큰은 여러 개일 수 있다(rememberHashes 배열). 옛 단일 rememberHash도 함께 센다.
+  const hashes = [...(Array.isArray(d.rememberHashes) ? d.rememberHashes : []), d.rememberHash].filter(Boolean);
+  const head = hashes.length ? String(hashes[0]).slice(0, 10) : "(없음)";
   console.log(
     [
       marked ? ">>>" : "   ",
       `id=${id}`,
-      `hash=${head}(${d.rememberHash ? String(d.rememberHash).length : 0})`,
+      `tokens=${hashes.length}`,
+      `hash=${head}(${hashes.length ? String(hashes[0]).length : 0})`,
       `algo=${d.algo ?? d.algorithm ?? "?"}`,
       `fails=${d.fails ?? 0}`,
       `lockedUntil=${d.lockedUntil ?? 0}`,

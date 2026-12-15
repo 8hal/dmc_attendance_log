@@ -117,6 +117,8 @@ async function handleDongbaekRequest(req, res) {
     newRememberToken,
     hashRememberToken,
     rememberMatches,
+    rememberHashesOf,
+    addRememberToken,
     calculateFines,
     buildFineRecord,
     fineDocId,
@@ -852,7 +854,7 @@ async function handleDongbaekRequest(req, res) {
     let rememberToken = "";
     if (body.remember === true) {
       rememberToken = newRememberToken();
-      secret.rememberHash = hashRememberToken(rememberToken);
+      secret.rememberHashes = [hashRememberToken(rememberToken)];
     }
     const { ok, error, ...stored } = secret;
     await pinRef.set(stored);
@@ -875,7 +877,7 @@ async function handleDongbaekRequest(req, res) {
     const secret = createPinSecret(body.pin);
     if (!secret.ok) return res.status(400).json({ ok: false, error: secret.error });
     const rememberToken = newRememberToken();
-    secret.rememberHash = hashRememberToken(rememberToken);
+    secret.rememberHashes = [hashRememberToken(rememberToken)];
     const { ok: _ok, error: _err, ...pinStored } = secret;
     await pinRef.set(pinStored);
     const joinPatch = { goalTime: goal.goalTime, pb: goal.pb, motto: goal.motto, goalRace: goal.goalRace, goalRaceNote: goal.goalRaceNote, joinedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
@@ -899,9 +901,9 @@ async function handleDongbaekRequest(req, res) {
     let nextPin = verdict.record;
     let rememberToken = "";
     if (body.remember === true) {
-      // 로그인은 기기 토큰을 새로 발급한다(이전 기기 토큰은 무효가 된다).
+      // 로그인은 이 기기에 토큰을 새로 발급한다 — 다른 기기의 토큰은 그대로 살아 있다(다중 기기 허용).
       rememberToken = newRememberToken();
-      nextPin = { ...nextPin, rememberHash: hashRememberToken(rememberToken) };
+      nextPin = addRememberToken(nextPin, rememberToken);
     }
     await pinRef.set(nextPin);
     return res.json({ ok: true, rememberToken, nickname });
@@ -1116,9 +1118,9 @@ async function handleDongbaekRequest(req, res) {
           await pinRef.set(nextPin);
           return res.status(401).json({ ok: false, error: verdict.error, locked: Boolean(nextPin.lockedUntil && now < nextPin.lockedUntil) });
         }
-        if (body.remember === true && !nextPin.rememberHash) {
+        if (body.remember === true && rememberHashesOf(nextPin).length === 0) {
           issuedToken = newRememberToken();
-          nextPin = { ...nextPin, rememberHash: hashRememberToken(issuedToken) };
+          nextPin = addRememberToken(nextPin, issuedToken);
         }
         await pinRef.set(nextPin);
       }

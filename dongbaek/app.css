@@ -437,3 +437,15 @@ a.linkbtn:hover { text-decoration: underline; }
 .lightbox img { max-width: 100%; max-height: 80vh; border-radius: 12px; }
 .lightbox .lb-cap { color: var(--on-media-muted); font-size: 13px; }
 .lightbox .lb-close { position: absolute; top: 16px; right: 18px; color: var(--on-media-text); font-size: 26px; cursor: pointer; background: none; border: none; }
+
+/* ── 성공 알림 토스트 (사진 업로드 등) ──
+   시트 CTA·탭바(아래)와 겹치지 않게 그 위에 띄운다. 검정 배경(히어로·앱바·시트 CTA)과
+   흰 배경 어디서나 읽히도록 성공색(--ok) 계열로 그린다 — 어두운 면 위에서도 도드라진다. */
+.db-toast { position: fixed; left: 50%; bottom: 88px; z-index: 200;
+  transform: translateX(-50%) translateY(8px);
+  background: var(--ok-bg); color: var(--ok);
+  border: 1px solid var(--ok); border-radius: 999px;
+  padding: 11px 20px; font-size: 13px; font-weight: 700;
+  box-shadow: var(--shadow-2); opacity: 0; pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease; }
+.db-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }

@@ -78,7 +78,9 @@
       "_comment": "PIN은 로그인할 때 쓴다. 출석할 때마다 입력하지 않는다 — 회원은 기기 토큰(rememberToken)으로 알아본다. 토큰이 안 맞으면 로그인 화면으로 보낸다.",
       "checkInRequiresPin": false,
       "loginOnNewDevice": "pin",
-      "deviceRecognition": "rememberToken"
+      "deviceRecognition": "rememberToken",
+      "multiDeviceTokens": true,
+      "_multiDeviceComment": "기기 토큰은 닉네임당 여러 개를 둔다(최대 5개). 한 기기에서 로그인해도 다른 기기의 토큰이 무효가 되지 않는다 — 예전엔 단일 rememberHash를 덮어써 새 기기 로그인 시 이전 기기가 풀렸다(폰 사진 업로드만 401). 저장 필드는 rememberHashes 배열, 옛 단일 rememberHash도 계속 인정한다."
     },
     "opsAccess": {
       "_comment": "운영진(운영 화면 admin.html) 접근 — 비밀번호를 두지 않는다. 허용 닉네임(하드코딩)의 기기 토큰(rememberToken)으로만 판정한다(opsAuth). 이름만 대면 들어갈 수 있게 하지 않는다(토큰 필수).",

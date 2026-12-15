@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>동백 아이콘</title>
+<style>
+  /* 동백 앱 아이콘 생성기 — 앱(app.js buildRing / renderWeekGoal)의 '완성(7/7 + 마일리지)' 상태를 그대로 그린다.
+     ?w=800  : 링 지름 = 캔버스의 66%  (일반 아이콘: any)
+     ?w=680  : 링 지름 = 캔버스의 56%  (maskable — 안전 영역 안쪽) */
+  html, body { margin: 0; padding: 0; }
+  #stage {
+    width: 1024px; height: 1024px;
+    display: flex; align-items: center; justify-content: center;
+    background:
+      radial-gradient(760px 560px at 50% 28%, rgba(0, 229, 255, 0.10), transparent 70%),
+      radial-gradient(620px 480px at 50% 94%, rgba(255, 215, 106, 0.10), transparent 70%),
+      #0a0e13;
+  }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<div id="stage"><svg id="ring" viewBox="4.5 4.5 39 39"></svg></div>
+<script>
+  const NS = "http://www.w3.org/2000/svg";
+  const R_IN = 9.0, R_OUT = 16.5, ARCS = 3, SPAN = 114;
+  const CYAN = "#00e5ff", GREEN = "#38e0a5", GOLD = "#ffd76a", INK = "#0a0e13";
+
+  function pt(deg, r) {
+    const a = ((deg - 90) * Math.PI) / 180;
+    return [24 + r * Math.cos(a), 24 + r * Math.sin(a)];
+  }
+  function arcPath(startDeg, endDeg) {
+    const [x0, y0] = pt(startDeg, R_IN);
+    const [x1, y1] = pt(endDeg, R_IN);
+    return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${R_IN} ${R_IN} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+  function el(tag, attrs) {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    return n;
+  }
+
+  function draw(svg) {
+    svg.textContent = "";
+    // 바깥 링 = 이번 주 마일리지(민트). 모두 채워졌으니 한 바퀴 꽉.
+    const mile = el("circle", { cx: 24, cy: 24, r: R_OUT, transform: "rotate(-90 24 24)" });
+    mile.setAttribute("fill", "none");
+    mile.setAttribute("stroke", GREEN);
+    mile.setAttribute("stroke-width", "3.4");
+    mile.setAttribute("stroke-linecap", "round");
+    svg.append(mile);
+
+    // 안쪽 링 = 출석 3호. 7/7(만개)이라 금색으로 3호가 닫힌다.
+    const step = 360 / ARCS;
+    for (let i = 0; i < ARCS; i += 1) {
+      const p = el("path", { d: arcPath(i * step + 3, i * step + 3 + SPAN) });
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", GOLD);
+      p.setAttribute("stroke-width", "4.6");
+      p.setAttribute("stroke-linecap", "round");
+      svg.append(p);
+    }
+
+    // 가운데 동백꽃(금색 만개) — 앱 .sprout 기하(rx1.5·ry2.6·cy21, 꽃잎 5장) 그대로.
+    const flower = el("g", {});
+    for (let i = 0; i < 5; i += 1) {
+      flower.append(el("ellipse", {
+        cx: 24, cy: 21.0, rx: 1.5, ry: 2.6,
+        transform: `rotate(${(i * 72).toFixed(1)} 24 24)`,
+        fill: GOLD,
+      }));
+    }
+    flower.append(el("circle", { cx: 24, cy: 24, r: 1.4, fill: INK }));
+    svg.append(flower);
+  }
+
+  const w = Number(new URLSearchParams(location.search).get("w")) || 800;
+  const svg = document.getElementById("ring");
+  svg.style.width = w + "px";
+  svg.style.height = w + "px";
+  draw(svg);
+  document.title = "동백 아이콘 · ready";
+</script>
+</body>
+</html>

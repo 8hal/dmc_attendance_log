@@ -5,11 +5,13 @@
   <script src="auth-guard.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a0e13">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=20261215">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261215">
   <title>동백 주간</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
   <link rel="stylesheet" href="theme.css?v=20261215a">
-  <link rel="stylesheet" href="app.css?v=20261215a">
+  <link rel="stylesheet" href="app.css?v=20261215e">
   <style>
     /* 이번 주 출석 — 요일 칸(편집). 라이트 카드 위 전용 토큰. */
     .week-dots { display: flex; gap: 6px; margin-top: 10px; }
@@ -32,8 +34,8 @@
     .mt-goal-editor .goal-input { width: 84px; padding: 8px 10px; text-align: right; }
     .mt-goal-editor .goal-unit { color: var(--on-ink-faint); }
     .mt-goal-editor .goal-msg { font-size: 12px; }
-    /* 그 날 시트 */
-    .scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 50; }
+    /* 그 날 시트 — 뒤 배경 딤은 가볍게(정보는 시트에 집중, 배경은 살짝만 가린다) */
+    .scrim { position: fixed; inset: 0; background: var(--overlay); z-index: 50; }
     .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; background: var(--surface); border-radius: 20px 20px 0 0; padding: 10px 18px 26px; box-shadow: 0 -8px 30px rgba(0,0,0,.28); max-height: 84vh; overflow-y: auto; }
     .sheet[hidden], .scrim[hidden] { display: none; }
     .sheet-grab { width: 40px; height: 4px; border-radius: 999px; background: var(--line); margin: 4px auto 12px; }
@@ -121,7 +123,7 @@
   </div>
 
   <script src="tabbar.js?v=20261215a"></script>
-  <script src="photos.js?v=20261215d"></script>
+  <script src="photos.js?v=20261215e"></script>
   <script>
   const API = "/api/dongbaek";
   const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];

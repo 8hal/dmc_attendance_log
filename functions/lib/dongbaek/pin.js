@@ -35,7 +35,8 @@ export function createPinSecret(pin) {
     pinHash: hashPin(pin, salt),
     fails: 0,
     lockedUntil: 0,
-    rememberHash: "",
+    // 기기 토큰은 여러 개를 둔다(아래) — 예전 단일 rememberHash 필드는 옛 문서 호환용으로만 읽는다.
+    rememberHashes: [],
   };
 }
 
@@ -66,7 +67,26 @@ export function hashRememberToken(token) {
   return createHash("sha256").update(String(token)).digest("hex");
 }
 
+// 기기 토큰은 닉네임당 여러 개를 허용한다 — 폰·PC에서 각각 로그인해도 이전 기기가 로그아웃되지 않는다.
+// (예전엔 rememberHash 하나만 둬, 다른 기기에서 PIN 로그인하면 이전 기기 토큰이 무효가 됐다.
+//  그 결과 사진 업로드 같은 쓰기 동작만 401로 풀리는 문제가 있었다.)
+export const REMEMBER_TOKEN_LIMIT = 5;
+
+// 저장된 토큰 해시 목록 — 새 필드 rememberHashes(배열)와 옛 단일 필드 rememberHash 둘 다 인정한다.
+export function rememberHashesOf(record) {
+  const list = Array.isArray(record && record.rememberHashes) ? record.rememberHashes.slice() : [];
+  if (record && record.rememberHash) list.push(record.rememberHash); // 옛 문서 호환
+  return list.filter(Boolean);
+}
+
+// 새 기기 토큰 해시를 목록 앞에 추가하고 오래된 것은 버린다(최대 REMEMBER_TOKEN_LIMIT개). 옛 단일 필드는 비운다.
+export function addRememberToken(record, token) {
+  const hash = hashRememberToken(token);
+  const list = [hash, ...rememberHashesOf(record).filter((h) => h !== hash)].slice(0, REMEMBER_TOKEN_LIMIT);
+  return { ...record, rememberHashes: list, rememberHash: "" };
+}
+
 export function rememberMatches(record, token) {
-  if (!record || !record.rememberHash || !token) return false;
-  return hashesMatch(record.rememberHash, hashRememberToken(token));
+  if (!record || !token) return false;
+  return rememberHashesOf(record).some((h) => hashesMatch(h, hashRememberToken(token)));
 }

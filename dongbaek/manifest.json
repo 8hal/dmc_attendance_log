@@ -5,20 +5,26 @@
   "start_url": "/dongbaek/",
   "scope": "/dongbaek/",
   "display": "standalone",
-  "background_color": "#f7feff",
+  "background_color": "#0a0e13",
   "theme_color": "#000000",
   "icons": [
     {
-      "src": "/dongbaek/assets/icon-192.png",
+      "src": "/dongbaek/assets/icon-192.png?v=20261215",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/dongbaek/assets/icon-512.png",
+      "src": "/dongbaek/assets/icon-512.png?v=20261215",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/dongbaek/assets/icon-maskable-512.png?v=20261215",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

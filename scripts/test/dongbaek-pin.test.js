@@ -48,10 +48,41 @@ describe("dongbaek pin", async () => {
     assert.equal(pin.confirmPinError("12", "12"), "PIN은 숫자 4자리입니다.");
     const secret = pin.createPinSecret("9999");
     const token = pin.newRememberToken();
-    secret.rememberHash = pin.hashRememberToken(token);
-    assert.equal(pin.rememberMatches(secret, token), true);
-    assert.equal(pin.rememberMatches(secret, "9999"), false);
+    const record = pin.addRememberToken(secret, token);
+    assert.equal(pin.rememberMatches(record, token), true);
+    assert.equal(pin.rememberMatches(record, "9999"), false);
     assert.equal(token.includes("9999"), false);
+  });
+
+  it("keeps several device tokens alive at once (다중 기기)", () => {
+    let record = pin.createPinSecret("9999");
+    const phone = pin.newRememberToken();
+    const pc = pin.newRememberToken();
+    record = pin.addRememberToken(record, phone);
+    record = pin.addRememberToken(record, pc);
+    // 두 기기 모두 살아 있다 — PC 로그인이 폰을 로그아웃시키지 않는다.
+    assert.equal(pin.rememberMatches(record, phone), true);
+    assert.equal(pin.rememberMatches(record, pc), true);
+    assert.equal(pin.rememberMatches(record, pin.newRememberToken()), false);
+    assert.equal(pin.rememberHashesOf(record).length, 2);
+  });
+
+  it("caps stored tokens and still honors a legacy single rememberHash", () => {
+    let record = pin.createPinSecret("9999");
+    const issued = [];
+    for (let i = 0; i < pin.REMEMBER_TOKEN_LIMIT + 2; i += 1) {
+      const t = pin.newRememberToken();
+      issued.push(t);
+      record = pin.addRememberToken(record, t);
+    }
+    assert.equal(pin.rememberHashesOf(record).length, pin.REMEMBER_TOKEN_LIMIT);
+    // 가장 최근 것들은 남고, 가장 오래된 것은 밀려난다.
+    assert.equal(pin.rememberMatches(record, issued[issued.length - 1]), true);
+    assert.equal(pin.rememberMatches(record, issued[0]), false);
+    // 옛 문서(단일 rememberHash)도 계속 인정한다.
+    const legacyToken = pin.newRememberToken();
+    const legacy = { ...pin.createPinSecret("9999"), rememberHash: pin.hashRememberToken(legacyToken), rememberHashes: [] };
+    assert.equal(pin.rememberMatches(legacy, legacyToken), true);
   });
 
   it("clears a PIN record on reset by dropping the stored secret", () => {

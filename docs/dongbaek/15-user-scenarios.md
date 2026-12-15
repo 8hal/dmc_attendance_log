@@ -31,6 +31,7 @@
 **회원 (U1~U5).**
 - **PIN**(숫자 4자리)은 **가입할 때 한 번 만들고**, 새 기기에서 **로그인할 때만** 쓴다. 출석에는 쓰지 않는다(10 §2.2).
 - 이 기기의 로그인 상태는 **기기 토큰**(`rememberToken`, `localStorage["dongbaek-device"]`)이다.
+- **기기 토큰은 닉네임당 여러 개다**(최대 5개, `dongbaek_pins.rememberHashes`). 폰·PC에서 각각 로그인해도 서로 로그아웃되지 않는다 — 로그인은 **그 기기에 토큰을 새로 추가**할 뿐 이전 기기 토큰을 무효화하지 않는다. (옛 문서의 단일 `rememberHash`도 계속 인정한다.)
 - 로그인 = 같은 "목록 선택 → PIN" 화면(`join.html`). 서버가 `list-participants`의 `joined`(=PIN 보유)를 보고 **가입/로그인을 분기**한다.
 - 관련 액션: `list-participants`(공개) · `join` · `login` · `set-pin` · `reset-pin`(운영진) · `save-goal` · `my-status`.
 
