@@ -12,6 +12,30 @@
   <link rel="stylesheet" href="app.css?v=20261215a">
   <style>
     .stat-line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 9px 0; border-top: 1px solid var(--line-2); }
+
+    /* 활동 목록: 단위는 머리글에 한 번만, 숫자는 오른쪽 정렬 열로 맞춘다 */
+    .act-table { margin-top: 2px; }
+    .act-head, .act-row {
+      display: grid;
+      grid-template-columns: minmax(64px, 1fr) 64px 58px 52px;
+      align-items: baseline;
+      gap: 8px;
+      padding: 7px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .act-head {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--faint);
+      letter-spacing: 0.01em;
+      padding-bottom: 2px;
+    }
+    .act-head span:not(:first-child), .act-row span:not(:first-child) { text-align: right; }
+    .act-row { border-top: 1px solid var(--line-2); font-size: 14px; }
+    .act-row .d { color: var(--muted); font-size: 13px; }
+    .act-row .km { font-weight: 800; color: var(--ink); }
+    .act-row .pc, .act-row .tm { color: var(--muted); font-size: 13px; }
+    .act-row .tag { color: var(--faint); font-size: 11px; margin-left: 4px; }
     .stat-line:first-child { border-top: none; }
     .stat-line .val { font-weight: 700; color: var(--cyan-ink); }
     /* 회원 한 줄 — 안(출석)·바깥(마일리지) 동심 링. 라이트 카드 위 색을 쓴다. */
@@ -119,6 +143,26 @@
       const p = Math.round(Number(durS) / km);
       return `${Math.floor(p / 60)}'${String(p % 60).padStart(2, "0")}"/km`;
     }
+    // 활동 목록용 짧은 표기: 2026-12-14 → "12-14 (월)", 1:40:15 → "1:40", 4'58"/km → 4'58"
+    const WD = ["일", "월", "화", "수", "목", "금", "토"];
+    const TYPE_LABEL = { TRAIL_RUNNING: "트레일", TREADMILL_RUNNING: "트레드밀", TRACK_RUNNING: "트랙", ULTRA_RUN: "울트라", OBSTACLE_RUN: "장애물" };
+    function fmtDay(date) {
+      const [y, m, d] = String(date).split("-").map(Number);
+      if (!y || !m || !d) return String(date);
+      const wd = WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+      return `${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")} (${wd})`;
+    }
+    function fmtDurShort(sec) {
+      const s = Math.round(Number(sec) || 0);
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+      return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(s % 60).padStart(2, "0");
+    }
+    function fmtPaceShort(distM, durS) {
+      const km = (Number(distM) || 0) / 1000;
+      if (!km || !durS) return "";
+      const p = Math.round(Number(durS) / km);
+      return `${Math.floor(p / 60)}'${String(p % 60).padStart(2, "0")}"`;
+    }
     function dayRow(m) {
       const wrap = document.createElement("span");
       wrap.className = "week-days";
@@ -183,9 +227,22 @@
           distSeg.textContent = goalKm > 0 ? `이번 주 거리 · ${km.toFixed(1)} / ${goalKm}km` : "이번 주 거리";
           detail.append(distSeg);
           const acts = d.activities || [];
-          detail.insertAdjacentHTML("beforeend", acts.length
-            ? acts.slice(0, 15).map((a) => `<div class="stat-line"><span>${a.date} · ${a.type}</span><span class="val">${(a.dist / 1000).toFixed(2)}km · ${fmtDur(a.dur)}${fmtPace(a.dist, a.dur) ? " · " + fmtPace(a.dist, a.dur) : ""}</span></div>`).join("")
-            : '<p class="note-line">이번 주 공개한 활동이 없어요.</p>');
+          if (acts.length) {
+            const rows = acts.slice(0, 15).map((a) => {
+              const tag = a.type && !/^RUNNING$/i.test(a.type)
+                ? `<span class="tag">${TYPE_LABEL[a.type] || String(a.type).replace(/_RUNNING$/i, "").replace(/_/g, " ").toLowerCase()}</span>`
+                : "";
+              return `<div class="act-row"><span class="d">${fmtDay(a.date)}${tag}</span>`
+                + `<span class="km">${(a.dist / 1000).toFixed(1)}</span>`
+                + `<span class="pc">${fmtPaceShort(a.dist, a.dur) || "—"}</span>`
+                + `<span class="tm">${fmtDurShort(a.dur)}</span></div>`;
+            }).join("");
+            detail.insertAdjacentHTML("beforeend",
+              '<div class="act-table"><div class="act-head"><span>날짜</span><span>km</span><span>페이스</span><span>시간</span></div>'
+              + rows + "</div>");
+          } else {
+            detail.insertAdjacentHTML("beforeend", '<p class="note-line">이번 주 공개한 활동이 없어요.</p>');
+          }
         } else {
           detail.insertAdjacentHTML("beforeend", '<p class="note-line">이번 주 거리는 공개하지 않았어요.</p>');
         }
