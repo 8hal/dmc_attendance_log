@@ -41,13 +41,19 @@ export function computeSnapshot(config, participants, attendanceRecords, excepti
     byNickname[nick].attendanceDays += 1;
   }
 
-  // 예외 기록 (승인된 예외만 점수로 센다)
+  // 예외 기록 (승인된 예외만 점수로 센다). 예외는 날짜별 문서라 닉네임+날짜로 중복을 막는다.
+  const seenExc = new Set();
   for (const e of exceptionRecords || []) {
     const nick = e.nickname;
     if (!byNickname[nick]) continue;
     if (!exceptionCountsForScore(e)) continue;
-    byNickname[nick].exceptionDays += (e.dates || []).length;
-    byNickname[nick].exceptionScore += (e.dates || []).length * 0.5;
+    for (const d of e.dates || []) {
+      const key = nick + "|" + String(d).slice(0, 10);
+      if (seenExc.has(key)) continue;
+      seenExc.add(key);
+      byNickname[nick].exceptionDays += 1;
+      byNickname[nick].exceptionScore += 0.5;
+    }
   }
 
   // 주간 미달 계산

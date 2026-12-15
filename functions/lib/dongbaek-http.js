@@ -493,15 +493,20 @@ async function handleDongbaekRequest(req, res) {
     });
     if (!validation.ok) return res.status(400).json({ ok: false, error: validation.error });
     const { nickname: vNick, kind: vKind, dates: vDates, reason: vReason } = validation;
-    const record = buildExceptionRecord(config, { nickname: vNick, kind: vKind, dates: vDates, reason: vReason });
-    // 각 날짜별 문서 저장 (중복 방지용 merge)
+    // 날짜마다 문서 하나 — 각 문서는 '그 날짜만' 담는다(전체 날짜 목록을 복사하지 않는다).
+    // 전체 목록을 복사하면 읽는 쪽(목록·스냅샷)이 날짜 수만큼 곱해 세어 중복된다.
     const batch = db.batch();
     for (const date of vDates) {
       const docId = exceptionDocId(config.id, vNick, date);
-      batch.set(exceptions.doc(docId), record, { merge: true });
+      const rec = buildExceptionRecord(config, { nickname: vNick, kind: vKind, dates: [date], reason: vReason });
+      batch.set(exceptions.doc(docId), rec, { merge: true });
     }
     await batch.commit();
-    return res.json({ ok: true, exception: publicException(record), dateCount: vDates.length });
+    return res.json({
+      ok: true,
+      exception: publicException(buildExceptionRecord(config, { nickname: vNick, kind: vKind, dates: vDates, reason: vReason })),
+      dateCount: vDates.length,
+    });
   }
 
   if (action === "list-exceptions") {

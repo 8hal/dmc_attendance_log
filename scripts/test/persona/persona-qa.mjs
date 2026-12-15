@@ -279,6 +279,14 @@ tc("P5 예외신청", "TC5-6", "허용되지 않은 예외 종류는 거부된�
   const r = await api("submit-exception", { body: { nickname: "바다", kind: "감기", dates: [daysAgo(1)], reason: "x" } });
   return ok(r.ok === false && /종류/.test(r.error || ""), "거부(종류)", `${r.status} ${r.error}`);
 });
+tc("P5 예외신청", "TC5-7", "여러 날짜를 신청해도 날짜마다 1건만 저장된다(중복 없음)", "write", async () => {
+  const d1 = daysAgo(-3), d2 = daysAgo(-4);
+  const sub = await api("submit-exception", { body: { nickname: "바다", kind: "부상", dates: [d1, d2], reason: "여러 날" } });
+  const list = await api("list-exceptions", { query: { nickname: "바다" } });
+  const mine = (list.exceptions || []).filter((e) => (e.dates || []).includes(d1) || (e.dates || []).includes(d2));
+  const entries = mine.reduce((s, e) => s + (e.dates || []).length, 0);
+  return ok(sub.ok === true && mine.length === 2 && entries === 2, "2 날짜 → 2건·날짜 2", `docs:${mine.length} dates:${entries}`);
+});
 
 // ─── P3. 인증 경계 ─────────────────────────────────────────────
 tc("P3 기존회원", "TC3-7", "PIN 없이 출석하면 처음 출석 안내(needsSetup)", "read", async () => {

@@ -137,14 +137,13 @@
 
   function renderHistory() {
     const el = document.getElementById("excHistory");
-    const rows = [];
+    const byDate = new Map(); // 날짜당 한 줄(문서가 날짜별로 쌓여도 중복 없이)
     for (const e of allExc) {
-      for (const d of e.dates || []) {
-        const st = e.status === "approved" ? "승인" : e.status === "rejected" ? "반려" : "대기";
-        const cls = e.status === "approved" ? "var(--ok)" : e.status === "rejected" ? "var(--danger)" : "var(--muted)";
-        rows.push({ d, kind: e.kind, st, cls });
-      }
+      const st = e.status === "approved" ? "승인" : e.status === "rejected" ? "반려" : "대기";
+      const cls = e.status === "approved" ? "var(--ok)" : e.status === "rejected" ? "var(--danger)" : "var(--muted)";
+      for (const d of e.dates || []) if (!byDate.has(d)) byDate.set(d, { d, kind: e.kind, st, cls });
     }
+    const rows = [...byDate.values()];
     rows.sort((a, b) => (a.d < b.d ? 1 : -1));
     document.getElementById("excCount").textContent = rows.length ? rows.length + "일" : "—";
     el.innerHTML = rows.length

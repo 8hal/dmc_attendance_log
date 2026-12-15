@@ -368,13 +368,23 @@
       tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#999">없음</td></tr>';
       return;
     }
-    tbody.innerHTML = filtered.slice(0, 100).map(e => {
+    const seen = new Set(); // 닉네임+날짜당 한 줄(문서가 날짜별로 쌓여도 중복 없이)
+    const rows = [];
+    for (const e of filtered) {
+      for (const d of (e.dates || [e.date]).filter(Boolean)) {
+        const key = e.nickname + "|" + d;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        rows.push({ e, d });
+      }
+    }
+    tbody.innerHTML = rows.slice(0, 100).map(({ e, d }) => {
       const reason = e.reason ? e.reason : (e.reason === "" ? "-" : `<em style="color:#999">비공개</em>`);
       return `<tr>
         <td>${esc(e.nickname)}</td>
         <td><span class="badge ok">${esc(e.kind)}</span></td>
-        <td>${(e.dates || [e.date]).filter(Boolean).join(", ")}</td>
-        <td>${e.score}</td>
+        <td>${d}</td>
+        <td>0.5</td>
         <td>${reason}</td>
       </tr>`;
     }).join("");
