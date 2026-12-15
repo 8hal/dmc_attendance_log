@@ -61,7 +61,7 @@ const cssNum = (name, fallback) => {
   const n = parseFloat(raw);
   return Number.isFinite(n) ? n : fallback;
 };
-const RING_R = cssNum("--ring-in-r", 9);          // 출석(안쪽) 3호 — 작게 잡아 가운데 구멍을 줄인다
+const RING_R = cssNum("--ring-in-r", 12.3);       // 출석(안쪽) 3호 — 바깥과 간격 거의 없게
 const RING_OUT_R = cssNum("--ring-out-r", 16.5);  // 마일리지(바깥) 한 바퀴
 const RING_ARCS = 3;
 const ARC_SPAN = cssNum("--ring-arc-span", 114);  // 120도에서 6도 틈을 둬 '3개'로 읽히게

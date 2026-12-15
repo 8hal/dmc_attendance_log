@@ -26,3 +26,4 @@
 {"ts":"2026-12-15","area":"auth","decision":"기기 토큰은 닉네임당 여러 개를 둔다(최대 5개) — 한 기기에서 로그인해도 다른 기기의 토큰이 무효가 되지 않는다(예전엔 단일 rememberHash를 덮어써 이전 기기가 풀렸다). 저장은 rememberHashes 배열, 옛 단일 rememberHash도 계속 인정.","sets":{"policies.pinUsage.multiDeviceTokens":true}}
 {"ts":"2026-12-15","area":"design","decision":"주차 링(동심 2겹)의 기하·두께·색을 theme.css의 --ring-* 토큰으로 단일화한다 — 홈 히어로(app.js)·팀 탭·주차 링이 공용 ring.js로 같은 값을 쓰고, 화면 간 드리프트는 dongbaek-ring-tokens 테스트가 막는다."}
 {"ts":"2026-12-15","area":"design","decision":"주차 링의 안쪽·바깥 두께를 하나(--ring-w 3.6)로 통일한다 — 예전엔 안쪽 4.6 / 바깥 3.2로 달랐다. 홈·팀·주차 링·앱 아이콘이 모두 이 값 하나를 쓴다."}
+{"ts":"2026-12-15","area":"design","decision":"주차 링 안쪽 반지름을 12.3으로 키워 바깥 링과 간격을 거의 없게 붙인다(애플 헬스식). 7/7이면 홈 히어로와 공용 DBRing 모두 가운데 금색 동백꽃을 그린다."}

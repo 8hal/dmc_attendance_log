@@ -13,11 +13,14 @@
   function tokens() {
     return {
       vb: num("--ring-vb", 48),
-      rIn: num("--ring-in-r", 9),
+      rIn: num("--ring-in-r", 12.3),
       rOut: num("--ring-out-r", 16.5),
       w: num("--ring-w", 3.6),
       span: num("--ring-arc-span", 114),
       gap: num("--ring-arc-gap", 3),
+      fCy: num("--ring-flower-cy", 21),
+      fRx: num("--ring-flower-rx", 1.5),
+      fRy: num("--ring-flower-ry", 2.6),
     };
   }
   const T = tokens();
@@ -92,6 +95,20 @@
       if (fo > 0.001) {
         svg.append(styled(el("path", { d }), { stroke: overColor, width: t.w, dash: `${(LEN * fo).toFixed(2)} ${(LEN + 4).toFixed(2)}` }));
       }
+    }
+
+    // 7/7(풀출석)이면 가운데에 동백꽃이 피어난다 — 홈 히어로(.sprout)와 같은 꽃잎 5장·금색.
+    if (full) {
+      const g = el("g", {});
+      for (let i = 0; i < 5; i += 1) {
+        const petal = el("ellipse", { cx, cy: t.fCy, rx: t.fRx, ry: t.fRy, transform: `rotate(${(i * 72).toFixed(1)} ${cx} ${cy})` });
+        petal.style.fill = "var(--stage-full)";
+        g.append(petal);
+      }
+      const core = el("circle", { cx, cy, r: 1.4 });
+      core.style.fill = "var(--stage-base)";
+      g.append(core);
+      svg.append(g);
     }
     return svg;
   }

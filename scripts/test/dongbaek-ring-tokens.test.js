@@ -23,7 +23,7 @@ describe("동백 주차 링 토큰", () => {
 
   it("theme.css가 링 기하·두께 토큰을 정의한다", () => {
     assert.equal(token(theme, "ring-vb"), 48);
-    assert.equal(token(theme, "ring-in-r"), 9);
+    assert.equal(token(theme, "ring-in-r"), 12.3);
     assert.equal(token(theme, "ring-out-r"), 16.5);
     assert.equal(token(theme, "ring-w"), 3.6); // 안쪽·바깥 공통 두께(하나로 통일)
     assert.equal(token(theme, "ring-arc-span"), 114);
