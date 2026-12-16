@@ -1170,6 +1170,16 @@ async function handleDongbaekRequest(req, res) {
       const payload = publicSummary(summarizeCheckIn(config, targetDate, next, restDays), pin, now);
       return res.json({ ok: true, removed: true, ...payload });
     }
+    // 이 날에 예외가 신청돼 있으면 — 예외를 취소하고 출석할지 묻는다(운영진은 바로 취소하고 진행).
+    const excRef = exceptions.doc(exceptionDocId(config.id, nickname, targetDate));
+    const excSnap = await excRef.get();
+    if (excSnap.exists && (excSnap.data().status || "approved") !== "rejected") {
+      if (body.cancelException === true || isAdmin) {
+        await excRef.delete();
+      } else {
+        return res.json({ ok: false, needsExceptionCancel: true, exceptionKind: excSnap.data().kind || null, error: "이 날은 예외 신청돼 있어요. 예외를 취소하고 출석할까요?" });
+      }
+    }
     let record;
     try {
       record = buildAttendanceRecord(config, nickname, targetDate, restDays);

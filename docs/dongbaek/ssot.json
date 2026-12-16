@@ -83,7 +83,8 @@
       "requiresApproval": true,
       "modify": "delete-and-resubmit",
       "duplicate": "blocked-unless-rejected",
-      "memberDelete": "own-before-week-close"
+      "memberDelete": "own-before-week-close",
+      "checkInOnException": "ask-to-cancel"
     },
     "pinUsage": {
       "_comment": "PIN은 로그인할 때 쓴다. 출석할 때마다 입력하지 않는다 — 회원은 기기 토큰(rememberToken)으로 알아본다. 토큰이 안 맞으면 로그인 화면으로 보낸다.",

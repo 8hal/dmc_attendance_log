@@ -440,11 +440,15 @@
     const remove = stateOf(date) === "attend";
     btn.disabled = true; btn.textContent = remove ? "취소하는 중…" : "저장하는 중…";
     try {
-      const res = await fetch(`${API}?action=check-in`, {
+      const post = (extra) => fetch(`${API}?action=check-in`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nickname: dev.nickname, rememberToken: dev.token, date, remove }),
-      });
-      const data = await res.json();
+        body: JSON.stringify({ nickname: dev.nickname, rememberToken: dev.token, date, remove, ...extra }),
+      }).then((r) => r.json().then((data) => ({ res: r, data })));
+      let { res, data } = await post({});
+      if (data && data.needsExceptionCancel) {
+        if (!confirm("이 날은 예외 신청돼 있어요. 예외를 취소하고 출석할까요?")) { btn.disabled = false; btn.textContent = remove ? "출석 취소" : "출석 남기기"; return; }
+        ({ res, data } = await post({ cancelException: true }));
+      }
       if (!res.ok || !data.ok) { stateEl.textContent = data.error || "저장하지 못했어요."; btn.disabled = false; btn.textContent = remove ? "출석 취소" : "출석 남기기"; return; }
       if (data.rememberToken) localStorage.setItem("dongbaek-device", JSON.stringify({ nickname: dev.nickname, token: data.rememberToken }));
       dropCache();

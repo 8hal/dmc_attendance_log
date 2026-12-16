@@ -293,12 +293,16 @@ cta.addEventListener("click", async () => {
   cta.disabled = true;
   paint(null, "저장하는 중…");
   try {
-    const res = await fetch(`${API}?action=check-in`, {
+    const post = (extra) => fetch(`${API}?action=check-in`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nickname: device.nickname, rememberToken: device.token, remember: true }),
-    });
-    const data = await res.json();
+      body: JSON.stringify({ nickname: device.nickname, rememberToken: device.token, remember: true, ...extra }),
+    }).then((r) => r.json().then((data) => ({ res: r, data })));
+    let { res, data } = await post({});
+    if (data && data.needsExceptionCancel) {
+      if (!confirm("이 날은 예외 신청돼 있어요. 예외를 취소하고 출석할까요?")) { cta.disabled = false; loadSaved(); return; }
+      ({ res, data } = await post({ cancelException: true }));
+    }
     if (!res.ok || !data.ok) {
       // 기기 토큰이 서버와 안 맞음 — 출석 경로에서 PIN을 묻지 않고 새 기기 로그인으로 보낸다.
       if (data.needsSetup) {

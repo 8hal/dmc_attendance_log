@@ -186,7 +186,7 @@ tc("P8 수동거리", "TC8-4", "사진 인식(OCR)은 키가 없으면 no-key �
 // ─── P5. 예외 신청 회원 ──────────────────────────────────────────
 tc("P5 예외신청", "TC5-1", "예외 신청(submit-exception)", "write", async () => {
   const r = await api("submit-exception", {
-    body: { nickname: "바다", kind: "부상", dates: [daysAgo(1)], reason: "발목", rememberToken: token },
+    body: { nickname: "바다", kind: "부상", dates: [daysAgo(-2)], reason: "발목", rememberToken: token },
   });
   return ok(r.ok === true, "접수 ok", JSON.stringify(r).slice(0, 100));
 });
@@ -238,7 +238,7 @@ tc("P6 운영진", "TC6-5", "운영진이 명단에 회원을 추가하면 명�
 tc("P6 운영진", "TC6-6", "예외를 승인하면 그 주 점수에 0.5점이 반영된다", "write", async () => {
   const before = await api("my-weeks", { query: { nickname: "바다" } });
   const b1 = (before.weeks || []).find((w) => w.number === 1);
-  const rev = await adminApi("review-exception", { nickname: "바다", dates: [daysAgo(1)], decision: "approve" });
+  const rev = await adminApi("review-exception", { nickname: "바다", dates: [daysAgo(-2)], decision: "approve" });
   const after = await api("my-weeks", { query: { nickname: "바다" } });
   const a1 = (after.weeks || []).find((w) => w.number === 1);
   return ok(rev.ok && Number(a1?.score) > Number(b1?.score || 0), "0.5 반영(1주차)", `before:${b1?.score} after:${a1?.score} rev:${rev.ok}`);
@@ -357,6 +357,21 @@ tc("P6 운영진", "TC6-12", "운영진이 지난 날짜 출석을 대신 남기
   const del = await adminApi("check-in", { nickname: "가람", date: d, remove: true });
   const sum2 = await api("summary", { query: { nickname: "가람", date: d } });
   return ok(set.ok && sum.already === true && del.ok && del.removed === true && sum2.already === false, "대신 남기기/취소", `set:${set.ok} already:${sum.already} del:${del.removed} after:${sum2.already}`);
+});
+
+// ─── P3. 예외 날짜 출석 확인 ──────────────────────────────
+tc("P3 기존회원", "TC3-11", "예외가 있는 날에 출석하면 예외 취소를 묻는다", "write", async () => {
+  const d = daysAgo(1); // 12-21
+  await api("submit-exception", { body: { nickname: "바다", kind: "부상", dates: [d], reason: "확인 테스트", rememberToken: token } });
+  const r = await api("check-in", { body: { nickname: "바다", date: d, rememberToken: token } });
+  return ok(r.ok === false && r.needsExceptionCancel === true, "needsExceptionCancel", `${r.status} ${JSON.stringify(r).slice(0, 90)}`);
+});
+tc("P3 기존회원", "TC3-12", "확인하면 예외를 취소하고 출석한다", "write", async () => {
+  const d = daysAgo(1);
+  const r = await api("check-in", { body: { nickname: "바다", date: d, rememberToken: token, cancelException: true } });
+  const list = await api("list-exceptions", { query: { nickname: "바다" } });
+  const still = (list.exceptions || []).some((e) => (e.dates || []).includes(d));
+  return ok(r.ok === true && !still, "출석 ok · 예외 삭제됨", `ok:${r.ok} still:${still}`);
 });
 
 const results = [];
