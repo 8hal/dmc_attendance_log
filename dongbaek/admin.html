@@ -242,11 +242,13 @@
     const ad = await api("list-exceptions");
     exceptions = (ad.ok ? ad.exceptions : []);
 
-    const active = participants.filter(p => p.active);
-    const inactive = participants.filter(p => !p.active);
+    // 집계는 가입자(PIN 보유)만 센다 — 동마클 명단 일괄 등록분(미가입)은 세지 않는다.
+    const joined = participants.filter(p => p.joined);
+    const active = joined.filter(p => p.active);
+    const inactive = joined.filter(p => !p.active);
 
     document.getElementById("statRow").innerHTML = `
-      <div class="stat-card"><div class="num">${participants.length}</div><div class="label">전체 참가</div></div>
+      <div class="stat-card"><div class="num">${joined.length}</div><div class="label">가입자</div></div>
       <div class="stat-card"><div class="num">${active.length}</div><div class="label">활동</div></div>
       <div class="stat-card"><div class="num">${inactive.length}</div><div class="label">이탈</div></div>
       <div class="stat-card"><div class="num">${exceptions.length}</div><div class="label">예외 건</div></div>

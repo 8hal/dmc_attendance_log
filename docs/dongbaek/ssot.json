@@ -110,6 +110,10 @@
       "errorInToast": false,
       "nativeDialogs": "forbidden"
     },
+    "aggregation": {
+      "_comment": "집계는 가입자(PIN 보유)만 센다. 동마클 명단을 일괄 등록해도(동백 참가자 문서) 참가자 수로 세지 않는다 — 여럿이 가입 전에는 0명. 회원 화면(팀)도 가입자만 보여 준다.",
+      "counts": "joined-only"
+    },
     "allowedScoreTokens": ["0점", "1점", "0.5점", "3점"],
     "forbiddenPhrases": ["주3회", "3회", "벌점", "미정", "추후공지", "TBD", "자리표시", "가안", "placeholder", "출석(PIN)", "출석 (PIN)"],
     "finePolicy": {
