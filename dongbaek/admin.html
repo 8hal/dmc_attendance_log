@@ -271,10 +271,12 @@
   // ─── 참가자 ───
   window.renderParticipants = function() {
     const q = document.getElementById("searchPart").value.trim().toLowerCase();
-    const filtered = q ? participants.filter(p => p.nickname.toLowerCase().includes(q)) : participants;
+    const joinedList = participants.filter(p => p.joined); // 참가자 = 가입자(PIN 보유)만
+    const filtered = q ? joinedList.filter(p => p.nickname.toLowerCase().includes(q)) : joinedList;
     const tbody = document.getElementById("partTbody");
     if (filtered.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999">결과 없음</td></tr>';
+      const msg = joinedList.length === 0 ? "아직 가입자가 없어요." : "결과 없음";
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#999">${msg}</td></tr>`;
       return;
     }
     tbody.innerHTML = filtered.map(p => {
@@ -347,7 +349,7 @@
 
   window.exportCsv = function() {
     const rows = [["닉네임","팀","합류일","이탈일","상태"]];
-    for (const p of participants) {
+    for (const p of participants.filter(x => x.joined)) {
       rows.push([p.nickname, p.team || "", p.joinDate, p.leaveDate || "", p.active ? "참가" : "이탈"]);
     }
     const csv = rows.map(r => r.map(v => `"${v}"`).join(",")).join("\n");
