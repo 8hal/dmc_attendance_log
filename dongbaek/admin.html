@@ -13,18 +13,19 @@
   <link rel="stylesheet" href="app.css?v=20261215j">
   <style>
     .shell { max-width: 820px; margin: 0 auto; padding-bottom: 32px; }
-    /* 출석 — 회원 × 날짜(춘백식, 모바일 우선) */
-    .wk-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    /* 출석 — 회원 × 날짜(춘백식). 날짜는 머리글 한 번만. */
+    .wk-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
     .wk-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
     .wk-legend i.st-attend { background: var(--ok); } .wk-legend i.st-exc { background: #d97706; }
     .wk-legend i.st-miss { background: var(--danger); } .wk-legend i.st-off { border: 1.5px dashed var(--muted); }
-    .wk-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
-    .wk-top { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 14px; }
-    .wk-team { color: var(--muted); font-size: 12px; }
-    .wk-score { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 700; }
-    .wk-days { display: flex; gap: 6px; flex-wrap: wrap; }
-    .wk-chip { display: inline-flex; flex-direction: column; align-items: center; min-width: 34px; padding: 4px 0; border-radius: 8px; font-size: 11px; font-weight: 700; line-height: 1.15; }
-    .wk-chip b { font-size: 12px; font-weight: 800; }
+    .wk-wrap { overflow-x: auto; }
+    .wk-grid { border-collapse: collapse; width: 100%; font-size: 13px; }
+    .wk-grid th, .wk-grid td { padding: 6px 3px; text-align: center; border-bottom: 1px solid var(--line); }
+    .wk-grid th { color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .wk-grid th small, .wk-grid td small { display: block; font-size: 10px; color: var(--faint); font-weight: 600; }
+    .wk-grid .wk-name { text-align: left; position: sticky; left: 0; background: var(--surface); white-space: nowrap; padding-right: 8px; }
+    .wk-grid .wk-score { color: var(--muted); font-weight: 700; white-space: nowrap; }
+    .wk-chip { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px; font-size: 11px; font-weight: 800; }
     .wk-chip.st-attend { background: var(--ok-bg); color: var(--ok); }
     .wk-chip.st-exc { background: #fff4e5; color: #b45309; }
     .wk-chip.st-miss { background: var(--danger-bg); color: var(--danger); }
@@ -519,21 +520,24 @@
       else if (st.e) { cls += "st-exc"; label = "예"; word = "예외 " + esc(st.e); }
       else if (d > today) { cls += "st-future"; label = "·"; word = "예정"; }
       else { cls += "st-miss"; label = "×"; word = "미출석"; }
-      return `<span class="${cls}" title="${d} ${dow(d)} · ${word}"><b>${Number(d.slice(8))}</b>${label}</span>`;
+      return `<span class="${cls}" title="${d} ${dow(d)} · ${word}">${label}</span>`;
     };
 
     const legend = '<div class="wk-legend">' +
       '<span><i class="st-attend"></i>출석</span><span><i class="st-exc"></i>예외</span>' +
       '<span><i class="st-miss"></i>미출석</span><span><i class="st-off"></i>휴무</span>' +
-      '<span>칩 위 숫자 = 날짜</span></div>';
+      '<span>칸 = 그날 상태</span></div>';
 
-    el.innerHTML = legend + names.map((n) => {
+    const head = '<tr><th class="wk-name">회원</th>' +
+      dates.map((d) => `<th>${d.slice(5).replace("-", "/")}<small>${dow(d)}</small></th>`).join("") +
+      "<th>주</th></tr>";
+    const body = names.map((n) => {
       const wk = Object.values(byDate[n]).find((x) => x.w != null) || {};
-      return `<div class="wk-card">
-        <div class="wk-top"><strong>${esc(n)}</strong>${teamOf(n) ? `<span class="wk-team">${esc(teamOf(n))}</span>` : ""}<span class="wk-score">주 ${wk.w == null ? "-" : wk.w}${wk.g == null ? "" : " / " + wk.g}</span></div>
-        <div class="wk-days">${dates.map((d) => chip(n, d)).join("")}</div>
-      </div>`;
+      return `<tr><td class="wk-name">${esc(n)}${teamOf(n) ? `<small>${esc(teamOf(n))}</small>` : ""}</td>` +
+        dates.map((d) => `<td>${chip(n, d)}</td>`).join("") +
+        `<td class="wk-score">${wk.w == null ? "-" : wk.w}${wk.g == null ? "" : "/" + wk.g}</td></tr>`;
     }).join("");
+    el.innerHTML = legend + '<div class="wk-wrap"><table class="wk-grid"><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>";
   };
 
   // 날짜 검색 — 하루의 훈련 정보 + 출석부.
