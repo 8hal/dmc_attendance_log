@@ -13,6 +13,24 @@
   <link rel="stylesheet" href="app.css?v=20261215j">
   <style>
     .shell { max-width: 820px; margin: 0 auto; padding-bottom: 32px; }
+    /* 출석 — 회원 × 날짜(춘백식, 모바일 우선) */
+    .wk-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .wk-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+    .wk-legend i.st-attend { background: var(--ok); } .wk-legend i.st-exc { background: #d97706; }
+    .wk-legend i.st-miss { background: var(--danger); } .wk-legend i.st-off { border: 1.5px dashed var(--muted); }
+    .wk-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+    .wk-top { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 14px; }
+    .wk-team { color: var(--muted); font-size: 12px; }
+    .wk-score { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .wk-days { display: flex; gap: 6px; flex-wrap: wrap; }
+    .wk-chip { display: inline-flex; flex-direction: column; align-items: center; min-width: 34px; padding: 4px 0; border-radius: 8px; font-size: 11px; font-weight: 700; line-height: 1.15; }
+    .wk-chip b { font-size: 12px; font-weight: 800; }
+    .wk-chip.st-attend { background: var(--ok-bg); color: var(--ok); }
+    .wk-chip.st-exc { background: #fff4e5; color: #b45309; }
+    .wk-chip.st-miss { background: var(--danger-bg); color: var(--danger); }
+    .wk-chip.st-off { background: var(--bg); color: var(--muted); border: 1px dashed var(--line); }
+    .wk-chip.st-future { background: var(--bg); color: var(--faint); }
+
     /* 훈련표 입력 — 춘백식 카드(모바일 우선) */
     .tk-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
     .tk-bar .tk-week { flex: 1 1 160px; min-width: 0; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
@@ -467,23 +485,55 @@
     else toast("오류: " + (data.error || ""), "error");
   };
 
-  // 출석부 — 주차별로 훈련(휴무/제목)과 그날 출석 인원을 함께 본다.
+  // 출석 — 주차 7일을 회원 단위로 본다(춘백식). 회원 한 명 = 카드 한 장, 하루 = 칩 하나.
   window.loadWeekGrid = async function() {
     const el = document.getElementById("weekGrid");
     const dates = weekDates(document.getElementById("attWeek").value);
     if (!dates.length) { el.innerHTML = '<p class="note">주차 정보가 없어요.</p>'; return; }
     el.innerHTML = '<p class="note">불러오는 중…</p>';
-    const sd = await (await fetch(`${API}?action=list-slots&dates=${dates.join(",")}`)).json();
-    const slotMap = sd.ok ? sd.slots : {};
-    const rows = [];
-    for (const d of dates) {
-      const slot = slotMap[d] || {};
-      let cell = "—";
-      if (d <= today) { const rd = await (await fetch(`${API}?action=roster&date=${d}`)).json(); if (rd.ok) cell = `${rd.summary.attended} / ${rd.summary.total}`; }
-      const train = slot.isRestDay ? '<span class="badge inactive">휴무</span>' : '<span class="badge ok">훈련</span>';
-      rows.push(`<tr><td>${d}</td><td>${dow(d)}</td><td>${train}</td><td>${esc(slot.title || "")}</td><td>${cell}</td></tr>`);
-    }
-    el.innerHTML = '<table><thead><tr><th>날짜</th><th>요일</th><th>훈련</th><th>제목</th><th>출석</th></tr></thead><tbody>' + rows.join("") + "</tbody></table>";
+    const [sd, ...rosters] = await Promise.all([
+      fetch(`${API}?action=list-slots&dates=${dates.join(",")}`).then((r) => r.json()),
+      ...dates.map((d) => fetch(`${API}?action=roster&date=${d}`).then((r) => r.json())),
+    ]);
+    const slotMap = (sd && sd.ok ? sd.slots : {}) || {};
+
+    // 회원(가입자) 집합 + (회원 × 날짜) 상태
+    const names = [], seen = new Set(), byDate = {};
+    rosters.forEach((rd, i) => {
+      if (!rd || !rd.ok) return;
+      const d = dates[i];
+      for (const m of rd.members || []) {
+        if (!seen.has(m.nickname)) { seen.add(m.nickname); names.push(m.nickname); byDate[m.nickname] = {}; }
+        byDate[m.nickname][d] = { a: m.attendedToday === true, e: m.exceptionToday || "", w: m.weekScore, g: m.weekGoal };
+      }
+    });
+    if (!names.length) { el.innerHTML = '<p class="note">가입자가 없어요.</p>'; return; }
+    names.sort((a, b) => a.localeCompare(b));
+    const teamOf = (n) => (participants.find((p) => p.nickname === n) || {}).team || "";
+
+    const chip = (n, d) => {
+      const slot = slotMap[d] || {}, st = byDate[n][d] || {};
+      let cls = "wk-chip ", label, word;
+      if (slot.isRestDay) { cls += "st-off"; label = "휴"; word = "휴무"; }
+      else if (st.a) { cls += "st-attend"; label = "출"; word = "출석"; }
+      else if (st.e) { cls += "st-exc"; label = "예"; word = "예외 " + esc(st.e); }
+      else if (d > today) { cls += "st-future"; label = "·"; word = "예정"; }
+      else { cls += "st-miss"; label = "×"; word = "미출석"; }
+      return `<span class="${cls}" title="${d} ${dow(d)} · ${word}"><b>${Number(d.slice(8))}</b>${label}</span>`;
+    };
+
+    const legend = '<div class="wk-legend">' +
+      '<span><i class="st-attend"></i>출석</span><span><i class="st-exc"></i>예외</span>' +
+      '<span><i class="st-miss"></i>미출석</span><span><i class="st-off"></i>휴무</span>' +
+      '<span>칩 위 숫자 = 날짜</span></div>';
+
+    el.innerHTML = legend + names.map((n) => {
+      const wk = Object.values(byDate[n]).find((x) => x.w != null) || {};
+      return `<div class="wk-card">
+        <div class="wk-top"><strong>${esc(n)}</strong>${teamOf(n) ? `<span class="wk-team">${esc(teamOf(n))}</span>` : ""}<span class="wk-score">주 ${wk.w == null ? "-" : wk.w}${wk.g == null ? "" : " / " + wk.g}</span></div>
+        <div class="wk-days">${dates.map((d) => chip(n, d)).join("")}</div>
+      </div>`;
+    }).join("");
   };
 
   // 날짜 검색 — 하루의 훈련 정보 + 출석부.
