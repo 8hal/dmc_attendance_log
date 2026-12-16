@@ -68,6 +68,21 @@
 - **Surface-First** — 화면 종류를 먼저 한 줄로 선언하고 시작한다. 동백 홈은 **Command/Operate**(행동 유도), 팀은 **Monitor**(상태 관찰). **히어로 + 3카드 조합은 Decide/Learn에서만 옳다** — 다른 화면에서 그 조합이 나오면 그게 AI 디자인 상투구의 1번 신호다.
 - **Slop Diagnostic 10가지**(점수화) — 기술 그라디언트, 기본 보라색, 동일 무게 기능 3카드, 좌측 색 띠, 근거 없는 블러, 장식용 거대 숫자, 아이콘 토퍼, 무조건 중앙 정렬, 기본 폰트, **화면 종류와 안 맞는 구성**. 동백의 "하지 않는 것"과 크게 겹친다.
 
+## 6. 피드백 방식 — 토스트 / 인라인 / 모달 (표준)
+
+같은 "저장됨"을 화면마다 토스트·안내 문구·팝업으로 다르게 알리면 사용자는 매번 다른 걸 확인하게 된다. **어떤 방식으로 알릴지 정해 둔다**(원칙 11).
+
+- **Inline** — 문제가 한 필드/한 영역에 속하고 고쳐질 때까지 남는다. **폼 검증은 인라인이 기본**(NN/g: "inline validation whenever possible", 필드 옆). **오류를 토스트에 넣지 않는다** — 사라지면 사용자가 원인을 못 본다(모바일 실측 사례: 5초 뒤 사라진 오류를 못 보고 5분 대기).
+- **Toast** — 이미 일어난 일의 확인. 행동이 필요 없고 스스로 사라진다. **필수 행동을 토스트에 담지 않는다.**
+- **Banner** — 페이지/계정 전반에 걸친, 조건이 바뀔 때까지 남는 상태(오프라인 등).
+- **Modal** — 사용자가 결정하지 않으면 계속할 수 없을 때만. **정보 전달용 모달은 금지**(결정이 없으면 그냥 장애물).
+
+핵심 질문 둘: **사용자가 행동해야 하나? / 메시지가 곧 거짓이 되나?** → 한 필드=인라인 · 이미 일어난 확인=토스트 · 페이지 전체·지속=배너 · 결정 못 하면 못 감=모달.
+
+출처: [NN/g — 10 Design Guidelines for Reporting Errors in Forms](https://www.nngroup.com/articles/errors-forms-design-guidelines/) · [NN/g — Error-Message Guidelines](https://www.nngroup.com/articles/error-message-guidelines/) · [Infor — Notification](https://design.infor.com/patterns/interactions/notification/) · [Lightning Design System — Interface feedback](https://www.lightningdesignsystem.com/guidelines/notifications/interface-feedback/patterns/) · [Siemens iX — Messaging](https://ix.siemens.io/blog/messaging) · [Toast vs Banner 결정표](https://brainy.ink/paper/toast-vs-banner) · [Carbon — Notifications](https://www.carbondesignsystem.com/building-blocks/core/patterns/notifications)
+
+**동백 현황(혼재)**: `admin`=자체 토스트 / `photos.js`=공용 `.db-toast` / `exception`=`.exc-msg` 인라인 / `my`·`index`=상태 줄 / `calendar`·`more`=`alert` / 삭제·연동해제·로그인초기화=`confirm`(네이티브). → 원칙 11에 맞춰 **토스트·인라인·앱 모달**로 통일한다.
+
 ---
 
 ## 권고 (다음 행동)

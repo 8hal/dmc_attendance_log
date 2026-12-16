@@ -101,6 +101,15 @@
       "password": false,
       "checkAction": "admin-check"
     },
+    "feedback": {
+      "_comment": "피드백 방식 결정 — 결과 확인=토스트, 폼 검증 오류=인라인(토스트 금지), 되돌릴 수 없는 결정=앱 내 모달, 지속 상태=화면 문구. 네이티브 alert/confirm/prompt 금지.",
+      "success": "toast",
+      "validationError": "inline",
+      "nonReversibleConfirm": "app-modal",
+      "persistentState": "screen-text",
+      "errorInToast": false,
+      "nativeDialogs": "forbidden"
+    },
     "allowedScoreTokens": ["0점", "1점", "0.5점", "3점"],
     "forbiddenPhrases": ["주3회", "3회", "벌점", "미정", "추후공지", "TBD", "자리표시", "가안", "placeholder", "출석(PIN)", "출석 (PIN)"],
     "finePolicy": {
