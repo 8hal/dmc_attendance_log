@@ -81,7 +81,7 @@
 
 출처: [NN/g — 10 Design Guidelines for Reporting Errors in Forms](https://www.nngroup.com/articles/errors-forms-design-guidelines/) · [NN/g — Error-Message Guidelines](https://www.nngroup.com/articles/error-message-guidelines/) · [Infor — Notification](https://design.infor.com/patterns/interactions/notification/) · [Lightning Design System — Interface feedback](https://www.lightningdesignsystem.com/guidelines/notifications/interface-feedback/patterns/) · [Siemens iX — Messaging](https://ix.siemens.io/blog/messaging) · [Toast vs Banner 결정표](https://brainy.ink/paper/toast-vs-banner) · [Carbon — Notifications](https://www.carbondesignsystem.com/building-blocks/core/patterns/notifications)
 
-**동백 현황(혼재)**: `admin`=자체 토스트 / `photos.js`=공용 `.db-toast` / `exception`=`.exc-msg` 인라인 / `my`·`index`=상태 줄 / `calendar`·`more`=`alert` / 삭제·연동해제·로그인초기화=`confirm`(네이티브). → 원칙 11에 맞춰 **토스트·인라인·앱 모달**로 통일한다.
+**동백 적용(2026-12)**: 공용 `dongbaek/toast.js`(`window.DBToast`·`window.DBConfirm`)로 통일했다 — 결과 확인=토스트, 폼 검증 오류=인라인, 되돌릴 수 없는 결정(삭제·연동 해제·로그인 초기화·예외 취소하고 출석)=앱 내 모달, 지속 오류=인라인(예: 주차 링 로드 실패 → `#cal-note`). 네이티브 `alert`/`confirm`/`prompt` **0건**(검수: `grep`).
 
 ---
 

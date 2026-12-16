@@ -90,6 +90,7 @@
   </div>
   <script src="tabbar.js?v=20261215a"></script>
   <script src="cache.js?v=20261215j"></script>
+  <script src="toast.js?v=20261216a"></script>
   <script src="photos.js?v=20261215e"></script>
   <script src="ring.js?v=20261215k"></script>
   <script>
@@ -243,7 +244,7 @@
             await DBPhotos.pickAndUpload({ nickname: dev.nickname, date: today, index: mineToday.length });
             loadPhotos();
           } catch (err) {
-            alert(err.message || "업로드 실패");
+            window.DBToast(err.message || "업로드 실패", "error");
           }
         },
       });

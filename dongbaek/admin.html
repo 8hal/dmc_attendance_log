@@ -42,7 +42,6 @@
     .toolbar button, .modal-actions button { padding: 9px 16px; border: none; border-radius: var(--r-sm); background: var(--ink); color: var(--on-ink); cursor: pointer; font: inherit; font-weight: 700; font-size: 13px; }
     .toolbar button.danger, button.danger { background: var(--danger); }
     .toolbar button.small { padding: 5px 11px; font-size: 12px; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
-    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--on-ink); padding: 11px 20px; border-radius: 999px; font-size: 13px; z-index: 100; display: none; box-shadow: var(--shadow-2); }
     .foot { font-size: 12px; color: var(--faint); text-align: center; margin: 24px 0 8px; }
     .modal-overlay { position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
     .modal { background: var(--surface); border-radius: var(--r-lg); padding: 20px; width: 100%; max-width: 400px; box-shadow: var(--shadow-2); }
@@ -191,8 +190,8 @@
       </div>
     </div>
   </div>
-  <div class="toast" id="toast"></div>
 
+  <script src="toast.js?v=20261216a"></script>
   <script>
   const API = "/api/dongbaek";
   let participants = [], exceptions = [];
@@ -201,10 +200,7 @@
   const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);  // KST
 
   function toast(msg, type) {
-    const el = document.getElementById("toast");
-    el.textContent = msg; el.style.display = "block";
-    el.style.background = type === "error" ? "#dc2626" : "#1f2937";
-    setTimeout(() => { el.style.display = "none"; }, 2500);
+    window.DBToast(msg, type === "error" ? "error" : "ok");
   }
 
   async function api(action, body = {}) {
@@ -341,7 +337,7 @@
   }
 
   window.removePart = async function(nickname) {
-    if (!confirm(`${nickname} 님을 참가 목록에서 제외할까요?`)) return;
+    if (!(await window.DBConfirm(`${nickname} 님을 참가 목록에서 제외할까요?`, { okText: "제외" }))) return;
     const data = await api("remove-participant", { nickname });
     toast(data.note || "제외됨");
     await loadDashboard();

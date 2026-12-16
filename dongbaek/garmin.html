@@ -48,6 +48,7 @@
     </div>
   </div>
   <script src="cache.js?v=20261215j"></script>
+  <script src="toast.js?v=20261216a"></script>
   <script>
     const API = "/api/dongbaek";
     const cacheJson = (url) => (window.DBCache ? window.DBCache.json(url) : fetch(url).then((r) => r.json()));
@@ -102,7 +103,7 @@
 
     document.getElementById("g-disconnect")?.addEventListener("click", async () => {
       if (!dev || !dev.nickname) return;
-      if (!window.confirm("가민 연동을 끊을까요? 가져온 활동 요약이 지워져요.")) return;
+      if (!(await window.DBConfirm("가민 연동을 끊을까요? 가져온 활동 요약이 지워져요.", { okText: "연동 해제" }))) return;
       const offBtn = document.getElementById("g-disconnect");
       offBtn.disabled = true;
       try {

@@ -51,6 +51,7 @@
   </div>
   <script src="tabbar.js?v=20261215a"></script>
   <script src="cache.js?v=20261215j"></script>
+  <script src="toast.js?v=20261216a"></script>
   <script src="ring.js?v=20261215k"></script>
   <script type="module">
     import { DONGBAEK_SEASON } from "./season-config.js";
@@ -79,7 +80,7 @@
     async function load(nick) {
       const data = await DBCache.json(`${API}?action=my-weeks&nickname=${encodeURIComponent(nick)}`)
         .catch(() => ({}));
-      if (!data.ok) { alert(data.error || "불러오지 못했어요."); return; }
+      if (!data.ok) { document.getElementById("cal-note").textContent = data.error || "불러오지 못했어요."; return; }
       document.getElementById("listCard").hidden = false;
       const weeks = data.weeks || [];
       const elapsed = weeks.filter((w) => w.current || w.closed);

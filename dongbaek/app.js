@@ -300,7 +300,7 @@ cta.addEventListener("click", async () => {
     }).then((r) => r.json().then((data) => ({ res: r, data })));
     let { res, data } = await post({});
     if (data && data.needsExceptionCancel) {
-      if (!confirm("이 날은 예외 신청돼 있어요. 예외를 취소하고 출석할까요?")) { cta.disabled = false; loadSaved(); return; }
+      if (!(await window.DBConfirm("이 날은 예외 신청돼 있어요. 예외를 취소하고 출석할까요?", { okText: "예외 취소하고 출석" }))) { cta.disabled = false; loadSaved(); return; }
       ({ res, data } = await post({ cancelException: true }));
     }
     if (!res.ok || !data.ok) {

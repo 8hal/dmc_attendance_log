@@ -79,6 +79,7 @@
   // 성공 알림 토스트 — 업로드가 끝났는데 화면에 아무 반응이 없으면 됐는지 알 수 없다.
   // 시트·스크림(z-index 50~51) 위에 떠야 하므로 z-index를 높게 잡는다(app.css .db-toast).
   function toast(msg) {
+    if (window.DBToast) { window.DBToast(msg); return; }
     let el = document.querySelector(".db-toast");
     if (!el) {
       el = document.createElement("div");

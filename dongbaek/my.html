@@ -124,6 +124,7 @@
 
   <script src="tabbar.js?v=20261215a"></script>
   <script src="cache.js?v=20261215j"></script>
+  <script src="toast.js?v=20261216a"></script>
   <script src="photos.js?v=20261215e"></script>
   <script>
   const API = "/api/dongbaek";
@@ -427,7 +428,7 @@
       canUpload,
       onAdd: async () => {
         try { await DBPhotos.pickAndUpload({ nickname: dev.nickname, date, index: mine }); loadDayPhotos(date); }
-        catch (err) { alert(err.message || "업로드 실패"); }
+        catch (err) { window.DBToast(err.message || "업로드 실패", "error"); }
       },
     });
   }
@@ -446,7 +447,7 @@
       }).then((r) => r.json().then((data) => ({ res: r, data })));
       let { res, data } = await post({});
       if (data && data.needsExceptionCancel) {
-        if (!confirm("이 날은 예외 신청돼 있어요. 예외를 취소하고 출석할까요?")) { btn.disabled = false; btn.textContent = remove ? "출석 취소" : "출석 남기기"; return; }
+        if (!(await window.DBConfirm("이 날은 예외 신청돼 있어요. 예외를 취소하고 출석할까요?", { okText: "예외 취소하고 출석" }))) { btn.disabled = false; btn.textContent = remove ? "출석 취소" : "출석 남기기"; return; }
         ({ res, data } = await post({ cancelException: true }));
       }
       if (!res.ok || !data.ok) { stateEl.textContent = data.error || "저장하지 못했어요."; btn.disabled = false; btn.textContent = remove ? "출석 취소" : "출석 남기기"; return; }

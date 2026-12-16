@@ -68,6 +68,7 @@
     </div>
   </div>
   <script src="cache.js?v=20261215j"></script>
+  <script src="toast.js?v=20261216a"></script>
   <script>
   const API = "/api/dongbaek";
   const cacheJson = (url) => (window.DBCache ? window.DBCache.json(url) : fetch(url).then((r) => r.json()));
@@ -164,8 +165,8 @@
     const data = await fetch(`${API}?action=submit-exception`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json()).catch(() => ({}));
     btn.disabled = false;
     if (!data.ok) { msg.className = "exc-msg err"; msg.textContent = data.error || "제출하지 못했어요."; return; }
-    msg.className = "exc-msg ok";
-    msg.textContent = `제출됐어요 — ${checked.length}일 · 운영진 승인 대기 (${(checked.length * 0.5)}점)`;
+    msg.textContent = "";
+    window.DBToast(`제출됐어요 · ${checked.length}일 · 운영진 승인 대기`);
     document.getElementById("excReason").value = "";
     dropCache();
     const er = await cacheFresh(`${API}?action=list-exceptions&nickname=${encodeURIComponent(nick)}`).catch(() => ({}));
@@ -177,14 +178,15 @@
   document.getElementById("excHistory").addEventListener("click", async (ev) => {
     const d = ev.target && ev.target.getAttribute ? ev.target.getAttribute("data-del") : null;
     if (!d) return;
-    if (!confirm(`${fmtKo(d)} 예외 신청을 삭제할까요? 삭제한 뒤 다시 신청할 수 있어요.`)) return;
+    if (!(await window.DBConfirm(`${fmtKo(d)} 예외 신청을 삭제할까요? 삭제한 뒤 다시 신청할 수 있어요.`, { okText: "삭제" }))) return;
     const dev = JSON.parse(localStorage.getItem("dongbaek-device") || "null");
     const body = { nickname: nick, date: d };
     if (dev && dev.token) body.rememberToken = dev.token;
     const msg = document.getElementById("excMsg");
     const data = await fetch(`${API}?action=delete-exception`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json()).catch(() => ({}));
     if (!data.ok) { msg.className = "exc-msg err"; msg.textContent = data.error || "삭제하지 못했어요."; return; }
-    msg.className = "exc-msg ok"; msg.textContent = `${fmtKo(d)} 예외를 삭제했어요.`;
+    msg.textContent = "";
+    window.DBToast(`${fmtKo(d)} 예외를 삭제했어요.`);
     dropCache();
     const er = await cacheFresh(`${API}?action=list-exceptions&nickname=${encodeURIComponent(nick)}`).catch(() => ({}));
     allExc = er.ok ? er.exceptions : [];

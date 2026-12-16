@@ -75,10 +75,11 @@
     </div>
   </div>
   <script src="tabbar.js?v=20261215a"></script>
+  <script src="toast.js?v=20261216a"></script>
   <script>
     // PWA 설치 안내
     document.querySelector("#install-row")?.addEventListener("click", () => {
-      alert("브라우저 메뉴에서 '홈 화면에 추가'를 눌러 주세요.");
+      window.DBToast("브라우저 메뉴에서 '홈 화면에 추가'를 눌러 주세요.");
     });
   </script>
 </body>

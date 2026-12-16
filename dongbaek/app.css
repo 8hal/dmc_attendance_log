@@ -449,6 +449,16 @@ a.linkbtn:hover { text-decoration: underline; }
   box-shadow: var(--shadow-2); opacity: 0; pointer-events: none;
   transition: opacity .18s ease, transform .18s ease; }
 .db-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.db-toast.err { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+/* ── 앱 내 확인 모달 — 네이티브 confirm 대체(원칙 11). 되돌릴 수 없는 결정에만. ── */
+.db-modal-scrim { position: fixed; inset: 0; background: var(--overlay);
+  display: flex; align-items: center; justify-content: center; z-index: 300; padding: 20px; }
+.db-modal { background: var(--surface); color: var(--ink); border-radius: var(--r-lg);
+  padding: 20px 18px 16px; width: 100%; max-width: 340px; box-shadow: var(--shadow-2); }
+.db-modal-msg { margin: 0 0 18px; font-size: 14px; line-height: 1.55; }
+.db-modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.db-modal-actions .btn { padding: 9px 16px; }
 
 /* ── 상단 로딩 바 — API 응답을 기다리는 동안 화면이 멈춘 것처럼 보이지 않게 ──
    탭을 처음 열거나 캐시가 오래됐을 때만 뜬다(cache.js가 띄우고 내린다).
